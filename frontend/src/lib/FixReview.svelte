@@ -154,9 +154,9 @@ on the ports it is about, and a note saying why, which it needs.
 			autocomplete="name"
 		/>
 		<p class="actions">
-			<button type="submit" disabled={saving || !review}
-				>{expect ? 'Mark expected' : 'Accept fix'}</button
-			>
+			<button type="submit" disabled={saving || !review}>
+				{expect ? 'Mark expected' : 'Accept fix'}
+			</button>
 			<button type="button" onclick={() => (ui.fixing = null)}>Cancel</button>
 		</p>
 	</form>

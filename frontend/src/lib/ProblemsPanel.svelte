@@ -73,12 +73,12 @@ showing the impact.
 <section aria-label="Problems" bind:this={list}>
 	{#if problems.length > 0}
 		<div class="by" role="group" aria-label="Group problems">
-			<button aria-pressed={ui.problemsBy === 'kind'} onclick={() => (ui.problemsBy = 'kind')}
-				>By kind</button
-			>
-			<button aria-pressed={ui.problemsBy === 'region'} onclick={() => (ui.problemsBy = 'region')}
-				>By region</button
-			>
+			<button aria-pressed={ui.problemsBy === 'kind'} onclick={() => (ui.problemsBy = 'kind')}>
+				By kind
+			</button>
+			<button aria-pressed={ui.problemsBy === 'region'} onclick={() => (ui.problemsBy = 'region')}>
+				By region
+			</button>
 		</div>
 	{/if}
 	{#if problems.length === elsewhere}
@@ -104,14 +104,14 @@ showing the impact.
 							ui.networks[0] === n.network}
 						onclick={() => (n.network ? showNetwork(n.network) : (ui.networks = []))}
 					>
-						<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true"
-							>{STATUS_GLYPH[n.status] || '*'}</i
-						>
+						<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+							{STATUS_GLYPH[n.status] || '*'}
+						</i>
 						<span>
 							<span class="title">{n.name} {statusWord(n).toLowerCase()}</span>
-							<span class="detail"
-								>{named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}</span
-							>
+							<span class="detail">
+								{named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}
+							</span>
 						</span>
 					</button>
 				</li>
@@ -152,24 +152,23 @@ showing the impact.
 						aria-pressed={ui.problem === problem.id}
 						onclick={() => showProblem(problem)}
 					>
-						<i style:--c={MARK[problem.kind].color} aria-hidden="true">{MARK[problem.kind].glyph}</i
-						>
+						<i style:--c={MARK[problem.kind].color} aria-hidden="true">
+							{MARK[problem.kind].glyph}
+						</i>
 						<span>
-							<span class="title"
-								>{#if problem.priority === 'high'}<b class="high-mark">High</b>
-								{/if}{named(problem.title)}</span
-							>
+							<span class="title">
+								{#if problem.priority === 'high'}<b class="high-mark">High</b>
+								{/if}{named(problem.title)}
+							</span>
 							{#if problem.detail}<span class="detail">{named(problem.detail)}</span>{/if}
 							{#if across}<span class="detail">{named(across)}</span>{/if}
 							{#if problem.responsible}
 								<span class="detail">{named(problem.responsible)} answers first</span>
 							{/if}
 							{#if problem.planned.length}
-								<span class="tag planned"
-									>Planned: {problem.planned
-										.map((id) => titles.get(id) ?? 'maintenance')
-										.join(', ')}</span
-								>
+								<span class="tag planned">
+									Planned: {problem.planned.map((id) => titles.get(id) ?? 'maintenance').join(', ')}
+								</span>
 							{/if}
 							{#if problem.paging && !problem.paging.stopped}
 								{@const last = problem.paging.notified.at(-1)}
@@ -179,9 +178,9 @@ showing the impact.
 								<span class="tag incident">Incident {problem.incident}</span>
 							{/if}
 							{#if problem.ack}
-								<span class="tag ack"
-									>On it: {problem.ack.by}{problem.ack.note ? ` · ${problem.ack.note}` : ''}</span
-								>
+								<span class="tag ack">
+									On it: {problem.ack.by}{problem.ack.note ? ` · ${problem.ack.note}` : ''}
+								</span>
 							{/if}
 						</span>
 					</button>

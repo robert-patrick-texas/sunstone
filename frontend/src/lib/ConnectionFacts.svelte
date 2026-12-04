@@ -176,8 +176,10 @@ say so, with what the topology says.
 		<dd>
 			{#each facts.carriedOn as l, i (l.id)}{#if i}{' and '}{/if}<button
 					class="link"
-					onclick={() => select({ kind: 'links', ids: [l.id] }, true)}>{named(linkName(l))}</button
-				>{/each}
+					onclick={() => select({ kind: 'links', ids: [l.id] }, true)}
+				>
+					{named(linkName(l))}
+				</button>{/each}
 		</dd>
 	{/if}
 	{#if facts.medium}
@@ -190,14 +192,16 @@ say so, with what the topology says.
 			<button
 				class="link"
 				onclick={() => select({ kind: 'links', ids: facts.members.map((m) => m.id) }, true)}
-				>{shortInterface(facts.lag.a.interface)} – {shortInterface(facts.lag.b.interface)}</button
 			>
-			{#if facts.lag.enterprise_cid}<span class="mono">· {sidesText(facts.lag.enterprise_cid)}</span
-				>
+				{shortInterface(facts.lag.a.interface)} – {shortInterface(facts.lag.b.interface)}
+			</button>
+			{#if facts.lag.enterprise_cid}<span class="mono">
+					· {sidesText(facts.lag.enterprise_cid)}
+				</span>
 				{@render locked(target('lag', lagId(facts.lag)), 'enterprise_cid')}{/if}
-			<span class="muted"
-				>· {facts.members.length} member{facts.members.length === 1 ? '' : 's'}</span
-			>
+			<span class="muted">
+				· {facts.members.length} member{facts.members.length === 1 ? '' : 's'}
+			</span>
 		</dd>
 	{/if}
 	{#if facts.macsec.length && item.kind === 'link'}
@@ -205,10 +209,13 @@ say so, with what the topology says.
 		<dd>
 			{#each facts.macsec as t, i (t.name)}{#if i}<br />{/if}<button
 					class="link"
-					onclick={() => select({ kind: 'tunnel', id: t.name }, true)}>{t.name}</button
+					onclick={() => select({ kind: 'tunnel', id: t.name }, true)}
 				>
-				<span class="muted">· to {farOf(t, item.link)} · {SECURED[t.neighbors ?? 'unsaid']}</span
-				>{/each}
+					{t.name}
+				</button>
+				<span class="muted">
+					· to {farOf(t, item.link)} · {SECURED[t.neighbors ?? 'unsaid']}
+				</span>{/each}
 		</dd>
 	{/if}
 	{#if facts.shows}
@@ -256,8 +263,10 @@ say so, with what the topology says.
 			<dd>
 				{#each facts.resources as r, i (r.name)}{#if i}{', '}{/if}<button
 						class="link"
-						onclick={() => select({ kind: 'resource', id: r.name }, true)}>{r.name}</button
-					>{/each}
+						onclick={() => select({ kind: 'resource', id: r.name }, true)}
+					>
+						{r.name}
+					</button>{/each}
 			</dd>
 		{/if}
 	</dl>

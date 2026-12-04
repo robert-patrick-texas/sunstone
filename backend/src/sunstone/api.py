@@ -2,6 +2,7 @@
 
 import os
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
@@ -154,6 +155,10 @@ NameParam = Annotated[str, PathParam(min_length=1, max_length=MAX_NAME)]
 HANDOVER_GRACE = timedelta(minutes=1)
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 class VersionInfo(BaseModel):
     """Which release of Sunstone is serving."""
 
@@ -266,6 +271,7 @@ def create_app(
     files: Files | None = None,
     state_source: StateSource | None = None,
     warm: bool = True,
+    now: Callable[[], datetime] = _now,
 ) -> FastAPI:
     """Build the app around one topology file, loaded once at startup.
 
@@ -290,6 +296,9 @@ def create_app(
             background at startup, and each new moment as it begins while
             anyone is watching, so viewers do not wait; and save each
             handover as its shift changes, rather than when next asked for.
+        now: The clock: what time it is, for everything that follows the
+            present. A test gives one that starts at a moment it chose, so
+            the simulated network is the same on every run.
 
     Returns:
         The FastAPI application.
@@ -304,6 +313,9 @@ def create_app(
         DirectoryError: If the on-call directory is invalid, or was named
             and is missing.
     """
+    # Handlers below call the moment they read ``now``, so the clock itself
+    # goes by another name.
+    clock = now
     base = load_topology(topology_path)
     files = files or Files()
     oncall_path = files.path(topology_path, "oncall")
@@ -325,9 +337,7 @@ def create_app(
             f"{changes.path}: a change no longer applies to {topology_path.name}: {e}"
         ) from e
     # Overrides that no longer apply are kept, and say so.
-    overridden = apply(
-        fixed, overrides.overrides(), datetime.now(UTC), overrides.rules()
-    )
+    overridden = apply(fixed, overrides.overrides(), clock(), overrides.rules())
     topology = overridden.topology
     operations = OperationsStore(
         files.path(topology_path, "operations"), Network(topology)
@@ -354,7 +364,7 @@ def create_app(
         state = state_source or SimulatedState(
             documented, plans=operations, cabling=real
         )
-        monitor = Monitor(network, state)
+        monitor = Monitor(network, state, clock)
         return _Documented(
             topology=documented,
             network=network,
@@ -367,6 +377,7 @@ def create_app(
                 SimulatedDiscovery(documented, real, state, beyond),
                 state,
                 rules,
+                clock,
             ),
             stop=threading.Event(),
             fixed=fixed or documented,
@@ -406,7 +417,7 @@ def create_app(
         """Save each handover as its shift changes, those missed first."""
         while not stop.is_set():
             hand_over()
-            now = datetime.now(UTC)
+            now = clock()
             if stop.wait((next_change(times, now) - now).total_seconds() + 1):
                 return
 
@@ -427,7 +438,7 @@ def create_app(
         over = apply(
             fixed,
             overrides.overrides() if made is None else made,
-            datetime.now(UTC),
+            clock(),
             overrides.rules() if ruled is None else ruled,
         )
         fresh = build(over.topology, over.rules, fixed, over.now, over.ruled)
@@ -445,7 +456,7 @@ def create_app(
         override has expired since it was."""
         d = docs
         due = d.expiring()
-        if due is None or due > datetime.now(UTC):
+        if due is None or due > clock():
             return d
         with changes.lock:
             if docs is d:
@@ -482,7 +493,7 @@ def create_app(
 
     def moment_at(d: _Documented, at: datetime | None) -> datetime:
         """The moment asked for, or the present one."""
-        return d.monitor.now() if at is None else in_history(at, datetime.now(UTC))
+        return d.monitor.now() if at is None else in_history(at, clock())
 
     @app.get("/api/state", response_model=NetworkState)
     def get_state(request: Request, at: datetime | None = None) -> Response:
@@ -533,7 +544,7 @@ def create_app(
         found = moment.problems
         windows = [w for w in operations.windows() if w.start <= when < w.end]
         # The present is rounded down; acknowledgements made since still count.
-        now = datetime.now(UTC)
+        now = clock()
         as_of = now if now - when < POLL else when
         acks = {a.problem: a for a in operations.acks() if a.active(as_of)}
         pages = {pg.problem: pg for pg in operations.pages() if pg.active(as_of)}
@@ -597,7 +608,7 @@ def create_app(
     def get_events() -> EventLog:
         """Return the changes the source saw over its whole history."""
         d = documented()
-        now = datetime.now(UTC)
+        now = clock()
         since = now - d.state.retention
         return EventLog(since=since, until=now, events=events_of(d, since, now))
 
@@ -617,7 +628,7 @@ def create_app(
         pages and acknowledgements made, maintenance done, open, and coming,
         fixes recorded, discovery findings first seen, who is on call, and
         the notes written since the last shift change."""
-        now = datetime.now(UTC)
+        now = clock()
         return handover_of(documented(), now - timedelta(hours=hours), now, live=True)
 
     def handover_of(
@@ -625,7 +636,7 @@ def create_app(
     ) -> Handover:
         """The handover of a span ending now, or at a shift change, as
         everything stood then."""
-        events = events_of(d, datetime.now(UTC) - d.state.retention, until)
+        events = events_of(d, clock() - d.state.retention, until)
         when = d.monitor.now() if live else until
         problems = routed(d, when).problems
         if live:
@@ -705,7 +716,7 @@ def create_app(
             return
         with handovers.lock:
             d = documented()
-            now = datetime.now(UTC)
+            now = clock()
             # Saved just after the change, a shift as long as history is
             # lacks only the moments it began.
             begins = now - d.state.retention - HANDOVER_GRACE
@@ -726,7 +737,7 @@ def create_app(
         """Return the handovers saved at shift changes, latest first, which
         one the shift on now took over with, and when the shift changes next."""
         hand_over()
-        now = datetime.now(UTC)
+        now = clock()
         return HandoverList(
             next=next_change(times, now) if times else None,
             timezone=times.timezone if times else None,
@@ -749,7 +760,7 @@ def create_app(
         """Sign for the handover the shift on now took over with, having read
         it, saying who took over; it can be signed for once."""
         hand_over()
-        now = datetime.now(UTC)
+        now = clock()
         with handovers.lock:
             found = handovers.get(handover_id)
             if found is None:
@@ -774,7 +785,7 @@ def create_app(
 
     def incident_report(d: _Documented, incident: Incident) -> IncidentReport:
         """An incident with its timeline, which is kept with it."""
-        now = datetime.now(UTC)
+        now = clock()
         until = incident.cleared_at or now
         acks, pages, covers = operations.acks(), operations.pages(), operations.covers()
         notified = {}
@@ -830,7 +841,7 @@ def create_app(
     def open_incident(incoming: IncidentIn) -> IncidentReport:
         """Open an incident from a problem there is now."""
         d = documented()
-        now = datetime.now(UTC)
+        now = clock()
         problem = problem_now(d, incoming.problem)
         events = events_of(d, now - d.state.retention, now)
         try:
@@ -851,7 +862,7 @@ def create_app(
         """Add a problem there is now to an incident not yet closed."""
         d = documented()
         an_incident(number)
-        now = datetime.now(UTC)
+        now = clock()
         problem = problem_now(d, joining.problem)
         events = events_of(d, now - d.state.retention, now)
         try:
@@ -865,7 +876,7 @@ def create_app(
         """Write a note on an incident not yet closed."""
         an_incident(number)
         try:
-            return incidents.add_note(number, note, datetime.now(UTC))
+            return incidents.add_note(number, note, clock())
         except IncidentRefused as e:
             raise HTTPException(409, str(e)) from e
 
@@ -874,7 +885,7 @@ def create_app(
         """Close an incident with its postmortem summary."""
         an_incident(number)
         try:
-            closed = incidents.close(number, closing, datetime.now(UTC))
+            closed = incidents.close(number, closing, clock())
         except IncidentRefused as e:
             raise HTTPException(409, str(e)) from e
         return incident_report(documented(), closed)
@@ -883,7 +894,7 @@ def create_app(
     def add_note(note: ShiftNoteIn) -> ShiftNote:
         """Write a note for the next shift; it goes with the next handover."""
         try:
-            return operations.add_note(note, datetime.now(UTC))
+            return operations.add_note(note, clock())
         except OperationsFull as e:
             raise HTTPException(409, str(e)) from e
 
@@ -893,7 +904,7 @@ def create_app(
         found = next((n for n in operations.notes() if n.id == note_id), None)
         if found is None:
             raise HTTPException(404, f"No note {note_id!r}")
-        if times is not None and found.at < last_change(times, datetime.now(UTC)):
+        if times is not None and found.at < last_change(times, clock()):
             raise HTTPException(409, "That note has been handed over already")
         operations.delete_note(note_id)
 
@@ -905,13 +916,13 @@ def create_app(
 
         Runs come every 15 minutes, and each is compared once for every viewer.
         """
-        now = datetime.now(UTC)
+        now = clock()
         return discovered(documented(), now if at is None else in_history(at, now))
 
     @app.get("/api/history/{device}")
     def get_history(device: str) -> DeviceHistory:
         """Return one device's readings over the source's whole history."""
-        now = datetime.now(UTC)
+        now = clock()
         state = documented().state
         history = state.history(device, now - state.retention, now)
         if history is None:
@@ -981,7 +992,7 @@ def create_app(
         if ack.problem not in present:
             raise HTTPException(404, f"No problem {ack.problem!r} now")
         title = present[ack.problem].title
-        return operations.acknowledge(ack, datetime.now(UTC), title)
+        return operations.acknowledge(ack, clock(), title)
 
     @app.delete("/api/acks", status_code=204)
     def unacknowledge(problem: str) -> None:
@@ -1005,7 +1016,7 @@ def create_app(
         """Return who is on call for every team, now or at an earlier moment,
         and how to reach them and the carriers."""
         found, _ = need_directory()
-        now = datetime.now(UTC)
+        now = clock()
         when = now if at is None else in_history(at, now)
         return on_call(found, when, operations.covers())
 
@@ -1032,7 +1043,7 @@ def create_app(
             raise HTTPException(
                 409, "No team owns this: add a route for it to the on-call directory"
             )
-        return operations.page(page, team, datetime.now(UTC), problem.title)
+        return operations.page(page, team, clock(), problem.title)
 
     @app.delete("/api/pages", status_code=204)
     def withdraw_page(problem: str) -> None:
@@ -1072,7 +1083,7 @@ def create_app(
         """A finding of the latest discovery run, and the fix it offers, or
         the change that marks it expected."""
         found = next(
-            (f for f in discovered(d, datetime.now(UTC)).findings if f.id == finding),
+            (f for f in discovered(d, clock()).findings if f.id == finding),
             None,
         )
         if found is None:
@@ -1179,7 +1190,7 @@ def create_app(
         finding expected, which changes no link."""
         with changes.lock:
             found, fix = offered(documented(), change.finding, change.expect)
-            accepted = new_change(found, fix, change, datetime.now(UTC))
+            accepted = new_change(found, fix, change, clock())
             if fix.kind == "expect":
                 changes.save([*changes.changes(), accepted])
                 return accepted
@@ -1227,7 +1238,7 @@ def create_app(
             over = apply(
                 d.fixed,
                 overrides.overrides() if kept is None else kept,
-                datetime.now(UTC),
+                clock(),
                 overrides.rules() if ruled is None else ruled,
             )
             overrides.save(kept, ruled)
@@ -1242,7 +1253,7 @@ def create_app(
         everything follows it."""
         with changes.lock:
             d = documented()
-            now = datetime.now(UTC)
+            now = clock()
             if made.expires is not None and made.expires <= now:
                 raise HTTPException(422, "It would have expired already")
             try:
@@ -1287,7 +1298,7 @@ def create_app(
             every, at = an_override(override_id)
             o = every[at]
             every[at] = o.model_copy(
-                update={"withdrawn": Stamp(by=withdrawal.by, at=datetime.now(UTC))}
+                update={"withdrawn": Stamp(by=withdrawal.by, at=clock())}
             )
             follow(d, every, {o.kind})
 
@@ -1296,7 +1307,7 @@ def create_app(
         """Give an override a new expiry, or none: an expired one applies again."""
         with changes.lock:
             d = documented()
-            now = datetime.now(UTC)
+            now = clock()
             if renewal.expires is not None and renewal.expires <= now:
                 raise HTTPException(422, "It would have expired already")
             every, at = an_override(override_id)
@@ -1327,7 +1338,7 @@ def create_app(
         what wins over it there, and for a rule on ports, the discovery
         findings it would set aside and raise in the latest run."""
         d = documented()
-        now = datetime.now(UTC)
+        now = clock()
         _, found, port = rule_preview(d, made, now)
         set_aside: list[str] = []
         raised: list[str] = []
@@ -1354,7 +1365,7 @@ def create_app(
         follows it."""
         with changes.lock:
             d = documented()
-            now = datetime.now(UTC)
+            now = clock()
             if made.expires is not None and made.expires <= now:
                 raise HTTPException(422, "It would have expired already")
             every = overrides.rules()
@@ -1389,7 +1400,7 @@ def create_app(
             every, at = a_rule(rule_id)
             r = every[at]
             every[at] = r.model_copy(
-                update={"withdrawn": Stamp(by=withdrawal.by, at=datetime.now(UTC))}
+                update={"withdrawn": Stamp(by=withdrawal.by, at=clock())}
             )
             follow(d, None, {r.kind}, every)
 
@@ -1398,7 +1409,7 @@ def create_app(
         """Give a rule a new expiry, or none: an expired one applies again."""
         with changes.lock:
             d = documented()
-            now = datetime.now(UTC)
+            now = clock()
             if renewal.expires is not None and renewal.expires <= now:
                 raise HTTPException(422, "It would have expired already")
             every, at = a_rule(rule_id)
@@ -1427,7 +1438,7 @@ def create_app(
             on = [m.target for m in standing.matches] if standing else []
             if t not in [*on, *(standing.overridden if standing else [])]:
                 raise HTTPException(409, f"Rule {r.name!r} is not on {t.id}")
-            out = Excepted(target=t, by=taken.by, at=datetime.now(UTC))
+            out = Excepted(target=t, by=taken.by, at=clock())
             changed = r.model_copy(update={"excepted": [*r.excepted, out]})
             every[at] = changed
             follow(d, None, {r.kind}, every)

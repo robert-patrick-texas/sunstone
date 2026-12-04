@@ -226,8 +226,10 @@ of the timeline leaves it and replays that moment.
 				class="controls"
 				aria-pressed={showMessage}
 				title="The incident written to post in chat or send by email"
-				onclick={() => (showMessage = !showMessage)}>Postmortem</button
+				onclick={() => (showMessage = !showMessage)}
 			>
+				Postmortem
+			</button>
 			<button class="controls" onclick={() => window.print()}>Print</button>
 			<button class="controls" onclick={oncopy}>{copied ?? 'Copy link'}</button>
 		{/if}
@@ -250,8 +252,9 @@ of the timeline leaves it and replays that moment.
 			{#if showMessage}
 				<section class="message controls" aria-label="Postmortem text">
 					<h2>
-						Postmortem <small class="quiet">to post in chat or send by email; nothing is sent</small
-						>
+						Postmortem <small class="quiet">
+							to post in chat or send by email; nothing is sent
+						</small>
 					</h2>
 					<pre>{postmortemText(incident, link)}</pre>
 					<p><button onclick={copyMessage}>{messageCopied ?? 'Copy postmortem'}</button></p>
@@ -297,9 +300,9 @@ of the timeline leaves it and replays that moment.
 							<li>
 								<button class="row" class:open={!m.cleared_at} onclick={() => goMember(m)}>
 									<span class="what">{named(m.title)}</span>
-									<span class="when"
-										>{m.cleared_at ? `cleared ${clock(m.cleared_at)}` : 'still there'}</span
-									>
+									<span class="when">
+										{m.cleared_at ? `cleared ${clock(m.cleared_at)}` : 'still there'}
+									</span>
 									<span class="long">
 										{[
 											m.lost ? `${m.lost} unreachable` : '',
@@ -382,11 +385,11 @@ of the timeline leaves it and replays that moment.
 							<li>
 								<button class="row entry {e.kind}" disabled={!e.target} onclick={() => goEntry(e)}>
 									<span class="clock">{clock(e.at)}</span>
-									<span class="what"
-										>{named(e.text)}{e.kind === 'note' && e.by ? ` (${e.by})` : ''}{e.planned
+									<span class="what">
+										{named(e.text)}{e.kind === 'note' && e.by ? ` (${e.by})` : ''}{e.planned
 											? ' · planned'
-											: ''}</span
-									>
+											: ''}
+									</span>
 								</button>
 							</li>
 						{/each}

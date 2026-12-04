@@ -392,8 +392,10 @@ is on.
 			class="controls"
 			aria-pressed={showMessage}
 			title="The handover written to post in chat or send by email"
-			onclick={() => (showMessage = !showMessage)}>Message</button
+			onclick={() => (showMessage = !showMessage)}
 		>
+			Message
+		</button>
 		<button class="controls" onclick={() => window.print()}>Print</button>
 		<button class="controls" onclick={oncopy}>{copied ?? 'Copy link'}</button>
 		<button class="controls" title="Close (Esc)" onclick={close}>Close</button>
@@ -531,13 +533,13 @@ is on.
 										onclick={() => goIncident(i.number)}
 									>
 										<span class="what">{i.number} · {named(i.title)}</span>
-										<span class="when"
-											>{i.status === 'open'
+										<span class="when">
+											{i.status === 'open'
 												? `open since ${clock(i.began ?? i.opened_at)}`
 												: i.status === 'cleared'
 													? 'cleared, postmortem to write'
-													: 'closed'}</span
-										>
+													: 'closed'}
+										</span>
 									</button>
 								</li>
 							{/each}
@@ -584,14 +586,14 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goNetwork(n.network)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true"
-												>{STATUS_GLYPH[n.status] || '*'}</i
-											>
+											<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+												{STATUS_GLYPH[n.status] || '*'}
+											</i>
 											{n.name}
 											{statusWord(n).toLowerCase()}
 											{#if n.reasons.length || n.caveats.length}<span class="muted">
-													· {named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}</span
-												>{/if}
+													· {named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}
+												</span>{/if}
 										</span>
 									</button>
 								</li>
@@ -608,14 +610,14 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goResource(r.name)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true"
-												>{STATUS_GLYPH[r.status]}</i
-											>
+											<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+												{STATUS_GLYPH[r.status]}
+											</i>
 											{r.name}
 											{STATUS_LABEL[r.status].toLowerCase()}
 											{#if r.reasons.length}<span class="muted">
-													· {named(r.reasons.slice(0, 2).join(' · '))}</span
-												>{/if}
+													· {named(r.reasons.slice(0, 2).join(' · '))}
+												</span>{/if}
 										</span>
 									</button>
 								</li>
@@ -654,15 +656,15 @@ is on.
 							{@const open = handover.problems.find((p) => p.id === pg.problem)}
 							<li>
 								<button class="row" disabled={!open} onclick={() => open && goProblem(open)}>
-									<span class="what"
-										>{pg.by} paged {teams.get(pg.team) ?? pg.team}: {named(
+									<span class="what">
+										{pg.by} paged {teams.get(pg.team) ?? pg.team}: {named(
 											pg.title ?? pg.problem
-										)}{pg.note ? ` · ${pg.note}` : ''}</span
-									>
+										)}{pg.note ? ` · ${pg.note}` : ''}
+									</span>
 									<span class="when">{clock(pg.at)}</span>
-									<span class="long"
-										>{pg.cleared_at ? `cleared ${clock(pg.cleared_at)}` : 'open'}</span
-									>
+									<span class="long">
+										{pg.cleared_at ? `cleared ${clock(pg.cleared_at)}` : 'open'}
+									</span>
 								</button>
 							</li>
 						{/each}
@@ -670,13 +672,13 @@ is on.
 							{@const open = handover.problems.find((p) => p.id === a.problem)}
 							<li>
 								<button class="row" disabled={!open} onclick={() => open && goProblem(open)}>
-									<span class="what"
-										>{a.by} on {named(a.title ?? a.problem)}{a.note ? ` · ${a.note}` : ''}</span
-									>
+									<span class="what">
+										{a.by} on {named(a.title ?? a.problem)}{a.note ? ` · ${a.note}` : ''}
+									</span>
 									<span class="when">{clock(a.at)}</span>
-									<span class="long"
-										>{a.cleared_at ? `cleared ${clock(a.cleared_at)}` : 'open'}</span
-									>
+									<span class="long">
+										{a.cleared_at ? `cleared ${clock(a.cleared_at)}` : 'open'}
+									</span>
 								</button>
 							</li>
 						{/each}
@@ -729,9 +731,9 @@ is on.
 							{#each handover.findings as f (f.id)}
 								<li>
 									<button class="row" onclick={() => goFinding(f)}>
-										<span class="what"
-											>{named(f.title)} <span class="muted">· {named(f.detail)}</span></span
-										>
+										<span class="what">
+											{named(f.title)} <span class="muted">· {named(f.detail)}</span>
+										</span>
 										<span class="when">{seenWhen(f, null)}</span>
 										<span class="long"></span>
 									</button>

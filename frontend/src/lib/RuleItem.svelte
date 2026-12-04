@@ -115,16 +115,16 @@ everyone.
 				{#each r.matches.slice(0, LISTED) as m (targetKey(m.target))}
 					<li>
 						{#if onselect}
-							<button type="button" class="link" onclick={() => onselect(m.target)}
-								>{targetName(m.target, index)}</button
-							>
+							<button type="button" class="link" onclick={() => onselect(m.target)}>
+								{targetName(m.target, index)}
+							</button>
 						{:else}
 							{targetName(m.target, index)}
 						{/if}
 						{#if m.topology_value !== null && m.topology_value !== undefined}
-							<span class="flagged"
-								>· the topology says {m.topology_value === '' ? 'nothing' : m.topology_value}</span
-							>
+							<span class="flagged">
+								· the topology says {m.topology_value === '' ? 'nothing' : m.topology_value}
+							</span>
 						{/if}
 					</li>
 				{/each}
@@ -146,8 +146,10 @@ everyone.
 			<button
 				type="button"
 				disabled={busy}
-				onclick={() => act(() => includeInRule(r.id, e.target, ui.person))}>Apply here again</button
+				onclick={() => act(() => includeInRule(r.id, e.target, ui.person))}
 			>
+				Apply here again
+			</button>
 		</p>
 	{/each}
 	<p class="by">
@@ -156,8 +158,8 @@ everyone.
 	{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	{#if renewing}
 		<p class="actions">
-			<label
-				>Lasts
+			<label>
+				Lasts
 				<select bind:value={lasts} aria-label="Lasts">
 					{#each RENEW as l, i (l.label)}
 						<option value={i}>{l.label}</option>
@@ -176,8 +178,10 @@ everyone.
 				type="button"
 				disabled={busy}
 				aria-label="Withdraw {r.name}"
-				onclick={() => act(() => withdrawRule(r.id, ui.person))}>Withdraw</button
+				onclick={() => act(() => withdrawRule(r.id, ui.person))}
 			>
+				Withdraw
+			</button>
 		</p>
 	{/if}
 </div>

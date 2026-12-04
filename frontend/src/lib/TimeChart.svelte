@@ -175,9 +175,10 @@ replayed is marked.
 	<div class="axis"><span>{clock(new Date(start).toISOString())}</span><span>now</span></div>
 	<figcaption>
 		{#each series as s (s.label)}
-			<span
-				><i class="line" style:background={s.color}></i>{s.label} {format(latest(s.values))}</span
-			>
+			<span>
+				<i class="line" style:background={s.color}></i>{s.label}
+				{format(latest(s.values))}
+			</span>
 		{/each}
 		{#each states as s (s.label)}
 			<span><i class="box" style:background={s.color}></i>{s.label}</span>

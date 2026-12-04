@@ -141,9 +141,9 @@ do, as the details panel does.
 {/snippet}
 
 {#snippet deviceLink(name: string)}
-	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}
-		>{shown(name)}</button
-	>
+	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}>
+		{shown(name)}
+	</button>
 {/snippet}
 
 {#snippet siteLink(code: string)}
@@ -151,9 +151,9 @@ do, as the details panel does.
 {/snippet}
 
 {#snippet externalLink(name: string)}
-	<button class="link" onclick={(e) => follow(e, { kind: 'external', id: name })}
-		>{shown(name)}</button
-	>
+	<button class="link" onclick={(e) => follow(e, { kind: 'external', id: name })}>
+		{shown(name)}
+	</button>
 {/snippet}
 
 {#snippet resourceLink(name: string)}
@@ -172,10 +172,11 @@ do, as the details panel does.
 			)}{:else if item.kind === 'link'}<button
 				class="link"
 				onclick={(e) => follow(e, { kind: 'links', ids: [item.id] })}
-				>{riskItemName(index, item)}</button
-			>{:else}{item.id}{/if}{/each}{#if risk.items.length > ITEMS_NAMED}<span class="muted"
-			>{` and ${risk.items.length - ITEMS_NAMED} more`}</span
-		>{/if}
+			>
+				{riskItemName(index, item)}
+			</button>{:else}{item.id}{/if}{/each}{#if risk.items.length > ITEMS_NAMED}<span class="muted">
+			{` and ${risk.items.length - ITEMS_NAMED} more`}
+		</span>{/if}
 {/snippet}
 
 {#snippet boundary(outside: boolean)}
@@ -238,16 +239,19 @@ do, as the details panel does.
 				{inViews(network.name) ? 'Stop showing' : 'Show in every view'}
 			</button>
 			{#if ui.networks.length > 0 && !inViews(network.name)}
-				<button onclick={() => toggleShown(network.name)}>Show with {ui.networks.join(', ')}</button
-				>
+				<button onclick={() => toggleShown(network.name)}>
+					Show with {ui.networks.join(', ')}
+				</button>
 			{/if}
 			{#if ui.view !== 'logical'}
 				<button
 					onclick={() => {
 						if (!inViews(network.name)) showNetwork(network.name);
 						ui.view = 'logical';
-					}}>Logical view</button
+					}}
 				>
+					Logical view
+				</button>
 			{/if}
 		</p>
 		<dl>
@@ -257,8 +261,9 @@ do, as the details panel does.
 					<button
 						class="link"
 						onclick={(e) => follow(e, { kind: 'tenant', id: network.tenant ?? '' })}
-						>{network.tenant}</button
 					>
+						{network.tenant}
+					</button>
 					{@render locked(of, 'tenant')}
 				</dd>
 			{/if}
@@ -298,17 +303,19 @@ do, as the details panel does.
 						{#each own.risks.slice(0, allRisks ? undefined : RISKS_SHOWN) as risk (`${risk.new}|${risk.tunnels.join()}|${risk.sites.join()}`)}
 							{@const first = risk.items[0]}
 							<tr>
-								<td
-									>{#if risk.new}<span class="tag new">New</span>
-									{/if}{@render riskItems(risk)}</td
-								>
+								<td>
+									{#if risk.new}<span class="tag new">New</span>
+									{/if}{@render riskItems(risk)}
+								</td>
 								<td class="muted">{riskSummary(index, risk, own.tunnels)}</td>
 								<td class="nowrap">
 									{#if first}<button
 											class="link"
 											aria-label="What if {riskItemName(index, first)} fails"
-											onclick={() => checkImpact([riskFailure(first)])}>What if</button
-										>{/if}
+											onclick={() => checkImpact([riskFailure(first)])}
+										>
+											What if
+										</button>{/if}
 								</td>
 							</tr>
 						{/each}
@@ -316,9 +323,9 @@ do, as the details panel does.
 				</table>
 				{#if !allRisks && own.risks.length > RISKS_SHOWN}
 					<p>
-						<button class="link" onclick={() => (allRisksOf = network.name)}
-							>Show all {total}</button
-						>
+						<button class="link" onclick={() => (allRisksOf = network.name)}>
+							Show all {total}
+						</button>
 					</p>
 				{:else if own.more}
 					<p class="muted">and {own.more} more</p>
@@ -376,8 +383,9 @@ do, as the details panel does.
 						class="link"
 						onclick={(e) =>
 							follow(e, { kind: kind === 'transport' ? 'transport' : 'external', id: name })}
-						>{kind === 'transport' ? name : shown(name)}</button
 					>
+						{kind === 'transport' ? name : shown(name)}
+					</button>
 				{/each}
 			</p>
 		{/if}
@@ -407,11 +415,11 @@ do, as the details panel does.
 			{#if transport.service}<dt>Service</dt>
 				<dd>
 					{transportService(transport)}
-					<span class="muted"
-						>· layer 2: our devices on it see each other{transport.service === 'e-tree'
+					<span class="muted">
+						· layer 2: our devices on it see each other{transport.service === 'e-tree'
 							? ', leaves only the roots'
-							: ''}</span
-					>
+							: ''}
+					</span>
 					{@render locked(of, 'technology', 'Technology')}
 				</dd>
 			{:else if transport.technology}<dt>Technology</dt>
@@ -425,11 +433,11 @@ do, as the details panel does.
 		<h3>Circuits</h3>
 		<table>
 			<thead>
-				<tr
-					><th>Device</th><th>Circuit</th>{#if transport.service === 'e-tree'}<th>Role</th>{/if}<th
-						>Speed</th
-					>{#if live}<th>Now</th>{/if}</tr
-				>
+				<tr>
+					<th>Device</th><th>Circuit</th>{#if transport.service === 'e-tree'}<th>Role</th>{/if}<th>
+						Speed
+					</th>{#if live}<th>Now</th>{/if}
+				</tr>
 			</thead>
 			<tbody>
 				{#each circuits as link (link.id)}
@@ -441,9 +449,9 @@ do, as the details panel does.
 						<td class="muted">
 							{link.circuit ? `${link.circuit.provider} ${cidOf(link) ?? ''}` : ''}
 						</td>
-						{#if transport.service === 'e-tree'}<td
-								>{'transport' in link.b && link.b.role === 'root' ? 'Root' : 'Leaf'}</td
-							>{/if}
+						{#if transport.service === 'e-tree'}<td>
+								{'transport' in link.b && link.b.role === 'root' ? 'Root' : 'Leaf'}
+							</td>{/if}
 						<td>{formatSpeed(link.speed_mbps)}</td>
 						{#if live}<td>{circuitState(link)}</td>{/if}
 					</tr>
@@ -499,8 +507,9 @@ do, as the details panel does.
 					<button
 						class="link"
 						onclick={(e) => follow(e, { kind: 'tenant', id: external.tenant ?? '' })}
-						>{external.tenant}</button
 					>
+						{external.tenant}
+					</button>
 					{@render locked(of, 'tenant')}
 				</dd>
 			{/if}
@@ -523,8 +532,10 @@ do, as the details panel does.
 				<dd>
 					{#each external.reached_over as t, i (t)}{i > 0 ? ', ' : ''}<button
 							class="link"
-							onclick={(e) => follow(e, { kind: 'transport', id: t })}>{t}</button
-						>{/each}
+							onclick={(e) => follow(e, { kind: 'transport', id: t })}
+						>
+							{t}
+						</button>{/each}
 				</dd>
 			{/if}
 		</dl>
@@ -578,12 +589,12 @@ do, as the details panel does.
 				<dd>MACsec <span class="muted">· encrypted on the physical ports</span></dd>
 				<dt title="How LLDP and CDP relate to it">Neighbors</dt>
 				<dd>
-					{#if tunnel.neighbors === 'inside'}Inside it <span class="muted"
-							>· its far end seen proves the encryption works</span
-						>
-					{:else if tunnel.neighbors === 'alongside'}Alongside it, in clear <span class="muted"
-							>· its far end seen proves the circuit, not the encryption</span
-						>
+					{#if tunnel.neighbors === 'inside'}Inside it <span class="muted">
+							· its far end seen proves the encryption works
+						</span>
+					{:else if tunnel.neighbors === 'alongside'}Alongside it, in clear <span class="muted">
+							· its far end seen proves the circuit, not the encryption
+						</span>
 					{:else if tunnel.neighbors === 'none'}They do not cross it
 					{:else}Not said{/if}
 				</dd>{/if}
@@ -598,35 +609,35 @@ do, as the details panel does.
 			{/if}
 		</dl>
 		<table>
-			<thead
-				><tr
-					><th>End</th><th>{tunnel.kind === 'macsec' ? 'Port' : 'Interface'}</th><th
-						>{tunnel.kind === 'macsec' ? '' : 'Source'}</th
-					></tr
-				></thead
-			>
+			<thead>
+				<tr>
+					<th>End</th><th>{tunnel.kind === 'macsec' ? 'Port' : 'Interface'}</th><th>
+						{tunnel.kind === 'macsec' ? '' : 'Source'}
+					</th>
+				</tr>
+			</thead>
 			<tbody>
 				<tr>
-					<td
-						>{@render deviceLink(tunnel.a.device)}
-						<span class="muted">{siteOf(index, tunnel.a.device)}</span></td
-					>
+					<td>
+						{@render deviceLink(tunnel.a.device)}
+						<span class="muted">{siteOf(index, tunnel.a.device)}</span>
+					</td>
 					<td class="mono">{tunnel.a.interface}</td>
 					<td class="mono">{tunnel.a.source ? shortInterface(tunnel.a.source) : ''}</td>
 				</tr>
 				<tr>
 					{#if 'device' in tunnel.b}
-						<td
-							>{@render deviceLink(tunnel.b.device)}
-							<span class="muted">{siteOf(index, tunnel.b.device)}</span></td
-						>
+						<td>
+							{@render deviceLink(tunnel.b.device)}
+							<span class="muted">{siteOf(index, tunnel.b.device)}</span>
+						</td>
 						<td class="mono">{tunnel.b.interface}</td>
 						<td class="mono">{tunnel.b.source ? shortInterface(tunnel.b.source) : ''}</td>
 					{:else}
-						<td
-							>{@render externalLink(tunnel.b.external)}
-							<span class="tag outside">Run by them</span></td
-						>
+						<td>
+							{@render externalLink(tunnel.b.external)}
+							<span class="tag outside">Run by them</span>
+						</td>
 						<td class="mono" colspan="2">{tunnel.b.peer ?? ''}</td>
 					{/if}
 				</tr>
@@ -640,15 +651,15 @@ do, as the details panel does.
 			<h3>Discovery</h3>
 			<p class:finding={check === 'mismatch' || check === 'not-seen'}>
 				<b>{TUNNEL_CHECK_LABEL[check]}</b>
-				<span class="muted"
-					>· {finding
+				<span class="muted">
+					· {finding
 						? named(finding.detail)
 						: tunnel.kind === 'macsec' && check === 'confirmed'
 							? 'its far end seen inside it, on its port'
 							: TUNNEL_CHECK_DETAIL[check]}{check === 'confirmed'
 						? ` at ${clock(comparison.at)}`
-						: ''}</span
-				>
+						: ''}
+				</span>
 			</p>
 		{/if}
 		{@const shared = (
@@ -662,10 +673,10 @@ do, as the details panel does.
 					{#each shared as risk (risk.tunnels.join())}
 						{@const others = risk.tunnels.filter((t) => t !== tunnel.name)}
 						<tr>
-							<td
-								>{#if risk.new}<span class="tag new">New</span>
-								{/if}{@render riskItems(risk)}</td
-							>
+							<td>
+								{#if risk.new}<span class="tag new">New</span>
+								{/if}{@render riskItems(risk)}
+							</td>
 							<td class="muted">
 								with {named(others.slice(0, 2).map(tunnelName).join(', '))}{others.length > 2
 									? ` and ${others.length - 2} more`
@@ -762,25 +773,26 @@ do, as the details panel does.
 		{/if}
 		<h3>Members ({members.length})</h3>
 		<table>
-			<thead
-				><tr
-					><th>Kind</th><th>Name</th>{#if now}<th colspan="2">Now</th>{/if}</tr
-				></thead
-			>
+			<thead>
+				<tr>
+					<th>Kind</th><th>Name</th>{#if now}<th colspan="2">Now</th>{/if}
+				</tr>
+			</thead>
 			<tbody>
 				{#each members as m (m.kind + m.name)}
 					{@const target = memberTarget(m)}
 					{@const state = now?.members.find((x) => x.kind === m.kind && x.name === m.name)}
 					<tr onclick={() => target && select(target, true)}>
 						<td class="muted">{memberKind(m)}</td>
-						<td
-							>{#if target}<button class="link" onclick={(e) => follow(e, target)}>{m.name}</button
-								>{:else}{m.name}{/if}</td
-						>
+						<td>
+							{#if target}<button class="link" onclick={(e) => follow(e, target)}>
+									{m.name}
+								</button>{:else}{m.name}{/if}
+						</td>
 						{#if now}
-							<td class="nowrap" style:color={state ? STATUS_COLOR[state.status] : undefined}
-								>{state ? STATUS_LABEL[state.status] : ''}</td
-							>
+							<td class="nowrap" style:color={state ? STATUS_COLOR[state.status] : undefined}>
+								{state ? STATUS_LABEL[state.status] : ''}
+							</td>
 							<td class="muted">{named(state?.reason ?? '')}</td>
 						{/if}
 					</tr>
@@ -815,9 +827,9 @@ do, as the details panel does.
 						<tr onclick={() => select({ kind: 'external', id: e.name }, true)}>
 							<td>{shown(e.name)}</td>
 							<td class="muted">{e.platform ?? ''}</td>
-							<td
-								>{#if at}{@render siteLink(siteOf(index, at.a.device))}{/if}</td
-							>
+							<td>
+								{#if at}{@render siteLink(siteOf(index, at.a.device))}{/if}
+							</td>
 						</tr>
 					{/each}
 				</tbody>

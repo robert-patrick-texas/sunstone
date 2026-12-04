@@ -63,18 +63,22 @@ forward a step a second until it catches up.
 	<button
 		aria-label="5 minutes earlier"
 		disabled={position <= 0}
-		onclick={() => moveTo(position - 1)}>‹</button
+		onclick={() => moveTo(position - 1)}
 	>
+		‹
+	</button>
 	<button
 		class="play"
 		aria-pressed={playing}
 		disabled={!ui.at}
 		title={ui.at ? 'Step forward a step a second' : 'Move back in time first'}
-		onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Play'}</button
+		onclick={() => (playing = !playing)}
 	>
-	<button aria-label="5 minutes later" disabled={!ui.at} onclick={() => moveTo(position + 1)}
-		>›</button
-	>
+		{playing ? 'Pause' : 'Play'}
+	</button>
+	<button aria-label="5 minutes later" disabled={!ui.at} onclick={() => moveTo(position + 1)}>
+		›
+	</button>
 	<div class="track">
 		<svg viewBox="-0.5 0 {last + 1} 1" preserveAspectRatio="none" aria-hidden="true">
 			{#each bars as b (b.i)}

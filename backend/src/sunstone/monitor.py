@@ -14,6 +14,7 @@ moment is built as it begins, so no viewer waits for that either.
 import gzip
 import threading
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -29,6 +30,10 @@ POLL = timedelta(seconds=10)
 KEPT_MOMENTS = 16
 # Build moments ahead only while someone asked for the present this recently.
 WATCHED = timedelta(minutes=1)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 @dataclass(frozen=True)
@@ -54,12 +59,18 @@ class Moment:
 class Monitor:
     """Snapshots and their problems, worked out once per moment."""
 
-    def __init__(self, network: Network, source: StateSource) -> None:
+    def __init__(
+        self,
+        network: Network,
+        source: StateSource,
+        now: Callable[[], datetime] = _now,
+    ) -> None:
         """Wrap a state source.
 
         Args:
             network: The topology, indexed.
             source: Where live state comes from.
+            now: The clock: what time it is.
 
         Raises:
             None
@@ -68,6 +79,7 @@ class Monitor:
         self.source = source
         self.statuses = Statuses(network.topology)
         self.across = Across(network, self.statuses)
+        self._clock = now
         self._moments: OrderedDict[datetime, Moment] = OrderedDict()
         self._lock = threading.Lock()
         self._asked: datetime | None = None
@@ -81,7 +93,7 @@ class Monitor:
         Raises:
             None
         """
-        self._asked = datetime.now(UTC)
+        self._asked = self._clock()
         return _rounded(self._asked)
 
     def moment(self, at: datetime) -> Moment:
@@ -143,11 +155,11 @@ class Monitor:
             None
         """
         while not stop.is_set():
-            now = datetime.now(UTC)
+            now = self._clock()
             following = _rounded(now) + POLL
             if stop.wait((following - now).total_seconds()):
                 return
-            if self._asked and datetime.now(UTC) - self._asked < WATCHED:
+            if self._asked and self._clock() - self._asked < WATCHED:
                 self.moment(following)
 
     def warm(self) -> None:
@@ -160,7 +172,7 @@ class Monitor:
         Raises:
             None
         """
-        now = datetime.now(UTC)
+        now = self._clock()
         self.source.events(now - self.source.retention, now)
         self.moment(self.now())
 

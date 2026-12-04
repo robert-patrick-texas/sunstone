@@ -104,8 +104,10 @@ saved one. The backend keeps them, so they outlast the page.
 							<button
 								class="delete"
 								aria-label={`Delete ${layout.name}`}
-								onclick={() => remove(layout.name)}>×</button
+								onclick={() => remove(layout.name)}
 							>
+								×
+							</button>
 						</li>
 					{/each}
 				</ul>

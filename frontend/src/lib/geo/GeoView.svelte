@@ -988,9 +988,9 @@ a link's camera, if any, is where the map opens.
 
 <div class="map" bind:this={container}></div>
 <div class="tools">
-	<button onclick={() => map?.fitBounds(allSitesBounds(), { padding: FIT_PADDING })}
-		>Fit all sites</button
-	>
+	<button onclick={() => map?.fitBounds(allSitesBounds(), { padding: FIT_PADDING })}>
+		Fit all sites
+	</button>
 </div>
 
 <style>

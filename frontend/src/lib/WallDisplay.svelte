@@ -165,32 +165,36 @@ leaves.
 <svelte:window onkeydown={onkey} onmousemove={wake} />
 
 <div class="bar">
-	<span class="brand"><img src={asset('favicon.svg')} alt="" width="26" height="26" />Sunstone</span
-	>
+	<span class="brand">
+		<img src={asset('favicon.svg')} alt="" width="26" height="26" />Sunstone
+	</span>
 	<span class="counts" aria-live="polite">
 		{#if counts.kinds.length === 0}<span class="clear">No open problems</span>{/if}
-		{#if counts.high}<span class="count"><b class="high-mark">{counts.high} high priority</b></span
-			>{/if}
+		{#if counts.high}<span class="count">
+				<b class="high-mark">{counts.high} high priority</b>
+			</span>{/if}
 		{#each counts.kinds as k (k.kind)}
-			<span class="count"
-				><i style:--c={MARK[k.kind].color} aria-hidden="true">{MARK[k.kind].glyph}</i>{k.count}
-				{k.short}</span
-			>
+			<span class="count">
+				<i style:--c={MARK[k.kind].color} aria-hidden="true">{MARK[k.kind].glyph}</i>{k.count}
+				{k.short}
+			</span>
 		{/each}
 		{#if counts.handled}<span class="handled">{counts.handled} being handled</span>{/if}
 		{#each troubled as n (n.network ?? '')}
-			<span class="count"
-				><i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">{STATUS_GLYPH[n.status]}</i
-				>{n.name}
-				{STATUS_LABEL[n.status].toLowerCase()}</span
-			>
+			<span class="count">
+				<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+					{STATUS_GLYPH[n.status]}
+				</i>{n.name}
+				{STATUS_LABEL[n.status].toLowerCase()}
+			</span>
 		{/each}
 		{#each resources as r (r.name)}
-			<span class="count"
-				><i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">{STATUS_GLYPH[r.status]}</i
-				>{r.name}
-				{STATUS_LABEL[r.status].toLowerCase()}</span
-			>
+			<span class="count">
+				<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+					{STATUS_GLYPH[r.status]}
+				</i>{r.name}
+				{STATUS_LABEL[r.status].toLowerCase()}
+			</span>
 		{/each}
 	</span>
 	<span class="time">
@@ -219,9 +223,9 @@ leaves.
 		{:else}
 			<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
 			<p class="what">
-				<i style:--c={MARK[slide.problem.kind].color} aria-hidden="true"
-					>{MARK[slide.problem.kind].glyph}</i
-				>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
+				<i style:--c={MARK[slide.problem.kind].color} aria-hidden="true">
+					{MARK[slide.problem.kind].glyph}
+				</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
 					slide.problem.title
 				)}
 			</p>

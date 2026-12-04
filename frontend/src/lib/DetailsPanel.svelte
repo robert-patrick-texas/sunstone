@@ -361,9 +361,9 @@ fields locked.
 </script>
 
 {#snippet healthBadge(health: DeviceHealth, text: string)}
-	<span class="health" class:hollow={health === 'unmonitored'} style:--c={HEALTH_COLOR[health]}
-		><i>{HEALTH_GLYPH[health]}</i>{text}</span
-	>
+	<span class="health" class:hollow={health === 'unmonitored'} style:--c={HEALTH_COLOR[health]}>
+		<i>{HEALTH_GLYPH[health]}</i>{text}
+	</span>
 {/snippet}
 
 {#snippet load(health: string, out: number | null, inbound: number | null)}
@@ -377,9 +377,9 @@ fields locked.
 {/snippet}
 
 {#snippet deviceLink(name: string)}
-	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}
-		>{shown(name)}</button
-	>
+	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}>
+		{shown(name)}
+	</button>
 {/snippet}
 
 {#snippet siteLink(code: string)}
@@ -412,10 +412,10 @@ fields locked.
 					{@const now = statusOf(status, name)}
 					{@const here = now ? siteStatus(now, code) : null}
 					<tr onclick={() => select({ kind: 'network', id: name }, true)}>
-						<td class="nowrap"
-							><span class="dot depth" style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
-							></span>{name}</td
-						>
+						<td class="nowrap">
+							<span class="dot depth" style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
+							></span>{name}
+						</td>
 						{#if here}
 							<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
 							<td class="muted">{named(here.reason)}</td>
@@ -459,8 +459,10 @@ fields locked.
 					(ui.networks = [
 						...ui.networks,
 						...hidden.flatMap((n) => (n.network ? [n.network] : []))
-					])}>Show their tunnels</button
+					])}
 			>
+				Show their tunnels
+			</button>
 		</p>
 	{/if}
 {/snippet}
@@ -495,9 +497,9 @@ fields locked.
 			{#each found as w (w.id)}
 				{@const phase = phaseOf(w, now)}
 				<li>
-					<span class="phase {phase}"
-						>{phase === 'open' ? 'Open now' : phase === 'upcoming' ? 'Coming up' : 'Ended'}</span
-					>
+					<span class="phase {phase}">
+						{phase === 'open' ? 'Open now' : phase === 'upcoming' ? 'Coming up' : 'Ended'}
+					</span>
 					{w.title} <span class="muted">· {span(w)} · {w.by}</span>
 				</li>
 			{/each}
@@ -511,8 +513,9 @@ fields locked.
 		<h3>Down ({down.length})</h3>
 		<p class="names">
 			{#each down.slice(0, MAX_NAMED) as d (d)}{@render deviceLink(d)}{/each}
-			{#if down.length > MAX_NAMED}<span class="muted">and {down.length - MAX_NAMED} more</span
-				>{/if}
+			{#if down.length > MAX_NAMED}<span class="muted">
+					and {down.length - MAX_NAMED} more
+				</span>{/if}
 		</p>
 	{/if}
 	{#if i.cutOff.size}
@@ -560,12 +563,12 @@ fields locked.
 		'transport' in end
 			? { kind: 'transport', id: end.transport }
 			: { kind: 'external', id: endName(end) }}
-	<button class="link" onclick={(e) => follow(e, target)}
-		>{'transport' in end ? end.transport : shown(endName(end))}</button
-	>
-	<span class="tag outside"
-		>{'transport' in end ? term(index, 'transport') : term(index, 'external')}</span
-	>
+	<button class="link" onclick={(e) => follow(e, target)}>
+		{'transport' in end ? end.transport : shown(endName(end))}
+	</button>
+	<span class="tag outside">
+		{'transport' in end ? term(index, 'transport') : term(index, 'external')}
+	</span>
 {/snippet}
 
 {#if selection || layer || path || ui.pathFrom || impact || problem || (ui.whatIf.length && whatIfProblem)}
@@ -608,8 +611,10 @@ fields locked.
 											{@const name = device.slice('transport:'.length)}
 											<button
 												class="link"
-												onclick={(e) => follow(e, { kind: 'transport', id: name })}>{name}</button
+												onclick={(e) => follow(e, { kind: 'transport', id: name })}
 											>
+												{name}
+											</button>
 										{:else}
 											{@render deviceLink(device)}
 										{/if}
@@ -640,9 +645,9 @@ fields locked.
 		{:else if impact || problem}
 			<section class="impact" aria-label="Impact">
 				{#if ui.whatIf.length}
-					<button class="close" onclick={() => (ui.whatIf = [])} aria-label="Clear what if"
-						>×</button
-					>
+					<button class="close" onclick={() => (ui.whatIf = [])} aria-label="Clear what if">
+						×
+					</button>
 					<h2>What if {ui.whatIf.length === 1 ? 'this fails' : 'these fail'}</h2>
 					<ul class="failures">
 						{#each ui.whatIf as item, i (JSON.stringify(item))}
@@ -650,23 +655,29 @@ fields locked.
 								{#if item.kind === 'provider'}
 									{itemName(item)}
 								{:else}
-									<button class="link" onclick={(e) => follow(e, $state.snapshot(item))}
-										>{itemName(item)}</button
-									>
+									<button class="link" onclick={(e) => follow(e, $state.snapshot(item))}>
+										{itemName(item)}
+									</button>
 								{/if}
 								<button
 									class="remove"
 									aria-label="Remove {itemName(item)}"
-									onclick={() => ui.whatIf.splice(i, 1)}>×</button
+									onclick={() => ui.whatIf.splice(i, 1)}
 								>
+									×
+								</button>
 							</li>
 						{/each}
 					</ul>
 					{#if live}<p class="muted">On top of what live state shows down now.</p>{/if}
 				{:else if problem}
-					<button class="close" onclick={() => (ui.problem = null)} aria-label="Stop showing impact"
-						>×</button
+					<button
+						class="close"
+						onclick={() => (ui.problem = null)}
+						aria-label="Stop showing impact"
 					>
+						×
+					</button>
 					<h2>{named(problem.title)}</h2>
 					{#if problem.detail}<p class="muted">{named(problem.detail)}</p>{/if}
 					{#each problem.planned as id (id)}
@@ -733,9 +744,9 @@ fields locked.
 							</form>
 							{#each openIncidents.slice(0, 3) as i (i.number)}
 								<p class="muted">
-									<button class="link" onclick={() => toIncident(null, problem.id, i.number)}
-										>Add to incident {i.number}</button
-									>: {i.title}
+									<button class="link" onclick={() => toIncident(null, problem.id, i.number)}>
+										Add to incident {i.number}
+									</button>: {i.title}
 								</p>
 							{/each}
 						{/if}
@@ -782,9 +793,9 @@ fields locked.
 						<h2>{shown(device.name)}</h2>
 						{@render overridden(of)}
 						<p>
-							<span class="role" style:--role={ROLE_COLOR[device.role]}
-								>{ROLE_LABEL[device.role]}</span
-							>
+							<span class="role" style:--role={ROLE_COLOR[device.role]}>
+								{ROLE_LABEL[device.role]}
+							</span>
 							at {@render siteLink(device.site)}
 							{index.sites.get(device.site)?.name}
 							{@render locked(of, 'role', 'Role')}
@@ -796,8 +807,8 @@ fields locked.
 							<p>
 								{@render healthBadge(health, HEALTH_LABEL[health])}
 								{#if record?.stale}<span class="muted">
-										· last reading {minutesAgo(record.observed_at)}</span
-									>{/if}
+										· last reading {minutesAgo(record.observed_at)}
+									</span>{/if}
 							</p>
 							{#if record}
 								<table class="reach">
@@ -852,11 +863,11 @@ fields locked.
 										Ignored <span class="muted">· hidden from status here</span>
 									{:else}
 										{PRIORITY_LABEL[device.priority]}
-										<span class="muted"
-											>· for its cables and circuits without their own{device.priority === 'high'
+										<span class="muted">
+											· for its cables and circuits without their own{device.priority === 'high'
 												? ', and its own problems first'
-												: ''}</span
-										>
+												: ''}
+										</span>
 									{/if}
 									{@render locked(of, 'priority')}
 								</dd>{/if}
@@ -879,13 +890,14 @@ fields locked.
 							<thead>
 								<tr>
 									<th>Local</th><th>Neighbor</th><th>Remote</th><th>Speed</th>
-									{#if live}<th title="Percent of capacity, out of and into this device"
-											>Out / in</th
-										>{/if}
+									{#if live}<th title="Percent of capacity, out of and into this device">
+											Out / in
+										</th>{/if}
 									{#if history?.device === device.name}<th
 											title="Load in the busier direction over the last 24 hours: amber from 80%, red from 95%; red ticks where the link was down"
-											>24 h</th
-										>{/if}
+										>
+											24 h
+										</th>{/if}
 								</tr>
 							</thead>
 							<tbody>
@@ -900,9 +912,9 @@ fields locked.
 											<td class="mono">{shortInterface(n.remote.interface)}</td>
 										{:else}
 											<td>{@render beyondLink(n.remote)}</td>
-											<td class="mono"
-												>{'external' in n.remote ? (n.remote.interface ?? '') : ''}</td
-											>
+											<td class="mono">
+												{'external' in n.remote ? (n.remote.interface ?? '') : ''}
+											</td>
 										{/if}
 										<td>
 											{formatSpeed(n.link.speed_mbps)}
@@ -948,9 +960,10 @@ fields locked.
 							{#each ROLES as role (role)}
 								{@const count = devices.filter((d) => d.role === role).length}
 								{#if count}
-									<span class="role" style:--role={ROLE_COLOR[role]}
-										>{count} {ROLE_LABEL[role]}</span
-									>
+									<span class="role" style:--role={ROLE_COLOR[role]}>
+										{count}
+										{ROLE_LABEL[role]}
+									</span>
 								{/if}
 							{/each}
 						</p>
@@ -995,12 +1008,12 @@ fields locked.
 								{#each wan as n (n.link.id)}
 									<tr onclick={() => select({ kind: 'links', ids: [n.link.id] }, true)}>
 										<td>{@render endpoint(n.local)}</td>
-										<td
-											>{#if isDeviceEnd(n.remote)}{@render siteLink(
+										<td>
+											{#if isDeviceEnd(n.remote)}{@render siteLink(
 													siteOf(index, n.remote.device)
 												)}{/if}
-											{@render endpoint(n.remote)}</td
-										>
+											{@render endpoint(n.remote)}
+										</td>
 										<td>{formatSpeed(n.link.speed_mbps)}</td>
 										<td class="muted">
 											{n.link.circuit ? `${n.link.circuit.provider} ${cidOf(n.link) ?? ''}` : ''}
@@ -1062,8 +1075,9 @@ fields locked.
 								<th>{ends.a} {ends.word}</th><th>{ends.b} {ends.word}</th><th>Speed</th>
 								{#if live}<th
 										title="Percent of capacity, {ends.a} to {ends.b} and {ends.b} to {ends.a}"
-										>{ends.a}→{ends.b} / {ends.b}→{ends.a}</th
-									>{/if}
+									>
+										{ends.a}→{ends.b} / {ends.b}→{ends.a}
+									</th>{/if}
 							</tr>
 						</thead>
 						<tbody>
@@ -1112,9 +1126,9 @@ fields locked.
 								<dd class="mono">{sidesText(channel.circuit.circuit_id)}</dd>{/if}
 						</dl>
 						<table class="members">
-							<thead
-								><tr><th>Member</th><th>CID</th><th>Carrier CID</th><th>Priority</th></tr></thead
-							>
+							<thead>
+								<tr><th>Member</th><th>CID</th><th>Carrier CID</th><th>Priority</th></tr>
+							</thead>
 							<tbody>
 								{#each members as m (m.id)}
 									{@const rating = linkRating(index.topology, m)}
@@ -1125,8 +1139,10 @@ fields locked.
 										<td
 											title={linkHidden(index, m)
 												? 'Ignored · hidden from status here'
-												: named(ratingText(rating))}>{PRIORITY_LABEL[rating.priority]}</td
+												: named(ratingText(rating))}
 										>
+											{PRIORITY_LABEL[rating.priority]}
+										</td>
 									</tr>
 								{/each}
 							</tbody>

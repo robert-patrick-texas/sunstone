@@ -8,7 +8,7 @@ Sunstone shows network operations staff a map of the network they can pan, zoom,
 
 ## Running it
 
-Requires [uv](https://docs.astral.sh/uv/) and Node.js 24.
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 26.
 
 ```console
 $ make setup

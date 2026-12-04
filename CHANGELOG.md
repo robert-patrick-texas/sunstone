@@ -5,7 +5,103 @@ its section here, and from the sections of any versions since the last
 release that were never released on their own. From 0.13.0, each section
 starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
-tables (README, "Releasing").
+tables ([Releasing](docs/RELEASING.md)).
+
+## 0.13.0
+
+Every component and dependency is at its newest release, Node.js 26 among
+them. TypeScript alone is held back. The documentation is in `docs/` now,
+published as a site and installed with the package.
+
+### Changed
+
+- Node.js 26 builds the web UI: 26.14.0, from 24.22.1. Building from
+  source needs Node.js 26 now.
+- Every other component and dependency is at its newest release, but
+  TypeScript: FastAPI 0.165.1, Uvicorn 0.55.0, Pydantic 2.14.4, PyYAML
+  6.0.4, Svelte 5.60.1, SvelteKit 3.4.1, Vite 8.4.1, MapLibre GL JS 6.20.0,
+  and Cytoscape.js 3.35.0; pytest 9.2.0, Ruff 0.17.6, ty 1.1.0, Vitest
+  5.1.2, Playwright 1.65.2, and Prettier 3.10.2 with its Svelte plugin
+  4.2.0, which lays out 26 Svelte files anew; and in the package build, uv
+  0.13.12 and nfpm 2.49.0, built with Go 1.27.4.
+- The package still carries PyYAML as pure Python, built from source.
+  PyYAML 6.0.4 is the first with a wheel for Python 3.15, and that wheel
+  has libyaml inside it, which the package's checks refuse.
+- The documentation is in `docs/`, and is published as a site at
+  <https://robert-patrick-texas.github.io/sunstone/>: installing, using,
+  the data model, the decisions so far, development, releasing, and a
+  roadmap of what is next, what is not done yet, and what is done. The
+  README keeps the introduction, running Sunstone, and links to the rest.
+  The package installs `docs/` beside the README and the changelog, in
+  `/opt/sunstone/share/doc/docs/`.
+- Installing behind nginx is written out, in "Behind nginx" in
+  `docs/INSTALL.md`: at `/sunstone/`, at the root of a site, or under
+  another name.
+- The decisions gain proposals for working with hirdir and vakr, SI-01 to
+  SI-10. None is built yet.
+- Release notes take the page's full width on GitHub, and end with the
+  Lines of Code and Versions tables, which `make release-tables` prints.
+  `make outdated` lists the packages with newer releases.
+
+### Fixed
+
+- The backend's tests no longer fail at some hours of the day. The
+  simulated network takes devices down by the hour, and their discovery
+  findings with them, and five tests named findings that were not always
+  there. `create_app` takes a clock now, and those tests start it at a
+  quiet moment. The browser test of an alias waits for the findings it
+  began with.
+
+### Additional Notes
+
+- TypeScript is held at 6.0.3. TypeScript 7.0.2 failed: it no longer has
+  the JavaScript compiler API, and SvelteKit 3.4.1, svelte-check 4.7.9,
+  and openapi-typescript 7.13.0, each at its newest, need it, so the type
+  check, the API types, the unit tests, and the build all stop. It will
+  be tried again when they accept TypeScript 7.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 35 | 11,536 | 4,291 | 2,535 |
+| Backend tests | 24 | 6,207 | 279 | 986 |
+| Web UI tests | 35 | 4,648 | 71 | 436 |
+| Browser tests and benchmarks | 22 | 2,042 | 147 | 227 |
+| Web UI | 99 | 20,401 | 4,123 | 1,163 |
+| Packaging and CI | 15 | 753 | 220 | 91 |
+| Tools | 34 | 2,677 | 2,475 | 1,248 |
+| Documentation | 9 | 1,387 | 0 | 249 |
+| **Total** | **273** | **49,651** | **11,606** | **6,935** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, and the sample topologies).
+
+### Versions
+
+| Component | Old (0.12.0) | New (0.13.0) |
+|---|---|---|
+| Sunstone | 0.12.0 | **0.13.0** |
+| Python | 3.15.2 | 3.15.2 |
+| FastAPI | 0.162.0 | **0.165.1** |
+| Starlette | 1.10.0 | 1.10.0 |
+| Pydantic | 2.14.1 | **2.14.4** |
+| Uvicorn | 0.54.0 | **0.55.0** |
+| PyYAML | 6.0.3 | **6.0.4** |
+| Node.js (builds the web UI) | 24.22.1 | **26.14.0** |
+| Svelte | 5.57.2 | **5.60.1** |
+| SvelteKit | 3.1.0 | **3.4.1** |
+| Vite | 8.3.5 | **8.4.1** |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.16.0 | **6.20.0** |
+| Cytoscape.js | 3.34.4 | **3.35.0** |
+| pytest | 9.1.1 | **9.2.0** |
+| Ruff | 0.17.3 | **0.17.6** |
+| ty | 0.0.92 | **1.1.0** |
+| Vitest | 5.0.5 | **5.1.2** |
+| Playwright | 1.64.1 | **1.65.2** |
+| uv (package build) | 0.13.6 | **0.13.12** |
+| nfpm (package build) | 2.48.0 | **2.49.0** |
+| Ubuntu (package target) | 26.04 | 26.04 |
 
 ## 0.12.0
 
