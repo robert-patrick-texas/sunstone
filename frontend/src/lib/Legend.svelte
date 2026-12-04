@@ -80,9 +80,9 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 		<div class="row">
 			<b>Discovery</b>
 			<span><i class="line dashed" style:color={DRIFT_COLOR}></i>Seen, not documented</span>
-			<span
-				><i class="line dotted" style:color={DRIFT_COLOR}></i>Documented, not seen as documented</span
-			>
+			<span>
+				<i class="line dotted" style:color={DRIFT_COLOR}></i>Documented, not seen as documented
+			</span>
 			<span><i class="ring" style:--c={DRIFT_COLOR}></i>Involved</span>
 			<span>Faded: as documented</span>
 		</div>
@@ -94,8 +94,9 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 					<i
 						class="dot {health}"
 						style:background={health === 'unmonitored' ? 'transparent' : HEALTH_COLOR[health]}
-						>{HEALTH_GLYPH[health]}</i
-					>{HEALTH_LABEL[health]}
+					>
+						{HEALTH_GLYPH[health]}
+					</i>{HEALTH_LABEL[health]}
 				</span>
 			{/each}
 		</div>
@@ -141,9 +142,9 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 			<b>Resources</b>
 			{#if live}
 				{#each STATUSES as s (s)}
-					<span
-						><i class="hex" style:--c={STATUS_COLOR[s]}>{STATUS_GLYPH[s]}</i>{STATUS_LABEL[s]}</span
-					>
+					<span>
+						<i class="hex" style:--c={STATUS_COLOR[s]}>{STATUS_GLYPH[s]}</i>{STATUS_LABEL[s]}
+					</span>
 				{/each}
 			{:else}
 				<span><i class="hex" style:--c={COLOR.muted}></i>Status colors in live state</span>

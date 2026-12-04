@@ -97,8 +97,9 @@ highlighted and brought into view.
 </script>
 
 {#snippet phone(person: Person)}
-	{#if person.phone}<a class="mono" href="tel:{person.phone.replaceAll(' ', '')}">{person.phone}</a
-		>{/if}
+	{#if person.phone}<a class="mono" href="tel:{person.phone.replaceAll(' ', '')}">
+			{person.phone}
+		</a>{/if}
 {/snippet}
 
 <section class="oncall" aria-label="On call" bind:this={list}>

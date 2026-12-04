@@ -83,9 +83,9 @@ with everyone, and where asked, making a rule like it.
 	<p class="what">
 		{#if withTarget}
 			{#if onselect}
-				<button type="button" class="link" onclick={() => onselect(o)}
-					>{targetName(o.target, index)}</button
-				>
+				<button type="button" class="link" onclick={() => onselect(o)}>
+					{targetName(o.target, index)}
+				</button>
 			{:else}
 				<span class="target">{targetName(o.target, index)}</span>
 			{/if}
@@ -108,8 +108,8 @@ with everyone, and where asked, making a rule like it.
 	{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 	{#if renewing}
 		<p class="actions">
-			<label
-				>Lasts
+			<label>
+				Lasts
 				<select bind:value={lasts} aria-label="Lasts">
 					{#each RENEW as r, i (r.label)}
 						<option value={i}>{r.label}</option>
@@ -128,14 +128,18 @@ with everyone, and where asked, making a rule like it.
 				type="button"
 				disabled={busy}
 				aria-label="Withdraw {describe(o)}"
-				onclick={() => act(() => withdrawOverride(o.id, ui.person))}>Withdraw</button
+				onclick={() => act(() => withdrawOverride(o.id, ui.person))}
 			>
+				Withdraw
+			</button>
 			{#if onrule}
 				<button
 					type="button"
 					aria-label="Make a rule like this: {describe(o)}"
-					onclick={() => onrule(o)}>Make a rule like this…</button
+					onclick={() => onrule(o)}
 				>
+					Make a rule like this…
+				</button>
 			{/if}
 		</p>
 	{/if}

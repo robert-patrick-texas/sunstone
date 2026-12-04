@@ -2,7 +2,8 @@
 
 import shutil
 import time
-from datetime import UTC, datetime, timedelta
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -279,11 +280,13 @@ def test_the_handover_lists_rules_made_withdrawn_and_expired() -> None:
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> TestClient:
-    """The API on a copy of the layered sample."""
+def client(tmp_path: Path, clock: Callable[[], datetime]) -> TestClient:
+    """The API on a copy of the layered sample, at a quiet moment."""
     shutil.copy(SAMPLE, tmp_path / "layers.yaml")
     return TestClient(
-        create_app(tmp_path / "layers.yaml", files=files(tmp_path), warm=False)
+        create_app(
+            tmp_path / "layers.yaml", files=files(tmp_path), warm=False, now=clock
+        )
     )
 
 
@@ -454,8 +457,10 @@ def test_hiding_by_rule_changes_the_topology_served(client: TestClient) -> None:
     )
 
 
-def test_a_rule_expires_and_is_renewed(client: TestClient) -> None:
-    soon = datetime.now(UTC) + timedelta(seconds=1)
+def test_a_rule_expires_and_is_renewed(
+    client: TestClient, clock: Callable[[], datetime]
+) -> None:
+    soon = clock() + timedelta(seconds=1)
     r = make(client, {**CHAINS, "expires": soon.isoformat()})
     assert "Undocumented link elp-acc-01 – elp-acc-02" not in titles(client)
     time.sleep(1.2)

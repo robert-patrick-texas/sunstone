@@ -841,15 +841,18 @@ open, and leaves it as it was when it closes.
 					? `No one has signed for the handover at ${clock(unsigned.until)} yet (h)`
 					: 'What the incoming shift needs to know about the last hours (h)'}
 				onclick={() => (ui.handover = DEFAULT_HANDOVER_H)}
-				>Handover{#if unsigned}<span class="due-mark">{' · to sign'}</span>{/if}</button
 			>
+				Handover{#if unsigned}<span class="due-mark">{' · to sign'}</span>{/if}
+			</button>
 			<button title="Full-screen display for a NOC wall" onclick={enterWall}>Wall display</button>
 			<button
 				class="help"
 				aria-label="Keyboard shortcuts"
 				title="Keyboard shortcuts (?)"
-				onclick={() => (helpOpen = true)}>?</button
+				onclick={() => (helpOpen = true)}
 			>
+				?
+			</button>
 		</header>
 	{/if}
 	{#if ui.live && events && !ui.wall.on}
@@ -869,40 +872,48 @@ open, and leaves it as it was when it closes.
 								role="tab"
 								aria-selected={ui.sideTab === 'problems'}
 								title="{unhandled} no one is on yet, of {problems.length}"
-								onclick={() => (ui.sideTab = 'problems')}>Problems {unhandled}</button
+								onclick={() => (ui.sideTab = 'problems')}
 							>
+								Problems {unhandled}
+							</button>
 							<button
 								role="tab"
 								aria-selected={ui.sideTab === 'events'}
 								onclick={() => (ui.sideTab = 'events')}
-								>Events{events ? ` ${events.events.length}` : ''}</button
 							>
+								Events{events ? ` ${events.events.length}` : ''}
+							</button>
 						{/if}
 						<button
 							role="tab"
 							aria-selected={ui.sideTab === 'maintenance'}
 							onclick={() => (ui.sideTab = 'maintenance')}
-							>Maintenance{coming ? ` ${coming}` : ''}</button
 						>
+							Maintenance{coming ? ` ${coming}` : ''}
+						</button>
 						<button
 							role="tab"
 							aria-selected={ui.sideTab === 'oncall'}
-							onclick={() => (ui.sideTab = 'oncall')}>On call</button
+							onclick={() => (ui.sideTab = 'oncall')}
 						>
+							On call
+						</button>
 						<button
 							role="tab"
 							aria-selected={ui.sideTab === 'discovery'}
 							title="Where discovery and the documentation disagree"
 							onclick={() => (ui.sideTab = 'discovery')}
-							>Discovery{comparison ? ` ${comparison.findings.length}` : ''}</button
 						>
+							Discovery{comparison ? ` ${comparison.findings.length}` : ''}
+						</button>
 						<button
 							role="tab"
 							aria-selected={ui.sideTab === 'overrides'}
 							title="Sunstone's own exceptions to what the topology says"
 							onclick={() => (ui.sideTab = 'overrides')}
-							>Overrides{applying ? ` ${applying}` : ''}</button
 						>
+							Overrides{applying ? ` ${applying}` : ''}
+						</button>
 					</div>
 					{#if ui.sideTab === 'overrides'}
 						<OverridesPanel {index} />

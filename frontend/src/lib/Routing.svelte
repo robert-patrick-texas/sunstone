@@ -84,9 +84,9 @@ the page as it stood then, without the buttons.
 {#if oncall && team}
 	<div class="routing" role="group" aria-label="Paging">
 		<p>
-			<span class="phase" class:urgent={problem.urgency === 'high'}
-				>{problem.urgency === 'high' ? 'Urgent' : 'Not urgent'}</span
-			>
+			<span class="phase" class:urgent={problem.urgency === 'high'}>
+				{problem.urgency === 'high' ? 'Urgent' : 'Not urgent'}
+			</span>
 			<button class="link" onclick={() => showTeam(team.id)}>{team.name}</button>
 		</p>
 		{#if problem.paging}
@@ -138,15 +138,17 @@ the page as it stood then, without the buttons.
 		{#each carriers.slice(0, 3) as c (c.link)}
 			<p>
 				{c.provider}
-				<span class="muted"
-					>· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span
-						class="mono">{c.ours ?? ''}</span
-					></span
-				>
-				{#if c.carrier}
-					· NOC <a class="mono" href="tel:{c.carrier.phone.replaceAll(' ', '')}"
-						>{c.carrier.phone}</a
+				<span class="muted">
+					· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span
+						class="mono"
 					>
+						{c.ours ?? ''}
+					</span>
+				</span>
+				{#if c.carrier}
+					· NOC <a class="mono" href="tel:{c.carrier.phone.replaceAll(' ', '')}">
+						{c.carrier.phone}
+					</a>
 				{/if}
 			</p>
 		{/each}

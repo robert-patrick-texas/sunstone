@@ -35,8 +35,9 @@ it in the on-call list.
 </script>
 
 {#snippet phone(person: Person)}
-	{#if person.phone}<a class="mono" href="tel:{person.phone.replaceAll(' ', '')}">{person.phone}</a
-		>{/if}
+	{#if person.phone}<a class="mono" href="tel:{person.phone.replaceAll(' ', '')}">
+			{person.phone}
+		</a>{/if}
 {/snippet}
 
 {#if oncall && (team || carriers.length)}
@@ -63,11 +64,11 @@ it in the on-call list.
 	{#each carriers.slice(0, MAX_CIRCUITS) as c (c.link)}
 		<p>
 			{c.provider}
-			<span class="muted"
-				>· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span class="mono"
-					>{c.ours ?? ''}</span
-				></span
-			>
+			<span class="muted">
+				· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span class="mono">
+					{c.ours ?? ''}
+				</span>
+			</span>
 			{#if c.carrier}
 				<br /><span class="muted">NOC</span>
 				<a class="mono" href="tel:{c.carrier.phone.replaceAll(' ', '')}">{c.carrier.phone}</a>

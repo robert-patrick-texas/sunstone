@@ -87,9 +87,9 @@ listed.
 <section class="events" aria-label="Events">
 	<div class="filters" role="group" aria-label="Show">
 		{#each EVENT_CATEGORIES as c (c.category)}
-			<button aria-pressed={shown.has(c.category)} onclick={() => toggle(c.category)}
-				>{c.label}</button
-			>
+			<button aria-pressed={shown.has(c.category)} onclick={() => toggle(c.category)}>
+				{c.label}
+			</button>
 		{/each}
 		{#if scope.regions.length > 1}
 			<select
@@ -121,9 +121,9 @@ listed.
 				>
 					<time datetime={row.at}>{clock(row.at)}</time>
 					<i style:--c={MARK[row.kind].color} aria-hidden="true">{MARK[row.kind].glyph}</i>
-					<span
-						>{named(row.title)}{#if row.planned}<b class="planned">planned</b>{/if}</span
-					>
+					<span>
+						{named(row.title)}{#if row.planned}<b class="planned">planned</b>{/if}
+					</span>
 				</button>
 			</li>
 		{/each}

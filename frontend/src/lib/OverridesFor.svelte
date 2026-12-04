@@ -230,17 +230,17 @@ by a field a lock keeps (`locked`).
 	{#if name}<p class="renamed">{name} in the topology</p>{/if}
 	{#if map}
 		<p class="note">
-			Hidden from the map <span class="muted"
-				>{map.rule ? `· by rule ${map.rule.name} ` : ''}· still found by search</span
-			>
+			Hidden from the map <span class="muted">
+				{map.rule ? `· by rule ${map.rule.name} ` : ''}· still found by search
+			</span>
 		</p>
 	{/if}
 	{#if status}
 		<p class="note">
-			Hidden from status <span class="muted"
-				>{status.rule ? `· by rule ${status.rule.name} ` : ''}· counts toward no status and raises
-				no problem</span
-			>
+			Hidden from status <span class="muted">
+				{status.rule ? `· by rule ${status.rule.name} ` : ''}· counts toward no status and raises no
+				problem
+			</span>
 		</p>
 	{/if}
 {/snippet}
@@ -274,9 +274,14 @@ by a field a lock keeps (`locked`).
 {/snippet}
 
 {#snippet ruleLink(rule: RuleNow)}
-	<button type="button" class="link" title="Show the rules in the Overrides tab" onclick={showRules}
-		><b>{rule.name}</b></button
+	<button
+		type="button"
+		class="link"
+		title="Show the rules in the Overrides tab"
+		onclick={showRules}
 	>
+		<b>{rule.name}</b>
+	</button>
 {/snippet}
 
 <h3>Overrides{listed.length ? ` (${listed.length})` : ''}</h3>
@@ -337,8 +342,10 @@ by a field a lock keeps (`locked`).
 					type="button"
 					disabled={busy}
 					aria-label="Apply here again: {r.rule.name}"
-					onclick={() => stand((by) => includeInRule(r.rule.id, of, by))}>Apply here again</button
+					onclick={() => stand((by) => includeInRule(r.rule.id, of, by))}
 				>
+					Apply here again
+				</button>
 			{:else}
 				From rule {@render ruleLink(r.rule)}: {doesHere(r.rule)}{r.how === 'overridden'
 					? '; overridden here'
@@ -348,8 +355,10 @@ by a field a lock keeps (`locked`).
 						type="button"
 						disabled={busy}
 						aria-label="Not here: {r.rule.name}"
-						onclick={() => stand((by) => exceptFromRule(r.rule.id, of, by))}>Not here</button
+						onclick={() => stand((by) => exceptFromRule(r.rule.id, of, by))}
 					>
+						Not here
+					</button>
 				{/if}
 			{/if}
 		</p>

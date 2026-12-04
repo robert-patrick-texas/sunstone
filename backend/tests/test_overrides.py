@@ -3,7 +3,8 @@
 import json
 import shutil
 import time
-from datetime import UTC, datetime, timedelta
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -265,8 +266,8 @@ def test_the_handover_lists_overrides_made_withdrawn_and_expired() -> None:
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> TestClient:
-    """The API on a copy of the layered sample."""
+def client(tmp_path: Path, clock: Callable[[], datetime]) -> TestClient:
+    """The API on a copy of the layered sample, at a quiet moment."""
     shutil.copy(SAMPLE, tmp_path / "layers.yaml")
     files = Files(
         operations=tmp_path / "ops.json",
@@ -275,7 +276,9 @@ def client(tmp_path: Path) -> TestClient:
         handovers=tmp_path / "handovers.json",
         incidents=tmp_path / "incidents.json",
     )
-    return TestClient(create_app(tmp_path / "layers.yaml", files=files, warm=False))
+    return TestClient(
+        create_app(tmp_path / "layers.yaml", files=files, warm=False, now=clock)
+    )
 
 
 def post(client: TestClient, target: dict, kind: str, **more: object) -> dict:
@@ -391,8 +394,10 @@ def test_a_lock_and_hiding_change_the_topology_served(client: TestClient) -> Non
     assert lock["topology_value"] == "access"
 
 
-def test_one_expires_while_the_server_runs(client: TestClient) -> None:
-    soon = datetime.now(UTC) + timedelta(seconds=1)
+def test_one_expires_while_the_server_runs(
+    client: TestClient, clock: Callable[[], datetime]
+) -> None:
+    soon = clock() + timedelta(seconds=1)
     post(
         client,
         {"kind": "device", "id": "bhm-acc-01"},
@@ -407,7 +412,7 @@ def test_one_expires_while_the_server_runs(client: TestClient) -> None:
         if d["name"] == "bhm-acc-01"
     )
     assert role() == "distribution"
-    time.sleep(max(0.0, (soon - datetime.now(UTC)).total_seconds()) + 0.1)
+    time.sleep(max(0.0, (soon - clock()).total_seconds()) + 0.1)
     assert role() == "access"
     [expired] = client.get("/api/overrides").json()["overrides"]
     assert expired["state"] == "expired"

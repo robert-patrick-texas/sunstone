@@ -161,25 +161,29 @@ of them.
 		</p>
 		<p class="summary">
 			<b>{comparison.confirmed}</b> of {index.topology.links.length} documented links confirmed{#each counts as [check, n] (check)}<span
-					class="muted">{` · ${n} ${CHECK_LABEL[check].toLowerCase()}`}</span
-				>{/each}{#if endpoints}<span class="muted"
-					>{` · ${endpoints} endpoints on access ports`}</span
-				>{/if}
+					class="muted"
+				>
+					{` · ${n} ${CHECK_LABEL[check].toLowerCase()}`}
+				</span>{/each}{#if endpoints}<span class="muted">
+					{` · ${endpoints} endpoints on access ports`}
+				</span>{/if}
 		</p>
 		{#if tunnels.total}
 			<p class="summary">
 				<b>{tunnels.confirmed}</b> of {tunnels.total} tunnels confirmed over CDP or inside MACsec{#each tunnels.rest as [check, n] (check)}<span
 						class="muted"
-						>{` · ${n} ${TUNNEL_CHECK_LABEL[check].charAt(0).toLowerCase()}${TUNNEL_CHECK_LABEL[check].slice(1)}`}</span
-					>{/each}
+					>
+						{` · ${n} ${TUNNEL_CHECK_LABEL[check].charAt(0).toLowerCase()}${TUNNEL_CHECK_LABEL[check].slice(1)}`}
+					</span>{/each}
 			</p>
 		{/if}
 		<p class="actions">
 			<button
 				aria-pressed={ui.discovery}
 				onclick={() => (ui.discovery ? (ui.discovery = false) : showDiscovery(null))}
-				>Show on the map</button
 			>
+				Show on the map
+			</button>
 		</p>
 		{#if reviewing}
 			<FixReview
@@ -208,8 +212,9 @@ of them.
 						class="fix"
 						aria-pressed={ruling?.offer === keyOf(r) && ruling.finding === null}
 						onclick={() => offerRule(r, null)}
-						>{r.label} · {r.findings.length} finding{r.findings.length === 1 ? '' : 's'}</button
 					>
+						{r.label} · {r.findings.length} finding{r.findings.length === 1 ? '' : 's'}
+					</button>
 				{/each}
 			</p>
 			{@render ruleForm(null)}
@@ -236,16 +241,18 @@ of them.
 										class="fix"
 										aria-pressed={ui.fixing?.finding === finding.id && !ui.fixing.expect}
 										onclick={() => reviewFix(finding.id, findingTarget(finding))}
-										>Fix: {named(finding.fix.summary)}</button
 									>
+										Fix: {named(finding.fix.summary)}
+									</button>
 								{/if}
 								{#if EXPECTABLE.has(finding.kind)}
 									<button
 										class="fix"
 										aria-pressed={ui.fixing?.finding === finding.id && ui.fixing.expect}
 										onclick={() => reviewFix(finding.id, findingTarget(finding), true)}
-										>Mark expected…</button
 									>
+										Mark expected…
+									</button>
 								{/if}
 								{#each offers as o (o.kind)}
 									<button
@@ -254,15 +261,19 @@ of them.
 										onclick={() => {
 											ruling = null;
 											offering = { finding: finding.id, kind: o.kind };
-										}}>{o.label}</button
+										}}
 									>
+										{o.label}
+									</button>
 								{/each}
 								{#each ruled as r (keyOf(r))}
 									<button
 										class="fix"
 										aria-pressed={ruling?.offer === keyOf(r) && ruling.finding === finding.id}
-										onclick={() => offerRule(r, finding.id)}>{r.label}</button
+										onclick={() => offerRule(r, finding.id)}
 									>
+										{r.label}
+									</button>
 								{/each}
 							</p>
 						{/if}
@@ -297,13 +308,13 @@ of them.
 					<li class="change">
 						<button class="finding gone" onclick={() => target && select(target, true)}>
 							<span class="title">{named(change.title)}</span>
-							<span class="detail"
-								>{finding
+							<span class="detail">
+								{finding
 									? named(finding.detail)
 									: covered.length
 										? `Not answering; its ${covered.length} links not seen, as expected`
-										: `Not in the ${ui.at ? 'run then' : 'latest run'}`}</span
-							>
+										: `Not in the ${ui.at ? 'run then' : 'latest run'}`}
+							</span>
 							{#if finding}{@render when(finding)}{/if}
 							<span class="when">{change.by} · {clock(change.at)} · {change.note}</span>
 						</button>
@@ -322,9 +333,9 @@ of them.
 						<button class="finding" onclick={() => target && select(target, true)}>
 							<span class="title">{changeLine(change)}</span>
 							<span class="detail">{named(change.title)}</span>
-							<span class="when"
-								>{change.by} · {clock(change.at)}{change.note ? ` · ${change.note}` : ''}</span
-							>
+							<span class="when">
+								{change.by} · {clock(change.at)}{change.note ? ` · ${change.note}` : ''}
+							</span>
 						</button>
 						<button class="link" onclick={() => revert(change)}>Revert</button>
 					</li>

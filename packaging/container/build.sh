@@ -72,10 +72,10 @@ install_venv() {
         cd backend
         uv export --frozen --no-dev --no-emit-project --quiet \
             --format requirements.txt -o /build/requirements.txt
-        # PyYAML publishes no wheel for Python 3.15 yet, so it is built here
-        # from its hash-checked source with hash-pinned build tools, without
-        # its optional C extension: pure Python, as `uv sync` builds it for
-        # development. Everything else comes as a hash-checked wheel only.
+        # PyYAML's wheel embeds libyaml in an unstripped C extension, which
+        # lintian rejects, so it is built here from its hash-checked source
+        # with hash-pinned build tools, without that optional extension:
+        # pure Python. Everything else comes as a hash-checked wheel only.
         awk '/^pyyaml==/{f=1} !f{print} f&&!/\\$/{f=0}' /build/requirements.txt \
             >/build/requirements-wheels.txt
         awk '/^pyyaml==/{f=1} f{print} f&&!/\\$/{f=0}' /build/requirements.txt \
@@ -83,7 +83,7 @@ install_venv() {
         uv pip install --python "$OPT/venv/bin/python3" --require-hashes --only-binary :all: \
             --no-deps -r /build/requirements-wheels.txt
         PYYAML_FORCE_LIBYAML=0 uv pip install --python "$OPT/venv/bin/python3" --require-hashes \
-            --no-deps --build-constraint ../packaging/build-constraints.txt \
+            --no-deps --no-binary pyyaml --build-constraint ../packaging/build-constraints.txt \
             -r /build/requirements-source.txt
         uv build --wheel --python "$PY" --out-dir /build/wheel \
             --build-constraint ../packaging/build-constraints.txt --require-hashes .

@@ -68,16 +68,16 @@ of many devices with one role, a rule.
 
 {#snippet fixOf(f: Finding)}
 	{#if ui.at === null && f.fix}
-		<br /><button class="link" onclick={() => reviewFix(f.id, findingTarget(f))}
-			>Fix: {named(f.fix.summary)}</button
-		>
+		<br /><button class="link" onclick={() => reviewFix(f.id, findingTarget(f))}>
+			Fix: {named(f.fix.summary)}
+		</button>
 	{:else if NO_FIX[f.kind]}
 		<br /><span class="muted">{NO_FIX[f.kind]}</span>
 	{/if}
 	{#if ui.at === null && EXPECTABLE.has(f.kind)}
-		<br /><button class="link" onclick={() => reviewFix(f.id, findingTarget(f), true)}
-			>Mark expected…</button
-		>
+		<br /><button class="link" onclick={() => reviewFix(f.id, findingTarget(f), true)}>
+			Mark expected…
+		</button>
 	{/if}
 	{#each offersOf(f) as o (o.kind)}
 		<br /><button
@@ -86,8 +86,10 @@ of many devices with one role, a rule.
 			onclick={() => {
 				ruling = null;
 				offering = { finding: f.id, kind: o.kind };
-			}}>{o.label}</button
+			}}
 		>
+			{o.label}
+		</button>
 	{/each}
 	{#each rules.filter((r) => r.findings.includes(f.id)) as r (keyOf(r))}
 		<br /><button
@@ -96,8 +98,10 @@ of many devices with one role, a rule.
 			onclick={() => {
 				offering = null;
 				ruling = { offer: keyOf(r), finding: f.id };
-			}}>{r.label}</button
+			}}
 		>
+			{r.label}
+		</button>
 	{/each}
 {/snippet}
 
@@ -165,9 +169,9 @@ of many devices with one role, a rule.
 		{#each check.findings as f (f.id)}
 			{@const when = seenWhen(f, comparison.history_from)}
 			<p class="finding">
-				<b>{named(f.title)}</b><br /><span class="muted"
-					>{named(f.detail)}{when ? ` · seen ${when}` : ''}</span
-				>
+				<b>{named(f.title)}</b><br /><span class="muted">
+					{named(f.detail)}{when ? ` · seen ${when}` : ''}
+				</span>
 				{@render fixOf(f)}
 			</p>
 			{@render overrideOf(f)}
@@ -187,9 +191,9 @@ of many devices with one role, a rule.
 			{#if link}
 				<p class:finding={!['confirmed', 'provider', 'nothing'].includes(check)}>
 					{#if item.ids.length > 1}{named(linkName(link))}:
-					{/if}<b
-						>{finding?.kind === 'boundary' ? 'Our own device across it' : CHECK_LABEL[check]}</b
-					>
+					{/if}<b>
+						{finding?.kind === 'boundary' ? 'Our own device across it' : CHECK_LABEL[check]}
+					</b>
 					<span class="muted">
 						{#if finding}· {named(finding.detail)}
 						{:else if check === 'confirmed' || check === 'provider'}· {CHECK_DETAIL[check] ??

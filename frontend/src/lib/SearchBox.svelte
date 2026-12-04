@@ -223,8 +223,10 @@ Press `/` or Ctrl+K to get here.
 									class="forget"
 									tabindex="-1"
 									onmousedown={(e) => e.preventDefault()}
-									onclick={onforget}>Clear</button
+									onclick={onforget}
 								>
+									Clear
+								</button>
 							{/if}
 						</li>
 						{#each group.entries as entry, i (entry.kind + entry.key)}
@@ -238,9 +240,9 @@ Press `/` or Ctrl+K to get here.
 									onclick={() => choose(entry)}
 								>
 									<span class="mark">
-										{#if m}<i class:hollow={m.hollow} style:--c={m.color} aria-hidden="true"
-												>{m.glyph}</i
-											>{/if}
+										{#if m}<i class:hollow={m.hollow} style:--c={m.color} aria-hidden="true">
+												{m.glyph}
+											</i>{/if}
 									</span>
 									<span class="text">
 										<span class="label">{entry.label}</span>

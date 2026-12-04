@@ -31,6 +31,15 @@ async function withdrawAll(request: APIRequestContext): Promise<void> {
 	}
 }
 
+/** How many findings discovery has, seen now or earlier in the day, whose titles match. */
+async function discovered(request: APIRequestContext, title: RegExp): Promise<number> {
+	const found = (await (await request.get('/api/discovery')).json()) as {
+		findings: { title: string }[];
+		gone: { title: string }[];
+	};
+	return [...found.findings, ...found.gone].filter((f) => title.test(f.title)).length;
+}
+
 test.beforeEach(async ({ page, request }) => {
 	await withdrawAll(request);
 	await page.goto('/');
@@ -41,7 +50,12 @@ test.afterEach(async ({ request }) => {
 	await withdrawAll(request);
 });
 
-test("an alias from discovery settles a switch's old hostname at every port", async ({ page }) => {
+test("an alias from discovery settles a switch's old hostname at every port", async ({
+	page,
+	request
+}) => {
+	const uplinks = /Another device on bhm-wan-0[12]/;
+	const before = await discovered(request, uplinks);
 	await page.keyboard.press('d');
 	const findings = discovery(page).locator('button.finding');
 	await expect(findings.filter({ hasText: 'Another device on bhm-wan-01 Gi0/0/1' })).toHaveCount(1);
@@ -49,7 +63,7 @@ test("an alias from discovery settles a switch's old hostname at every port", as
 	await discovery(page).getByRole('button', { name: 'bhm-sw-70 is bhm-acc-01…' }).first().click();
 	await override(page);
 	// Both of its uplinks' findings go: discovery matches the old name now.
-	await expect(findings.filter({ hasText: /Another device on bhm-wan-0[12]/ })).toHaveCount(0);
+	await expect(findings.filter({ hasText: uplinks })).toHaveCount(0);
 
 	await page.getByRole('tab', { name: /^Overrides/ }).click();
 	const item = tab(page).locator('[data-override]');
@@ -58,8 +72,15 @@ test("an alias from discovery settles a switch's old hostname at every port", as
 	await expect(item).toContainText('Also known as bhm-sw-70');
 	await item.getByRole('button', { name: /^Withdraw/ }).click();
 	await expect(tab(page).getByText(/^No overrides/)).toBeVisible();
-	await page.getByRole('tab', { name: /^Discovery/ }).click();
-	await expect(findings.filter({ hasText: /Another device on bhm-wan-0[12]/ })).toHaveCount(2);
+	// The findings the test began with come back. One on a switch that is down
+	// now is seen earlier in the day, and the server works that history out
+	// again a moment after an override changes, when the page has read
+	// discovery already: wait for the server, then have the page read again.
+	await expect.poll(() => discovered(request, uplinks), { timeout: 15_000 }).toBe(before);
+	await page.reload();
+	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await page.keyboard.press('d');
+	await expect(findings.filter({ hasText: uplinks })).toHaveCount(before);
 });
 
 test('a customer-managed device renamed shows its new name and is found by it', async ({

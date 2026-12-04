@@ -10,8 +10,8 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"engines": {
-		"node": ">=24.22.0 <25",
-		"npm": ">=11.19.0"
+		"node": ">=26.14.0 <27",
+		"npm": ">=11.21.0"
 	},
 	"scripts": {
 		"dev": "vite dev",
@@ -25,25 +25,25 @@
 		"e2e": "playwright test"
 	},
 	"dependencies": {
-		"cytoscape": "3.34.4",
+		"cytoscape": "3.35.0",
 		"cytoscape-fcose": "2.2.0",
-		"maplibre-gl": "6.16.0"
+		"maplibre-gl": "6.20.0"
 	},
 	"devDependencies": {
-		"@playwright/test": "1.64.1",
-		"@sveltejs/adapter-static": "4.0.0",
-		"@sveltejs/kit": "3.1.0",
-		"@sveltejs/vite-plugin-svelte": "7.3.1",
+		"@playwright/test": "1.65.2",
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "3.4.1",
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@types/cytoscape-fcose": "2.2.5",
-		"@types/node": "24.19.2",
+		"@types/node": "26.6.11",
 		"openapi-typescript": "7.13.0",
-		"prettier": "3.9.10",
-		"prettier-plugin-svelte": "4.1.1",
-		"svelte": "5.57.2",
-		"svelte-check": "4.7.7",
+		"prettier": "3.10.2",
+		"prettier-plugin-svelte": "4.2.0",
+		"svelte": "5.60.1",
+		"svelte-check": "4.7.9",
 		"typescript": "6.0.3",
-		"vite": "8.3.5",
-		"vitest": "5.0.5"
+		"vite": "8.4.1",
+		"vitest": "5.1.2"
 	},
 	"overrides": {
 		"openapi-typescript": {

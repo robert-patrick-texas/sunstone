@@ -75,8 +75,10 @@ everyone; Check impact first shows what the work would take down.
 							type="button"
 							class="remove"
 							aria-label="Remove {targetName(index, target)}"
-							onclick={() => draft.targets.splice(i, 1)}>×</button
+							onclick={() => draft.targets.splice(i, 1)}
 						>
+							×
+						</button>
 					</li>
 				{/each}
 			</ul>
@@ -104,8 +106,10 @@ everyone; Check impact first shows what the work would take down.
 			<button
 				type="button"
 				disabled={draft.targets.length === 0}
-				onclick={() => checkImpact($state.snapshot(draft.targets))}>Check impact</button
+				onclick={() => checkImpact($state.snapshot(draft.targets))}
 			>
+				Check impact
+			</button>
 			<button type="button" onclick={() => (ui.planning = null)}>Cancel</button>
 		</p>
 	</form>

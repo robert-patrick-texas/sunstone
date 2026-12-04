@@ -16,6 +16,7 @@ stored.
 """
 
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from sunstone.discovery import (
@@ -33,6 +34,10 @@ from sunstone.model import Topology
 CHECK_S = 60
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 class DiscoveryLog:
     """Comparisons of every discovery run over the last day."""
 
@@ -42,6 +47,7 @@ class DiscoveryLog:
         source: DiscoverySource,
         state: StateSource,
         rules: NeighborRules | None = None,
+        now: Callable[[], datetime] = _now,
     ) -> None:
         """Keep a log of a discovery source's runs.
 
@@ -52,6 +58,7 @@ class DiscoveryLog:
                 are missing, and how far back history goes.
             rules: What overrides say about devices' names and some ports;
                 None for nothing.
+            now: The clock: what time it is.
 
         Raises:
             None
@@ -60,6 +67,7 @@ class DiscoveryLog:
         self.source = source
         self.state = state
         self.rules = rules
+        self._clock = now
         self._runs: dict[datetime, Comparison] = {}
         self._lock = threading.Lock()
 
@@ -118,7 +126,7 @@ class DiscoveryLog:
         Raises:
             None
         """
-        now = datetime.now(UTC)
+        now = self._clock()
         run, oldest = self.run_of(now), now - self.state.retention
         while run >= oldest:
             self._compared(run)
@@ -134,7 +142,7 @@ class DiscoveryLog:
             None
         """
         while not stop.wait(CHECK_S):
-            self._compared(self.run_of(datetime.now(UTC)))
+            self._compared(self.run_of(self._clock()))
 
     def forget(self) -> None:
         """Drop every comparison, as when planned work changes what was down.
@@ -155,7 +163,7 @@ class DiscoveryLog:
                 self.topology, self.source.discover(run, seen), seen, self.rules
             )
             self._runs[run] = found
-            horizon = datetime.now(UTC) - self.state.retention - self.source.interval
+            horizon = self._clock() - self.state.retention - self.source.interval
             for old in [r for r in self._runs if r < horizon]:
                 del self._runs[old]
             return found
