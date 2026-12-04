@@ -27,13 +27,14 @@ Done on a branch of its own, not a milestone. Not released on its own (see "Next
 
 - [x] `git switch -c milestone-34`, VERSION 0.13.0, and `uv sync --reinstall-package sunstone`.
 - [x] CHANGELOG 0.13.0 in the release notes format: a summary; New, Changed, Fixed, and Additional Notes (each only when it has entries); Lines of Code; Versions (`make release-tables`). Changed includes the documentation work above.
-- [x] Every component and dependency at its latest production release (`make outdated`), not betas and not held to LTS. One is held back only when tests fail with no simple fix, and that goes under Additional Notes, to be tried again at its next version. Done as of 2026-12-03; check again before the release.
+- [x] Every component and dependency at its latest production release (`make outdated`), not betas and not held to LTS. One is held back only when tests fail with no simple fix, and that goes under Additional Notes, to be tried again at its next version. Done as of 2026-12-04; check again before the release.
   - [x] Node.js 24 → 26 (26.14.0): `.node-version`, the `engines` range (`<27`), the `node:` builder image and its digest in `packaging/Dockerfile` and `tools/dev-instance/Dockerfile`, and @types/node 26.6.11.
-  - [x] Python, as of 2026-12-03: fastapi 0.165.1, uvicorn 0.55.0, pyyaml 6.0.4, httpx2 2.17.1, pytest 9.2.0, ruff 0.17.6, ty 1.1.0. PyYAML has a wheel for Python 3.15 now; the package build still builds it from source (DECISIONS.md).
-  - [x] npm, as of 2026-12-03: Playwright 1.65.2, SvelteKit 3.4.1, Svelte 5.60.1, Vite 8.4.1, Vitest 5.1.2, MapLibre 6.20.0, Cytoscape 3.35.0, prettier 3.10.2, and prettier-plugin-svelte 4.2.0, which lays out 26 Svelte files anew.
+  - [x] Python, as of 2026-12-04: fastapi 0.165.1, uvicorn 0.55.0, pyyaml 6.0.4, httpx2 2.18.0, pytest 9.2.0, ruff 0.17.6, ty 1.1.0. PyYAML has a wheel for Python 3.15 now; the package build still builds it from source (DECISIONS.md).
+  - [x] npm, as of 2026-12-04: Playwright 1.65.2, SvelteKit 3.4.1, Svelte 5.60.2, Vite 8.4.1, Vitest 5.1.2, MapLibre 6.20.0, Cytoscape 3.35.0, prettier 3.10.2, and prettier-plugin-svelte 4.2.0, which lays out 26 Svelte files anew.
   - [ ] TypeScript, held at 6.0.3. 7.0.2 failed: it no longer has the JavaScript compiler API, and SvelteKit 3.4.1, svelte-check 4.7.9, and openapi-typescript 7.13.0, each at its newest, need it, so `npm run check`, `gen:api`, `test`, and `build` all stop. Try again when those three accept TypeScript 7.
   - [x] The builder's uv 0.13.12 and nfpm 2.49.0, built with Go 1.27.4; the Ubuntu base image stays 26.04, the newest.
 - [x] Tests that failed at some hours of the day: `create_app` takes a clock, and the backend tests that name a discovery finding start it at a quiet moment (DECISIONS.md, "The app is given its clock"); the browser test of an alias waits for the findings it began with.
+- [x] Four more browser tests that failed at some hours or by chance: the problem test finds its button by `data-problem` and picks a problem whose list shows a lost tunnel or site; the discovery test opens with `live=1`, without which `at` is ignored; both discovery tests wait for the page to load before they press `d`; the test under a path ends with `page.unrouteAll`.
 - [x] Scope agreed (the owner, 2026-12-03): starting the milestone that day was right, and its scope so far is the boxes above, merged into `main` so that a release can be built soon. Nothing from "Not done yet" is in it so far.
 
 ### Next release

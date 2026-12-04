@@ -165,6 +165,7 @@ async function momentWith<A, T>(
 interface Lost {
 	network: string | null;
 	tunnels_lost: string[];
+	links_lost: string[];
 	sites_lost: string[];
 }
 
@@ -172,15 +173,23 @@ test('a problem says what fixing it would bring back to each network', async ({ 
 	const { at, found } = await momentWith(
 		page,
 		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
-		(answer: { problems: { title: string; networks: Lost[] }[] }) =>
+		(answer: { problems: { id: string; networks: Lost[] }[] }) =>
 			answer.problems.find((p) =>
-				p.networks.some((n) => n.tunnels_lost.length || n.sites_lost.length)
-			)?.title
+				// The list names the first three networks that lose anything.
+				p.networks
+					.filter(
+						(n) =>
+							n.network !== null &&
+							(n.tunnels_lost.length || n.links_lost.length || n.sites_lost.length)
+					)
+					.slice(0, 3)
+					.some((n) => n.tunnels_lost.length || n.sites_lost.length)
+			)?.id
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
 	const problem = page
 		.getByRole('region', { name: 'Problems' })
-		.getByRole('button', { name: found });
+		.locator(`[data-problem="${found}"]`);
 	// The list names each network it takes something from, and what.
 	await expect(problem).toContainText(/[\w-]+: .*(tunnel|cut off)/);
 	await problem.click();
@@ -345,7 +354,8 @@ test('discovery finds our own devices seeing each other across a peering edge', 
 		(answer: Comparison) =>
 			answer.findings.filter((f) => f.kind === 'boundary').length === 2 ? true : undefined
 	);
-	await page.goto(`/?at=${encodeURIComponent(at)}`);
+	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
+	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
 	await page.keyboard.press('d');
 	const list = page.getByRole('region', { name: 'Discovery' });
 	await expect(
@@ -438,6 +448,7 @@ test('discovery finds E-Tree leaves that see each other, and a tunnel on another
 	);
 	// Replayed, so the run in effect then is the one shown.
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
+	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
 	await page.keyboard.press('d');
 	const list = page.getByRole('region', { name: 'Discovery' });
 	await expect(
