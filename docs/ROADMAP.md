@@ -2,44 +2,17 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.12.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.12.0).
+The latest release is [v0.13.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.13.0).
 
 ## Next
 
-### Documentation and organization
+### Milestone 35
 
-Done on a branch of its own, not a milestone. Not released on its own (see "Next release" below).
-
-- [x] This roadmap: what is next, what is not done yet, and what is done, each with a checkbox.
-- [x] README Next moved here.
-- [x] No real-world host names in the README: the dev instance's nginx example uses `dev.example.com`.
-- [x] Installing behind nginx, for a production host: at `/sunstone/` by default, at the root of a site, or under another name (docs/INSTALL.md, "Behind nginx").
-- [x] README revised to the introduction, running and using Sunstone, and links into `docs/`.
-- [x] The rest of the README moved into `docs/`: installing, the data model, decisions, development (layout, testing, measuring speed), and releasing.
-- [x] A Markdown-to-HTML converter, `tools/md2html`, copied from segl: an index down the left of each page, the project name in the upper left, and a link to the GitHub repository.
-- [x] `make docs` builds the site and fails on a broken link, anchor, or image.
-- [x] The site published to GitHub Pages from `main`.
-- [x] `make release-tables` counts `docs/` as documentation (it counts every Markdown file already).
-- [x] The package build installs `docs/` beside the README and CHANGELOG, in `/opt/sunstone/share/doc/docs/`; the next release is the first to ship it.
-- [x] Proposals for working with hirdir and vakr: SI-01 to SI-10 in DECISIONS.md, listed under "hirdir and vakr" below; none built yet.
-
-### Milestone 34 (0.13.0)
-
-- [x] `git switch -c milestone-34`, VERSION 0.13.0, and `uv sync --reinstall-package sunstone`.
-- [x] CHANGELOG 0.13.0 in the release notes format: a summary; New, Changed, Fixed, and Additional Notes (each only when it has entries); Lines of Code; Versions (`make release-tables`). Changed includes the documentation work above.
-- [x] Every component and dependency at its latest production release (`make outdated`), not betas and not held to LTS. One is held back only when tests fail with no simple fix, and that goes under Additional Notes, to be tried again at its next version. Done as of 2026-12-04; check again before the release.
-  - [x] Node.js 24 → 26 (26.14.0): `.node-version`, the `engines` range (`<27`), the `node:` builder image and its digest in `packaging/Dockerfile` and `tools/dev-instance/Dockerfile`, and @types/node 26.6.11.
-  - [x] Python, as of 2026-12-04: fastapi 0.165.1, uvicorn 0.55.0, pyyaml 6.0.4, httpx2 2.18.0, pytest 9.2.0, ruff 0.17.6, ty 1.1.0. PyYAML has a wheel for Python 3.15 now; the package build still builds it from source (DECISIONS.md).
-  - [x] npm, as of 2026-12-04: Playwright 1.65.2, SvelteKit 3.4.1, Svelte 5.60.2, Vite 8.4.1, Vitest 5.1.2, MapLibre 6.20.0, Cytoscape 3.35.0, prettier 3.10.2, and prettier-plugin-svelte 4.2.0, which lays out 26 Svelte files anew.
-  - [ ] TypeScript, held at 6.0.3. 7.0.2 failed: it no longer has the JavaScript compiler API, and SvelteKit 3.4.1, svelte-check 4.7.9, and openapi-typescript 7.13.0, each at its newest, need it, so `npm run check`, `gen:api`, `test`, and `build` all stop. Try again when those three accept TypeScript 7.
-  - [x] The builder's uv 0.13.12 and nfpm 2.49.0, built with Go 1.27.4; the Ubuntu base image stays 26.04, the newest.
-- [x] Tests that failed at some hours of the day: `create_app` takes a clock, and the backend tests that name a discovery finding start it at a quiet moment (DECISIONS.md, "The app is given its clock"); the browser test of an alias waits for the findings it began with.
-- [x] Four more browser tests that failed at some hours or by chance: the problem test finds its button by `data-problem` and picks a problem whose list shows a lost tunnel or site; the discovery test opens with `live=1`, without which `at` is ignored; both discovery tests wait for the page to load before they press `d`; the test under a path ends with `page.unrouteAll`.
-- [x] Scope agreed (the owner, 2026-12-03): starting the milestone that day was right, and its scope so far is the boxes above, merged into `main` so that a release can be built soon. Nothing from "Not done yet" is in it so far.
+- [ ] Scope to be agreed, from "Not done yet" below. Work goes on `main` from here on, with no milestone branch.
 
 ### Next release
 
-- [ ] Held until the source code changes, not only the documentation. It is the first to ship `docs/` in the package. Milestone 34 changed the source code on 2026-12-03, so 0.13.0 can be the next release.
+- [ ] TypeScript, held at 6.0.3. 7.0.2 failed: it no longer has the JavaScript compiler API, and SvelteKit 3.4.1, svelte-check 4.7.9, and openapi-typescript 7.13.0, each at its newest, need it, so `npm run check`, `gen:api`, `test`, and `build` all stop. Try again when those three accept TypeScript 7.
 
 ## Not done yet
 
@@ -109,9 +82,10 @@ Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"),
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
 
-### Since v0.12.0 (not released)
+### v0.13.0 (2026-12-04)
 
-- [x] Milestone 34 (0.13.0): every component and dependency at its newest release but TypeScript, with Node.js 26, and tests that no longer fail at some hours of the day.
+- [x] Milestone 34: every component and dependency at its newest release but TypeScript, with Node.js 26, and tests that no longer fail at some hours of the day.
+- [x] Documentation and organization: this roadmap, the README's sections moved into `docs/`, the documentation site on GitHub Pages (`make docs`), installing behind nginx, `docs/` in the package, and the proposals for working with hirdir and vakr (SI-01 to SI-10).
 - [x] Release notes at full width, with Lines of Code and Versions tables (`make release-tables`), `make outdated`, and the README "Releasing" checklist.
 
 ### v0.12.0 (2026-11-10)
