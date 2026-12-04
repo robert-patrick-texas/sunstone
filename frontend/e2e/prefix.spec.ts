@@ -40,4 +40,6 @@ test('works under a path, as behind a reverse proxy', async ({ page, baseURL }) 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('button', { name: 'Wall display' })).toBeVisible();
 	expect(outside).toEqual([]);
+	// Requests may still be on their way through the proxy: drop them.
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

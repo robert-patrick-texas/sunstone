@@ -19,7 +19,7 @@ published as a site and installed with the package.
   source needs Node.js 26 now.
 - Every other component and dependency is at its newest release, but
   TypeScript: FastAPI 0.165.1, Uvicorn 0.55.0, Pydantic 2.14.4, PyYAML
-  6.0.4, Svelte 5.60.1, SvelteKit 3.4.1, Vite 8.4.1, MapLibre GL JS 6.20.0,
+  6.0.4, Svelte 5.60.2, SvelteKit 3.4.1, Vite 8.4.1, MapLibre GL JS 6.20.0,
   and Cytoscape.js 3.35.0; pytest 9.2.0, Ruff 0.17.6, ty 1.1.0, Vitest
   5.1.2, Playwright 1.65.2, and Prettier 3.10.2 with its Svelte plugin
   4.2.0, which lays out 26 Svelte files anew; and in the package build, uv
@@ -50,7 +50,12 @@ published as a site and installed with the package.
   findings with them, and five tests named findings that were not always
   there. `create_app` takes a clock now, and those tests start it at a
   quiet moment. The browser test of an alias waits for the findings it
-  began with.
+  began with. Four more browser tests failed at some hours or by chance.
+  The test of what fixing a problem brings back picks a problem whose
+  list shows a lost tunnel or site. The discovery test replays the moment
+  it chose. The two discovery tests wait for the page to load before they
+  press a key. The test under a path drops requests still on their way
+  when it ends.
 
 ### Additional Notes
 
@@ -67,12 +72,12 @@ published as a site and installed with the package.
 | Backend | 35 | 11,536 | 4,291 | 2,535 |
 | Backend tests | 24 | 6,207 | 279 | 986 |
 | Web UI tests | 35 | 4,648 | 71 | 436 |
-| Browser tests and benchmarks | 22 | 2,042 | 147 | 227 |
+| Browser tests and benchmarks | 22 | 2,053 | 149 | 227 |
 | Web UI | 99 | 20,401 | 4,123 | 1,163 |
 | Packaging and CI | 15 | 753 | 220 | 91 |
 | Tools | 34 | 2,677 | 2,475 | 1,248 |
-| Documentation | 9 | 1,387 | 0 | 249 |
-| **Total** | **273** | **49,651** | **11,606** | **6,935** |
+| Documentation | 9 | 1,393 | 0 | 249 |
+| **Total** | **273** | **49,668** | **11,608** | **6,935** |
 
 Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, and the sample topologies).
 
@@ -88,7 +93,7 @@ Counted with cloc 2.06 over the files in the repository that are Sunstone's own.
 | Uvicorn | 0.54.0 | **0.55.0** |
 | PyYAML | 6.0.3 | **6.0.4** |
 | Node.js (builds the web UI) | 24.22.1 | **26.14.0** |
-| Svelte | 5.57.2 | **5.60.1** |
+| Svelte | 5.57.2 | **5.60.2** |
 | SvelteKit | 3.1.0 | **3.4.1** |
 | Vite | 8.3.5 | **8.4.1** |
 | TypeScript | 6.0.3 | 6.0.3 |
