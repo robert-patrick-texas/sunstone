@@ -43,6 +43,9 @@ export default defineConfig({
 	},
 	test: {
 		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
-		environment: 'node'
+		environment: 'node',
+		// Far from UTC and from the master zone, at 12:45 or 13:45 ahead, so a
+		// time read in the zone of the machine that runs the tests fails a test.
+		env: { TZ: 'Pacific/Chatham' }
 	}
 });

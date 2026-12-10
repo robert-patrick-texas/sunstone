@@ -24,7 +24,6 @@ from threading import Lock
 from typing import Annotated, Self
 
 from pydantic import (
-    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -39,6 +38,7 @@ from sunstone.live import StateEvent
 from sunstone.model import device_ends
 from sunstone.oncall import Cover, CoverIn, Page, PageIn
 from sunstone.problems import Ack, AckIn, Note, PersonName, Problem
+from sunstone.zones import Utc
 
 MAX_WINDOWS = 500
 MAX_COVERS = 500
@@ -72,8 +72,8 @@ class WindowIn(_Record):
     """A maintenance window as someone plans it."""
 
     title: Title
-    start: AwareDatetime
-    end: AwareDatetime
+    start: Utc
+    end: Utc
     targets: list[Center] = Field(min_length=1, max_length=50)
     """Devices, sites (all their devices), and links to be worked on."""
     note: Note = ""

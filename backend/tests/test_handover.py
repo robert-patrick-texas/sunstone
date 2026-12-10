@@ -9,11 +9,15 @@ from pydantic import ValidationError
 
 from sunstone.api import Files, create_app
 from sunstone.handover import (
+    Handover,
+    HandoverError,
+    HandoverStore,
     handover_id,
     last_change,
     next_change,
     outages,
     shift_changes,
+    shown_in,
 )
 from sunstone.live import StateEvent
 from sunstone.mockgen import (
@@ -26,6 +30,7 @@ from sunstone.mockgen import (
 from sunstone.model import Topology, device_b
 from sunstone.oncall import HandoverTimes
 from sunstone.problems import link_name
+from sunstone.zones import DEFAULT_TIME_ZONE
 
 T0 = datetime(2026, 10, 27, 8, 0, tzinfo=UTC)
 STEP = timedelta(minutes=5)
@@ -45,6 +50,11 @@ def event(steps: int, kind: str, name: str, planned: bool = False) -> StateEvent
     return StateEvent.model_validate(
         {"at": at(steps), "kind": kind, field: name, "planned": planned}
     )
+
+
+def when(text: str) -> datetime:
+    """A time as the API sends it: aware, so two can be compared."""
+    return datetime.fromisoformat(text)
 
 
 def test_devices_down_together_at_a_site_are_one_outage(topology: Topology) -> None:
@@ -87,7 +97,10 @@ def test_devices_down_together_at_a_site_are_one_outage(topology: Topology) -> N
 
 
 def handover_client(
-    topology: Topology, tmp_path: Path, warm: bool = False
+    topology: Topology,
+    tmp_path: Path,
+    warm: bool = False,
+    time_zone: str = DEFAULT_TIME_ZONE,
 ) -> TestClient:
     path = tmp_path / "small.yaml"
     path.write_text(to_yaml(topology, "test"), encoding="utf-8")
@@ -101,7 +114,7 @@ def handover_client(
         changes=tmp_path / "changes.json",
         handovers=tmp_path / "handovers.json",
     )
-    return TestClient(create_app(path, files=files, warm=warm))
+    return TestClient(create_app(path, files=files, warm=warm, time_zone=time_zone))
 
 
 def test_the_handover_says_what_is_open_and_what_was_done(
@@ -128,7 +141,7 @@ def test_the_handover_says_what_is_open_and_what_was_done(
     assert client.post("/api/maintenance", json=window).status_code == 201
 
     handover = client.get("/api/handover", params={"hours": 8}).json()
-    since, until = (datetime.fromisoformat(handover[k]) for k in ("since", "until"))
+    since, until = (when(handover[k]) for k in ("since", "until"))
     assert until - since == timedelta(hours=8)
     shown = next(p for p in handover["problems"] if p["id"] == problem["id"])
     assert shown["ack"]["note"] == "Carrier ticket 4411"
@@ -140,10 +153,7 @@ def test_the_handover_says_what_is_open_and_what_was_done(
     ] * 2
     assert [w["title"] for w in handover["windows"]] == ["Replace line card"]
     assert handover["outages"], "the simulator has something down in any 8 hours"
-    assert all(
-        o["end"] is None or datetime.fromisoformat(o["end"]) >= since
-        for o in handover["outages"]
-    )
+    assert all(o["end"] is None or when(o["end"]) >= since for o in handover["outages"])
     assert {t["id"] for t in handover["oncall"]["teams"]} >= {"wan", "noc"}
     assert handover["changes"] == []
 
@@ -151,7 +161,7 @@ def test_the_handover_says_what_is_open_and_what_was_done(
 
 
 def test_shifts_change_at_the_same_local_time_across_summer_time() -> None:
-    times = HandoverTimes(at=["19:00", "07:00"], timezone="America/Chicago")
+    times = HandoverTimes(at=["19:00", "07:00"], time_zone="America/Chicago")
     assert times.at == ["07:00", "19:00"]
     # Summer time ends at 02:00 on 1 November 2026 in Chicago.
     found = shift_changes(
@@ -168,6 +178,85 @@ def test_shifts_change_at_the_same_local_time_across_summer_time() -> None:
     assert handover_id(found[2]) == "20261101T1300Z"
     with pytest.raises(ValidationError):
         HandoverTimes(at=["07:00", "07:00"])
+
+
+def test_the_message_says_which_zone_its_times_are_in() -> None:
+    empty = ("problems", "outages", "pages", "acks", "windows", "changes", "findings")
+    # As 0.13.0 saved it: the shifts' zone, under its old name.
+    saved = Handover.model_validate(
+        {
+            "id": handover_id(at(144)),
+            "since": T0,
+            "until": at(144),
+            "timezone": "America/Chicago",
+            "oncall": None,
+            **dict.fromkeys(empty, []),
+        }
+    )
+    assert saved.time_zone == "America/Chicago"
+    assert "03:00 Tue 27 Oct to 15:00 Tue 27 Oct (CDT)," in saved.message.text
+
+    # Its message was written already; the one shown is written again.
+    shown = shown_in(saved, "America/New_York")
+    assert shown.time_zone == "America/New_York"
+    assert shown.message.subject.startswith("Shift handover 16:00 Tue 27 Oct EDT: ")
+    assert "04:00 Tue 27 Oct to 16:00 Tue 27 Oct (EDT)," in shown.message.text
+    assert shown_in(shown, "America/New_York") is shown
+
+
+def bare(since: datetime, until: datetime, **fields: object) -> dict:
+    """A handover with nothing in it, as saved."""
+    empty = ("problems", "outages", "pages", "acks", "windows", "changes", "findings")
+    return {
+        "id": handover_id(until),
+        "since": since,
+        "until": until,
+        "oncall": None,
+        **dict.fromkeys(empty, []),
+        **fields,
+    }
+
+
+def test_a_span_across_summer_time_names_the_zone_at_each_end() -> None:
+    # Summer time ends at 02:00 on 1 November 2026 in New York.
+    def note(at: datetime) -> dict:
+        return {"id": "n", "text": "Watch HOU", "by": "Pat", "at": at}
+
+    night = datetime(2026, 11, 1, 0, 0, tzinfo=UTC)
+    # 01:30 comes twice that night: the first is 05:30 UTC, the second 06:30.
+    twice = [
+        note(night + timedelta(hours=5, minutes=30)),
+        note(night + timedelta(hours=6, minutes=30)),
+    ]
+    across = Handover.model_validate(
+        bare(night, night + timedelta(hours=13), notes=twice)
+    )
+    assert across.message.text.startswith(
+        "Shift handover, 20:00 Sat 31 Oct EDT to 08:00 Sun 01 Nov EST, the last "
+    )
+    assert across.message.subject.startswith("Shift handover 08:00 Sun 01 Nov EST: ")
+    # Each time in the text names its zone, so the two 01:30s are told apart.
+    assert "- Watch HOU (Pat, 01:30 EDT)" in across.message.text
+    assert "- Watch HOU (Pat, 01:30 EST)" in across.message.text
+
+    day = datetime(2026, 11, 1, 13, 0, tzinfo=UTC)
+    inside = Handover.model_validate(
+        bare(day, day + timedelta(hours=12), notes=[note(day + timedelta(hours=1))])
+    )
+    assert inside.message.text.startswith(
+        "Shift handover, 08:00 Sun 01 Nov to 20:00 Sun 01 Nov (EST), the last "
+    )
+    assert inside.message.subject.startswith("Shift handover 20:00 Sun 01 Nov EST: ")
+    # One zone, named once in the first line.
+    assert "- Watch HOU (Pat, 09:00)" in inside.message.text
+
+
+def test_a_saved_handover_gives_one_name_for_its_zone(tmp_path: Path) -> None:
+    saved = tmp_path / "handovers.json"
+    both = bare(T0, at(144), timezone="UTC", time_zone="UTC")
+    saved.write_text(json.dumps({"handovers": [both]}, default=str), encoding="utf-8")
+    with pytest.raises(HandoverError, match="Give time_zone only; timezone is its"):
+        HandoverStore(saved)
 
 
 def test_a_handover_is_saved_at_each_shift_change_with_its_notes(
@@ -204,11 +293,11 @@ def test_a_handover_is_saved_at_each_shift_change_with_its_notes(
     client = handover_client(topology, tmp_path)
 
     listed = client.get("/api/handovers").json()
-    assert datetime.fromisoformat(listed["next"]) == next_change(times, now)
-    assert listed["timezone"] == "America/Chicago"
+    assert when(listed["next"]) == next_change(times, now)
+    assert listed["time_zone"] == "America/Chicago"
     latest = listed["handovers"][0]
     assert latest["id"] == handover_id(change)
-    assert [datetime.fromisoformat(latest[k]) for k in ("since", "until")] == [
+    assert [when(latest[k]) for k in ("since", "until")] == [
         before,
         change,
     ]
@@ -264,7 +353,7 @@ def test_the_incoming_shift_signs_for_its_handover_once(
         "Sam",
         "asked Pat about HOU",
     )
-    assert datetime.fromisoformat(signed["signed"]["at"]) >= before
+    assert when(signed["signed"]["at"]) >= before
     assert "\nSigned for by Sam at " in signed["message"]["text"]
     assert " · asked Pat about HOU\n" in signed["message"]["text"]
     # Otherwise as it was.
@@ -301,6 +390,33 @@ def test_the_incoming_shift_signs_for_its_handover_once(
         late.json()["detail"]
         == "Only the handover of the shift on now can be signed for"
     )
+
+
+def test_saved_handovers_are_shown_in_the_master_zone_of_today(
+    topology: Topology, tmp_path: Path
+) -> None:
+    client = handover_client(topology, tmp_path)
+    current = client.get("/api/handovers").json()["current"]
+    made = client.get(f"/api/handovers/{current}").json()
+    assert made["time_zone"] == DEFAULT_TIME_ZONE
+    saved = tmp_path / "handovers.json"
+    body = json.loads(saved.read_text(encoding="utf-8"))
+    # One as 0.13.0 saved it: the shifts' zone, under its old name.
+    old = {k: v for k, v in body["handovers"][0].items() if k != "time_zone"}
+    body["handovers"].append(
+        {**old, "id": "20200101T0000Z", "timezone": "America/Chicago"}
+    )
+    saved.write_text(json.dumps(body), encoding="utf-8")
+
+    # The master zone changed since: Tokyo has no summer time, so JST all year.
+    tokyo = handover_client(topology, tmp_path, time_zone="Asia/Tokyo")
+    for found in (current, "20200101T0000Z"):
+        shown = tokyo.get(f"/api/handovers/{found}").json()
+        assert shown["time_zone"] == "Asia/Tokyo"
+        assert " (JST), the last " in shown["message"]["text"]
+    signed = tokyo.post(f"/api/handovers/{current}/sign-off", json={"by": "Sam"})
+    assert signed.json()["time_zone"] == "Asia/Tokyo"
+    assert " (JST), the last " in signed.json()["message"]["text"]
 
 
 def test_the_last_handover_is_saved_at_startup_without_being_asked_for(

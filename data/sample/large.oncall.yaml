@@ -35,7 +35,7 @@ teams:
     people: [drew-varga, jordan-ibarra, kai-haddad]
     every_days: 1
     handoff: 08:00
-    timezone: America/Chicago
+    time_zone: America/Chicago
     starts: '2026-01-05'
   manager: jamie-sato
   escalation:
@@ -48,7 +48,7 @@ teams:
     people: [morgan-duarte, reese-lindqvist, sam-chen, jamie-kowalski]
     every_days: 7
     handoff: 09:00
-    timezone: America/Chicago
+    time_zone: America/Chicago
     starts: '2026-01-05'
   manager: sage-okafor
   escalation:
@@ -61,7 +61,7 @@ teams:
     people: [reese-abara, quinn-chen, quinn-varga, casey-chen]
     every_days: 7
     handoff: 09:00
-    timezone: America/Chicago
+    time_zone: America/Chicago
     starts: '2026-01-05'
   manager: sage-novak
   escalation:
@@ -74,7 +74,7 @@ teams:
     people: [sage-rivera, avery-mensah, robin-byrne, quinn-tanaka]
     every_days: 7
     handoff: 09:00
-    timezone: America/New_York
+    time_zone: America/New_York
     starts: '2026-01-05'
   manager: jordan-abara
   escalation:
@@ -87,7 +87,7 @@ teams:
     people: [robin-novak, rowan-duarte, kai-lindqvist, quinn-haddad]
     every_days: 7
     handoff: 09:00
-    timezone: America/Denver
+    time_zone: America/Denver
     starts: '2026-01-05'
   manager: noel-varga
   escalation:
@@ -100,7 +100,7 @@ teams:
     people: [morgan-rivera, morgan-moreau, drew-rivera]
     every_days: 1
     handoff: 07:00
-    timezone: America/Chicago
+    time_zone: America/Chicago
     starts: '2026-01-05'
   manager: morgan-tanaka
   escalation:
@@ -133,4 +133,4 @@ carriers:
 urgency: {outage: high, link-down: high, congested: high, loss: low, busy: low, nodata: low}
 handovers:
   at: ['07:00', '19:00']
-  timezone: America/Chicago
+  time_zone: America/Chicago

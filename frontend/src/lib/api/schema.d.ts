@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Time Zone
+         * @description Return the master zone, which the browser shows every time in.
+         */
+        get: operations["get_time_zone_api_time_zone_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topology": {
         parameters: {
             query?: never;
@@ -1601,10 +1621,10 @@ export interface components {
              */
             until: string;
             /**
-             * Timezone
-             * @default UTC
+             * Time Zone
+             * @default America/New_York
              */
-            timezone: string;
+            time_zone: string;
             /**
              * Notes
              * @default []
@@ -1656,7 +1676,7 @@ export interface components {
              *
              *     Returns:
              *         A subject line saying how much is open, and the text: the notes,
-             *         then the first few of each section, its times in the shifts' zone.
+             *         then the first few of each section, its times in ``time_zone``.
              */
             readonly message: components["schemas"]["Message"];
         };
@@ -1667,8 +1687,8 @@ export interface components {
         HandoverList: {
             /** Next */
             next: string | null;
-            /** Timezone */
-            timezone: string | null;
+            /** Time Zone */
+            time_zone: string | null;
             /** Current */
             current: string | null;
             /** Handovers */
@@ -3285,6 +3305,8 @@ export interface components {
             lat: number;
             /** Lon */
             lon: number;
+            /** Time Zone */
+            time_zone?: string | null;
         };
         /**
          * SiteCenter
@@ -3419,6 +3441,14 @@ export interface components {
             name: string;
             /** Description */
             description?: string | null;
+        };
+        /**
+         * TimeZoneInfo
+         * @description The master zone: every time is shown in it, to everybody.
+         */
+        TimeZoneInfo: {
+            /** Time Zone */
+            time_zone: string;
         };
         /**
          * Topology
@@ -3751,6 +3781,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+        };
+    };
+    get_time_zone_api_time_zone_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeZoneInfo"];
                 };
             };
         };

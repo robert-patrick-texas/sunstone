@@ -111,7 +111,6 @@ by a field a lock keeps (`locked`).
 		type OverrideNow,
 		type RuleNow
 	} from './api/overrides.ts';
-	import { clock } from './history.ts';
 	import OverrideForm from './OverrideForm.svelte';
 	import OverrideItem from './OverrideItem.svelte';
 	import {
@@ -126,6 +125,7 @@ by a field a lock keeps (`locked`).
 	} from './overrides.svelte.ts';
 	import RuleForm from './RuleForm.svelte';
 	import { rememberName, ui } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import { compareNatural, isDeviceEnd, shortInterface } from './topology.ts';
 
 	const { of, index }: { of: Target; index: TopologyIndex } = $props();

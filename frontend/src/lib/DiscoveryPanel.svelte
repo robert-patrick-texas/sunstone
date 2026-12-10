@@ -33,11 +33,11 @@ of them.
 		seenWhen
 	} from './discovery.ts';
 	import FixReview from './FixReview.svelte';
-	import { clock } from './history.ts';
 	import OverrideForm from './OverrideForm.svelte';
 	import { named, ruleOffers, type RuleOffer } from './overrides.svelte.ts';
 	import RuleForm from './RuleForm.svelte';
 	import { reviewFix, select, showDiscovery, ui, type Selection } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

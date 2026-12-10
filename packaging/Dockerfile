@@ -11,17 +11,17 @@
 
 ARG BASE_IMAGE=ubuntu:26.04
 
-# nfpm v2.49.0, built statically. `go install` verifies every module against
+# nfpm v2.49.1, built statically. `go install` verifies every module against
 # the Go checksum database, so a tampered module fails the build.
-FROM golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5 AS nfpm
-RUN CGO_ENABLED=0 GOBIN=/out go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+FROM golang:1.27.5@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4 AS nfpm
+RUN CGO_ENABLED=0 GOBIN=/out go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
 
-# uv 0.13.12, pinned by image digest.
-FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb AS uv
+# uv 0.13.14, pinned by image digest.
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
-# Node.js 26.14.0, frontend/.node-version, pinned by image digest. It only
+# Node.js 26.15.0, frontend/.node-version, pinned by image digest. It only
 # builds the web UI; the package ships the built files and never Node.
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS node
 
 FROM ${BASE_IMAGE}
 # binutils provides readelf for the glibc symbol-version gate in build.sh.

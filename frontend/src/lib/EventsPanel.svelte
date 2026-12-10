@@ -11,7 +11,6 @@ listed.
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { EventLog } from './api/state.ts';
 	import {
-		clock,
 		EVENT_CATEGORIES,
 		eventRows,
 		type EventCategory,
@@ -23,6 +22,7 @@ listed.
 	import { scopeOf } from './scope.ts';
 	import { select, ui } from './state.svelte.ts';
 	import { HEALTH_COLOR } from './theme.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

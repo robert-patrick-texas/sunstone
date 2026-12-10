@@ -49,7 +49,10 @@ export function isPhysical(selection: AnySelection): selection is Selection {
 export interface WindowDraft {
 	id: string | null;
 	title: string;
-	/** Local date and time, as a datetime-local input holds them. */
+	/**
+	 * When it starts and ends, as ISO times; the form shows and reads them in
+	 * the zone shown. '' while the field holds no date and time.
+	 */
 	start: string;
 	end: string;
 	targets: Selection[];
@@ -218,8 +221,8 @@ export function planMaintenance(targets: Selection[]): void {
 	ui.planning = {
 		id: null,
 		title: '',
-		start: localTime(start),
-		end: localTime(end),
+		start: start.toISOString(),
+		end: end.toISOString(),
 		targets,
 		note: ''
 	};
@@ -236,17 +239,6 @@ export function checkImpact(targets: Failure[]): void {
 	clearPath();
 	ui.problem = null;
 	ui.whatIf = targets;
-}
-
-/**
- * A moment as a datetime-local input wants it: local time, to the minute.
- *
- * @param at - The moment.
- * @returns For example `2026-10-27T14:05`.
- */
-export function localTime(at: Date): string {
-	const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
-	return local.toISOString().slice(0, 16);
 }
 
 /**

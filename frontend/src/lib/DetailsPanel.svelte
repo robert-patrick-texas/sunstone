@@ -15,7 +15,8 @@ links that select and bring that item into view, by the names they go by
 here. Each device, site, link, and port channel lists its overrides, to make,
 renew, or withdraw them, and says what they do: its name in the topology
 under a new one, its other names, tags, and labels, what is hidden, and the
-fields locked.
+fields locked. A site with a zone of its own, and each device there, shows
+the local time there.
 -->
 <script lang="ts">
 	import { lineDetail, networkLine, resourceLine, type ResourceImpact } from './across.ts';
@@ -29,7 +30,7 @@ fields locked.
 	import { fetchHistory, type DeviceHistory, type InterfaceHistory } from './api/state.ts';
 	import type { Endpoint, FarEnd, Link } from './api/topology.ts';
 	import type { StatusReport } from './api/status.ts';
-	import { clock, linkHistory } from './history.ts';
+	import { linkHistory } from './history.ts';
 	import { phaseOf, span, windowsFor } from './maintenance.ts';
 	import type { Impact } from './impact.ts';
 	import {
@@ -80,6 +81,7 @@ fields locked.
 	import Spark from './Spark.svelte';
 	import { HEALTH_COLOR, HEALTH_GLYPH, ROLE_COLOR, SERIES_COLOR, utilColor } from './theme.ts';
 	import TimeChart from './TimeChart.svelte';
+	import { clock, zoneLabel, zoneName } from './time.svelte.ts';
 	import {
 		compareNatural,
 		deviceEnds,
@@ -95,6 +97,7 @@ fields locked.
 		siteOf,
 		type TopologyIndex
 	} from './topology.ts';
+	import { siteZone } from './zones.ts';
 
 	const {
 		index,
@@ -221,6 +224,23 @@ fields locked.
 	const selection = $derived(ui.selection && isPhysical(ui.selection) ? ui.selection : null);
 	const layer = $derived(ui.selection && !isPhysical(ui.selection) ? ui.selection : null);
 	const replayed = $derived(ui.at ? Date.parse(ui.at) : null);
+
+	// The zone of the site selected, or of the device's site, for its local time.
+	const local = $derived(siteZone(index, selection));
+	let localNow = $state(Date.now());
+
+	// Local time is to the minute, so it moves on at each minute.
+	$effect(() => {
+		if (!local) return;
+		let timer: ReturnType<typeof setTimeout>;
+		const tick = () => {
+			const ms = Date.now();
+			localNow = ms;
+			timer = setTimeout(tick, 60_000 - (ms % 60_000));
+		};
+		tick();
+		return () => clearTimeout(timer);
+	});
 
 	/** History is fetched again this often while the same device stays selected. */
 	const HISTORY_REFRESH_MS = 5 * 60_000;
@@ -380,6 +400,14 @@ fields locked.
 	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}>
 		{shown(name)}
 	</button>
+{/snippet}
+
+{#snippet localTime(zone: string)}
+	<dt>Local time</dt>
+	<dd>
+		{clock(new Date(localNow), zone)}
+		{zoneName(new Date(localNow), zone)} <span class="muted">· {zoneLabel(zone)}</span>
+	</dd>
 {/snippet}
 
 {#snippet siteLink(code: string)}
@@ -857,6 +885,7 @@ fields locked.
 								</dd>{/if}
 							{#if device.location}<dt>Location</dt>
 								<dd>{device.location} {@render locked(of, 'location')}</dd>{/if}
+							{#if local}{@render localTime(local.zone)}{/if}
 							{#if device.priority}<dt>Priority</dt>
 								<dd>
 									{#if deviceHidden(index, device.name)}
@@ -955,6 +984,7 @@ fields locked.
 							{@render locked(of, 'lat', 'Latitude')}
 							{@render locked(of, 'lon', 'Longitude')}
 						</p>
+						{#if local}<dl>{@render localTime(local.zone)}</dl>{/if}
 						{@render facts(of)}
 						<p class="roles">
 							{#each ROLES as role (role)}

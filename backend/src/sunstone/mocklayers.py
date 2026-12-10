@@ -144,8 +144,10 @@ class _Layers:
     def __init__(self, rng: random.Random) -> None:
         self.rng = rng
         self.sites = {
-            code: Site(code=code, name=name, region=region, lat=lat, lon=lon)
-            for code, name, region, lat, lon in CITIES[:22]
+            code: Site(
+                code=code, name=name, region=region, lat=lat, lon=lon, time_zone=zone
+            )
+            for code, name, region, lat, lon, zone in CITIES[:22]
         }
         self.devices: list[Device] = []
         self.links: list[Link] = []

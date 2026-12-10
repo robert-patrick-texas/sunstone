@@ -6,9 +6,9 @@ it in the on-call list.
 -->
 <script lang="ts">
 	import type { OnCall, Ownership, Person } from './api/oncall.ts';
-	import { clock } from './history.ts';
 	import { carriersFor, linksOf, ownerOf, personOf } from './oncall.ts';
 	import { showTeam, type Selection } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

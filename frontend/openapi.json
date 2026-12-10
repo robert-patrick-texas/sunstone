@@ -24,6 +24,25 @@
     }
    }
   },
+  "/api/time-zone": {
+   "get": {
+    "summary": "Get Time Zone",
+    "description": "Return the master zone, which the browser shows every time in.",
+    "operationId": "get_time_zone_api_time_zone_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimeZoneInfo"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/topology": {
    "get": {
     "summary": "Get Topology",
@@ -3601,10 +3620,10 @@
       "format": "date-time",
       "title": "Until"
      },
-     "timezone": {
+     "time_zone": {
       "type": "string",
-      "title": "Timezone",
-      "default": "UTC"
+      "title": "Time Zone",
+      "default": "America/New_York"
      },
      "notes": {
       "items": {
@@ -3725,7 +3744,7 @@
      },
      "message": {
       "$ref": "#/components/schemas/Message",
-      "description": "The handover written to post in chat or send by email.\n\nReturns:\n    A subject line saying how much is open, and the text: the notes,\n    then the first few of each section, its times in the shifts' zone.",
+      "description": "The handover written to post in chat or send by email.\n\nReturns:\n    A subject line saying how much is open, and the text: the notes,\n    then the first few of each section, its times in ``time_zone``.",
       "readOnly": true
      }
     },
@@ -3761,7 +3780,7 @@
       ],
       "title": "Next"
      },
-     "timezone": {
+     "time_zone": {
       "anyOf": [
        {
         "type": "string"
@@ -3770,7 +3789,7 @@
         "type": "null"
        }
       ],
-      "title": "Timezone"
+      "title": "Time Zone"
      },
      "current": {
       "anyOf": [
@@ -3795,7 +3814,7 @@
     "type": "object",
     "required": [
      "next",
-     "timezone",
+     "time_zone",
      "current",
      "handovers"
     ],
@@ -7881,6 +7900,17 @@
       "maximum": 180.0,
       "minimum": -180.0,
       "title": "Lon"
+     },
+     "time_zone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time Zone"
      }
     },
     "additionalProperties": false,
@@ -8221,6 +8251,20 @@
     ],
     "title": "Tenant",
     "description": "An organization a network or node belongs to, as NetBox has them."
+   },
+   "TimeZoneInfo": {
+    "properties": {
+     "time_zone": {
+      "type": "string",
+      "title": "Time Zone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "time_zone"
+    ],
+    "title": "TimeZoneInfo",
+    "description": "The master zone: every time is shown in it, to everybody."
    },
    "Topology": {
     "properties": {

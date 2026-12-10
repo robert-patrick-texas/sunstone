@@ -22,8 +22,8 @@
 Where Chromium's system libraries are missing, run the browser in the Playwright container and point the tests at it:
 
 ```console
-$ docker run --rm --network host --init mcr.microsoft.com/playwright:v1.65.2-noble \
-    /bin/sh -c "cd /tmp && npx -y playwright@1.65.2 run-server --port 3124 --host 127.0.0.1" &
+$ docker run --rm --network host --init mcr.microsoft.com/playwright:v1.66.0-noble \
+    /bin/sh -c "cd /tmp && npx -y playwright@1.66.0 run-server --port 3124 --host 127.0.0.1" &
 $ PW_WS_ENDPOINT=ws://127.0.0.1:3124/ make e2e
 ```
 

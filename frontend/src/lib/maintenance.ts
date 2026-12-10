@@ -4,9 +4,9 @@
  * to describe them.
  */
 import type { Window } from './api/operations.ts';
-import { clock } from './history.ts';
 import { named, shown } from './overrides.svelte.ts';
 import type { Selection } from './state.svelte.ts';
+import { clock } from './time.svelte.ts';
 import { deviceEnds, linkName, siteOf, type TopologyIndex } from './topology.ts';
 
 export type Phase = 'open' | 'upcoming' | 'ended';

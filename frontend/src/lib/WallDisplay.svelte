@@ -23,8 +23,10 @@ leaves.
 	import { MARK } from './problem-kinds.ts';
 	import { resourcesNeeding } from './resources.ts';
 	import { select, ui, type Selection } from './state.svelte.ts';
+	import { clock, zoneName } from './time.svelte.ts';
 	import { deviceEnds, siteOf, type TopologyIndex } from './topology.ts';
 	import { slidesFor, tally, type Slide } from './wall.ts';
+	import { onMaster } from './zones.ts';
 
 	const {
 		index,
@@ -104,9 +106,9 @@ leaves.
 	});
 
 	onMount(() => {
-		const clock = setInterval(() => (now = Date.now()), 1000);
+		const timer = setInterval(() => (now = Date.now()), 1000);
 		return () => {
-			clearInterval(clock);
+			clearInterval(timer);
 			clearTimeout(hideControls);
 		};
 	});
@@ -157,9 +159,6 @@ leaves.
 			.map((code) => `${code} · ${index.sites.get(code)?.name ?? code}`)
 			.join(' and ');
 	}
-
-	const time = (ms: number) =>
-		new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 </script>
 
 <svelte:window onkeydown={onkey} onmousemove={wake} />
@@ -198,12 +197,16 @@ leaves.
 		{/each}
 	</span>
 	<span class="time">
-		<b>{time(now)}</b>
+		<b>
+			{clock(new Date(now))}<span class="zone" class:away={!onMaster()}>
+				{zoneName(new Date(now))}{onMaster() ? '' : ' · not master'}
+			</span>
+		</b>
 		<small>
 			{#if liveProblem}
 				Live state unavailable: {liveProblem}
 			{:else if live}
-				{live.state.source} · as of {new Date(live.state.generated_at).toLocaleTimeString()}
+				{live.state.source} · as of {clock(live.state.generated_at)}
 			{:else}
 				Loading live state…
 			{/if}
@@ -316,6 +319,15 @@ leaves.
 	.time b {
 		font-size: 28px;
 		font-variant-numeric: tabular-nums;
+	}
+	.zone {
+		margin-left: 8px;
+		font-size: 16px;
+		font-weight: 400;
+		color: var(--muted);
+	}
+	.zone.away {
+		color: var(--accent);
 	}
 	.time small {
 		color: var(--muted);

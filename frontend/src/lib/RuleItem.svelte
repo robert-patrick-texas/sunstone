@@ -15,7 +15,6 @@ everyone.
 		type RuleNow,
 		type Target
 	} from './api/overrides.ts';
-	import { clock } from './history.ts';
 	import {
 		NOUNS,
 		describeRule,
@@ -26,6 +25,7 @@ everyone.
 	} from './overrides.svelte.ts';
 	import { counted } from './ruleForm.ts';
 	import { rememberName, ui } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

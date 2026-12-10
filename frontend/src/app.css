@@ -109,3 +109,16 @@ kbd {
 	line-height: 1.4;
 	vertical-align: 0.1em;
 }
+
+/* A date and time field in a form, then the name of the zone it is read in. */
+.zoned {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.zoned input {
+	flex: 1;
+	min-width: 0;
+}

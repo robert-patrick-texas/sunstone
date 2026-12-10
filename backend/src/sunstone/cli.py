@@ -23,6 +23,7 @@ from sunstone.settings import DEFAULT_CONFIG, Settings, SettingsError, load_sett
 from sunstone.update.releases import ReleaseError, https_getter
 from sunstone.update.updater import INSTALLED, UpdateError, Updater
 from sunstone.update.versions import Version
+from sunstone.zones import DEFAULT_TIME_ZONE, known_zone
 
 KINDS = ("layouts", "operations", "changes", "overrides", "handovers", "incidents")
 
@@ -112,7 +113,7 @@ def main() -> None:
 
 
 def _site_options(parser: argparse.ArgumentParser, config: Path | None) -> None:
-    """Options naming the topology and where saved files go."""
+    """Options naming the topology, where saved files go, and the master zone."""
     default = f" (default {config}, if it exists)" if config else ""
     parser.add_argument(
         "--config",
@@ -121,6 +122,13 @@ def _site_options(parser: argparse.ArgumentParser, config: Path | None) -> None:
         help=f"settings file; options given here win over it{default}",
     )
     parser.add_argument("--topology", type=Path, help="topology file to serve")
+    parser.add_argument(
+        "--time-zone",
+        type=_zone,
+        metavar="ZONE",
+        help="the master zone, an IANA name, which every time is shown in "
+        f"(default {DEFAULT_TIME_ZONE}, or the settings file's)",
+    )
     parser.add_argument(
         "--oncall",
         type=Path,
@@ -139,6 +147,14 @@ def _site_options(parser: argparse.ArgumentParser, config: Path | None) -> None:
             help=f"{kind} file (default: NAME.{kind}.json beside the topology, "
             f"or {kind}.json in the state directory)",
         )
+
+
+def _zone(value: str) -> str:
+    """A zone given on the command line, checked."""
+    try:
+        return known_zone(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
 
 
 def _settings(path: Path | None) -> Settings:
@@ -169,6 +185,7 @@ def _serve(args: argparse.Namespace) -> None:
     except SettingsError as e:
         sys.exit(f"sunstone serve: {e}")
     os.environ["SUNSTONE_TOPOLOGY"] = str(topology.resolve())
+    os.environ["SUNSTONE_TIME_ZONE"] = args.time_zone or settings.time_zone
     if args.web_dir:
         os.environ["SUNSTONE_WEB_DIR"] = str(args.web_dir.resolve())
     for kind in (*KINDS, "oncall"):
@@ -191,8 +208,9 @@ def _serve(args: argparse.Namespace) -> None:
 def _check(args: argparse.Namespace) -> int:
     """Load everything as the server would, and say what was found."""
     try:
-        _, topology, files = _site(args)
-        create_app(topology, files=files, warm=False)
+        settings, topology, files = _site(args)
+        time_zone = args.time_zone or settings.time_zone
+        create_app(topology, files=files, warm=False, time_zone=time_zone)
         network = load_topology(topology)
         print(
             f"sunstone check: {topology}: {len(network.sites)} sites, "
@@ -200,10 +218,11 @@ def _check(args: argparse.Namespace) -> int:
         )
         oncall = files.path(topology, "oncall")
         if files.oncall or oncall.exists():
-            teams = len(load_directory(oncall, network).teams)
+            teams = len(load_directory(oncall, network, time_zone).teams)
             print(f"sunstone check: {oncall}: {teams} teams")
         saved = sorted({str(files.path(topology, kind).parent) for kind in KINDS})
         print(f"sunstone check: saved files in {', '.join(saved)} are readable")
+        print(f"sunstone check: every time is shown in {time_zone}")
     except SettingsError as e:
         print(f"sunstone check: {e}", file=sys.stderr)
         return 2

@@ -8,9 +8,9 @@ import type { Handover, HandoverList, HandoverSummary, Outage, SignOff } from '.
 import type { Problem } from './api/analysis.ts';
 import type { OverrideLine, RuleLine, Target } from './api/overrides.ts';
 import { lagMembers } from './connections.ts';
-import { clock } from './history.ts';
 import { describe, describeRule, lagId, matchText, named, targetName } from './overrides.svelte.ts';
 import type { AnySelection } from './state.svelte.ts';
+import { clock } from './time.svelte.ts';
 import type { TopologyIndex } from './topology.ts';
 import { DEFAULT_HANDOVER_H } from './url.ts';
 

@@ -327,19 +327,6 @@ export function linkHistory(
 	};
 }
 
-/**
- * A moment as a short clock time, with the weekday if it is not today.
- *
- * @param iso - ISO time.
- * @returns For example `14:05`, or `Mon 23:40`.
- */
-export function clock(iso: string): string {
-	const at = new Date(iso);
-	const time = at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-	if (at.toDateString() === new Date().toDateString()) return time;
-	return `${at.toLocaleDateString([], { weekday: 'short' })} ${time}`;
-}
-
 /** The stretch of time history covers. */
 export interface Span {
 	since: string;

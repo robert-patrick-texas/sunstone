@@ -22,6 +22,9 @@ state_dir = "/var/lib/sunstone/state"
 host = "127.0.0.1"
 port = 8000
 
+# The zone every time is shown in, an IANA name; match hirdir's time_zone.
+#time_zone = "America/New_York"
+
 [update]
 # The GitHub repository `sunstone self-update` takes releases from.
 repository = "robert-patrick-texas/sunstone"

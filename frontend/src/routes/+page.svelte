@@ -9,7 +9,8 @@ new (another view, selection, path, or problem) adds a step that Back
 returns from. Every command has a place in search and most have a key;
 `?` lists them. In wall display mode, the wall's bar and captions take the
 place of the controls. The shift handover covers everything while it is
-open, and leaves it as it was when it closes.
+open, and leaves it as it was when it closes. Every time shows in the
+master zone, unless the view picks another in the header.
 -->
 <script lang="ts">
 	import '../app.css';
@@ -32,6 +33,7 @@ open, and leaves it as it was when it closes.
 	import { fetchHandovers, type HandoverSummary } from '#lib/api/handover.ts';
 	import { fetchIncidents, type IncidentSummary } from '#lib/api/incidents.ts';
 	import { fetchEvents, fetchState, type EventLog } from '#lib/api/state.ts';
+	import { fetchTimeZone } from '#lib/api/time-zone.ts';
 	import { fetchTopology } from '#lib/api/topology.ts';
 	import { fetchOverrides } from '#lib/api/overrides.ts';
 	import { onReload, overrides, signature } from '#lib/overrides.svelte.ts';
@@ -57,7 +59,7 @@ open, and leaves it as it was when it closes.
 	import OnCallPanel from '#lib/OnCallPanel.svelte';
 	import { indexState, type LiveIndex } from '#lib/live.ts';
 	import { shortestPaths } from '#lib/paths.ts';
-	import { clock, stepEarlier, stepLater, type Span } from '#lib/history.ts';
+	import { stepEarlier, stepLater, type Span } from '#lib/history.ts';
 	import { stepProblem } from '#lib/problem-kinds.ts';
 	import { scopeOf } from '#lib/scope.ts';
 	import ProblemsPanel from '#lib/ProblemsPanel.svelte';
@@ -80,6 +82,7 @@ open, and leaves it as it was when it closes.
 		type Selection,
 		type View
 	} from '#lib/state.svelte.ts';
+	import { clock, spelledZone, zoneLabel, zones } from '#lib/time.svelte.ts';
 	import Timeline from '#lib/Timeline.svelte';
 	import { compareNatural, indexTopology, type TopologyIndex } from '#lib/topology.ts';
 	import {
@@ -92,6 +95,8 @@ open, and leaves it as it was when it closes.
 		type Shared
 	} from '#lib/url.ts';
 	import WallDisplay from '#lib/WallDisplay.svelte';
+	import ZoneChooser from '#lib/ZoneChooser.svelte';
+	import { viewZone } from '#lib/zones.ts';
 
 	// Small networks open fully expanded in the hierarchy; larger ones start as one box per site.
 	const EXPAND_ALL_UP_TO = 400;
@@ -194,7 +199,16 @@ open, and leaves it as it was when it closes.
 			// Before the topology, so a change accepted in between shows as one to fetch.
 			changes = await fetchChanges();
 			({ overrides: overrides.list, rules: overrides.rules } = await fetchOverrides());
-			const topology = await fetchTopology();
+			const [topology, master] = await Promise.all([
+				fetchTopology(),
+				// Without it, times show in the default master zone.
+				fetchTimeZone().catch((e: unknown) => console.warn('No master zone', e))
+			]);
+			if (master) {
+				const standard = spelledZone(master);
+				if (standard) zones.master = standard;
+				else console.warn('Master zone unknown to this browser', master);
+			}
 			if (topology.devices.length <= EXPAND_ALL_UP_TO) {
 				for (const site of topology.sites) expandedSites.add(site.code);
 			}
@@ -224,6 +238,7 @@ open, and leaves it as it was when it closes.
 			ui.at = found.at ?? null;
 			ui.problem = found.problem ?? null;
 		}
+		if (found.zone !== undefined) zones.view = viewZone(found.zone);
 		if (found.camera) fromLink.camera = found.camera;
 		if (found.discovery !== undefined) ui.discovery = found.discovery;
 		if (found.handover !== undefined) ui.handover = found.handover;
@@ -242,6 +257,7 @@ open, and leaves it as it was when it closes.
 			networks: [...ui.networks],
 			live: ui.live,
 			at: ui.at,
+			zone: zones.view && zoneLabel(zones.view),
 			path: ui.path ? { ...ui.path } : null,
 			whatIf: $state.snapshot(ui.whatIf),
 			problem: ui.problem,
@@ -794,12 +810,13 @@ open, and leaves it as it was when it closes.
 						Live state unavailable: {liveProblem}
 					{:else if live}
 						{live.state.source} · {ui.at ? 'replaying' : 'as of'}
-						{new Date(live.state.generated_at).toLocaleTimeString()}
+						{clock(live.state.generated_at)}
 					{:else}
 						Loading live state…
 					{/if}
 				</span>
 			{/if}
+			{#if index}<ZoneChooser {index} />{/if}
 			<button
 				aria-pressed={ui.problemsOpen && ui.sideTab === 'maintenance'}
 				title="Show or hide maintenance windows"

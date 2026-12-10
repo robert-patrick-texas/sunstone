@@ -10,9 +10,9 @@ import type { Comparison, Finding, FindingKind, LinkCheck, TunnelCheck } from '.
 import type { OverrideKind, Target } from './api/overrides.ts';
 import type { Link } from './api/topology.ts';
 import { showsOf } from './connections.ts';
-import { clock } from './history.ts';
 import { named, shown, target, targetName } from './overrides.svelte.ts';
 import type { Selection } from './state.svelte.ts';
+import { clock } from './time.svelte.ts';
 import { deviceEnds, portName, shortInterface, type TopologyIndex } from './topology.ts';
 
 /** Kinds in the order the server ranks them, most misleading first. */

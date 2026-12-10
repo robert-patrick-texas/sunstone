@@ -21,10 +21,10 @@ of the timeline leaves it and replays that moment.
 		type IncidentReport,
 		type Member
 	} from './api/incidents.ts';
-	import { clock } from './history.ts';
 	import { first, incidentLabel, into, lasted, postmortemText, STATUS } from './incident.ts';
 	import { named } from './overrides.svelte.ts';
 	import { rememberName, select, showProblem, ui, type Selection } from './state.svelte.ts';
+	import { clock, zoneNames, zones } from './time.svelte.ts';
 
 	const {
 		shown,
@@ -207,8 +207,14 @@ of the timeline leaves it and replays that moment.
 	<header class="bar">
 		<h1 tabindex="-1">{incident ? `Incident ${incident.number}` : 'Incidents'}</h1>
 		{#if incident}
+			<!-- From when it began to when it closed, else cleared, else now. -->
+			{@const times = zoneNames(
+				incident.began ?? incident.opened_at,
+				incident.closed?.at ?? new Date(now)
+			)}
 			<span class="title">{named(incident.title)}</span>
 			<span class="status {incident.status}">{STATUS[incident.status]}</span>
+			<span class="muted">Times in {times}</span>
 		{/if}
 		<select
 			class="controls"
@@ -250,10 +256,16 @@ of the timeline leaves it and replays that moment.
 		{@const long = lasted(incident, now)}
 		<div class="sheet">
 			{#if showMessage}
+				<!-- The server writes it in the master zone, which may not be the zone shown. -->
+				{@const written = zoneNames(
+					incident.began ?? incident.opened_at,
+					incident.closed?.at ?? incident.cleared_at ?? incident.opened_at,
+					zones.master
+				)}
 				<section class="message controls" aria-label="Postmortem text">
 					<h2>
 						Postmortem <small class="quiet">
-							to post in chat or send by email; nothing is sent
+							to post in chat or send by email, times in {written}; nothing is sent
 						</small>
 					</h2>
 					<pre>{postmortemText(incident, link)}</pre>

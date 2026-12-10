@@ -1,14 +1,20 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OverrideNow } from './api/overrides.ts';
 import type { Window } from './api/operations.ts';
-import { phaseOf, targetName, windowsFor } from './maintenance.ts';
+import { phaseOf, span, targetName, windowsFor } from './maintenance.ts';
 import { overrides } from './overrides.svelte.ts';
+import { planMaintenance, ui } from './state.svelte.ts';
 import { fixtureIndex } from './test-fixture.ts';
+import { DEFAULT_TIME_ZONE, zones } from './time.svelte.ts';
 
 const CIRCUIT = 'a-wan-01:Gi1/0/1--c-wan-01:Gi1/0/1';
 
 afterEach(() => {
 	overrides.list = [];
+	zones.master = DEFAULT_TIME_ZONE;
+	zones.view = null;
+	ui.planning = null;
+	vi.useRealTimers();
 });
 
 function window(id: string, targets: Window['targets']): Window {
@@ -36,6 +42,25 @@ describe('phaseOf', () => {
 		expect(w && phaseOf(w, Date.parse('2026-10-27T13:59:00Z'))).toBe('upcoming');
 		expect(w && phaseOf(w, Date.parse('2026-10-27T14:00:00Z'))).toBe('open');
 		expect(w && phaseOf(w, Date.parse('2026-10-27T16:00:00Z'))).toBe('ended');
+	});
+});
+
+describe('span', () => {
+	it('gives the times in the zone shown', () => {
+		const [w] = WINDOWS;
+		expect(w && span(w)).toBe('Tue 10:00 – Tue 12:00');
+		zones.view = 'America/Chicago';
+		expect(w && span(w)).toBe('Tue 09:00 – Tue 11:00');
+	});
+});
+
+describe('planMaintenance', () => {
+	it('starts a draft at the next 5-minute mark, for an hour', () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-10T19:02:30Z'));
+		planMaintenance([{ kind: 'site', id: 'C' }]);
+		const start = '2026-12-10T19:05:00.000Z';
+		expect(ui.planning).toMatchObject({ start, end: '2026-12-10T20:05:00.000Z' });
 	});
 });
 

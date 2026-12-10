@@ -15,6 +15,13 @@ def test_valid_topology_loads(topology_data: dict) -> None:
     assert topology.links[0].kind == "lan"
 
 
+def test_a_site_may_name_its_own_zone(topology_data: dict) -> None:
+    assert Topology.model_validate(topology_data).sites[0].time_zone is None
+    topology_data["sites"][0]["time_zone"] = "America/Chicago"
+    site = Topology.model_validate(topology_data).sites[0]
+    assert site.time_zone == "America/Chicago"
+
+
 def test_link_id_ignores_end_order() -> None:
     a = {"device": "r1", "interface": "Te1/0/1"}
     b = {"device": "r2", "interface": "Te1/0/49"}
@@ -42,6 +49,7 @@ def test_link_id_is_serialized(topology_data: dict) -> None:
         ),
         (lambda d: d["devices"][0].update(rol="core"), "Extra inputs"),
         (lambda d: d["devices"][0].update(role="spine"), "role"),
+        (lambda d: d["sites"][0].update(time_zone="Mars/Base"), "Mars/Base"),
     ],
 )
 def test_invalid_topology_is_rejected(topology_data: dict, change, message) -> None:

@@ -2,7 +2,9 @@
  * What is on screen, as a link, so whoever opens it sees the same thing.
  *
  * Links stay readable, and carry only what differs from how Sunstone opens:
- * `?view=hierarchy&select=device:dal-core-01&live=1&at=2026-10-27T14:05:00Z`.
+ * `?view=hierarchy&select=device:dal-core-01&live=1&at=2026-10-27T14:05:00Z`,
+ * and `zone=America/Chicago` when the view shows times in a zone other than
+ * the master zone.
  * Devices, sites, and links are written `device:NAME`, `site:CODE`, or
  * `links:ID ID`. Reading a link skips anything that no longer matches the
  * network, such as a device since renamed, rather than failing.
@@ -15,6 +17,7 @@ import {
 	type Selection,
 	type View
 } from './state.svelte.ts';
+import { standardZone } from './time.svelte.ts';
 import type { TopologyIndex } from './topology.ts';
 
 export interface Camera {
@@ -32,6 +35,8 @@ export interface Shared {
 	live: boolean;
 	/** The replayed moment, or null for now. */
 	at: string | null;
+	/** The zone the view shows times in, or null for the master zone. */
+	zone: string | null;
 	path: { from: string; to: string } | null;
 	whatIf: Failure[];
 	/** The problem whose impact is shown, by id. */
@@ -172,6 +177,7 @@ export function toQuery(shared: Shared, index: TopologyIndex): URLSearchParams {
 		if (shared.at) q.set('at', shared.at);
 		if (shared.problem) q.set('problem', shared.problem);
 	}
+	if (shared.zone) q.set('zone', shared.zone);
 	if (shared.path) {
 		q.set('from', shared.path.from);
 		q.set('to', shared.path.to);
@@ -214,10 +220,13 @@ export function fromQuery(q: URLSearchParams, index: TopologyIndex): Partial<Sha
 	if (networks.length) found.networks = [...new Set(networks)];
 	if (q.get('live') === '1') {
 		found.live = true;
+		// Only a moment with its offset from UTC is the same moment for everybody.
 		const at = q.get('at');
-		if (at && !Number.isNaN(Date.parse(at))) found.at = at;
+		if (at && /T.*(Z|[+-]\d\d:\d\d)$/.test(at) && !Number.isNaN(Date.parse(at))) found.at = at;
 		found.problem = q.get('problem');
 	}
+	const zone = standardZone(q.get('zone'));
+	if (zone) found.zone = zone;
 	const [from, to] = [q.get('from'), q.get('to')];
 	if (from && to && index.devices.has(from) && index.devices.has(to)) found.path = { from, to };
 	const whatIf = q.getAll('fail').flatMap((t) => readFailure(t, index) ?? []);
@@ -298,6 +307,7 @@ export const OPENING = {
 	selection: null,
 	live: false,
 	at: null,
+	zone: null,
 	path: null,
 	whatIf: [],
 	problem: null,
@@ -310,7 +320,7 @@ export const OPENING = {
 /**
  * Whether going from one screen to another goes somewhere new, so that Back
  * should return from it: another view, neighborhood, selection, path,
- * problem, "what if", discovery on the map, the shift handover, or an incident. Moving the map, Live, the time, and expanded sites
+ * problem, "what if", discovery on the map, the shift handover, or an incident. Moving the map, Live, the time, the zone, and expanded sites
  * change how the same place looks, and clearing something stays in place.
  *
  * @param before - What was on screen.

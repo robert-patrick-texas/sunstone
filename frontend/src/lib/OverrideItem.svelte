@@ -7,9 +7,9 @@ with everyone, and where asked, making a rule like it.
 -->
 <script lang="ts">
 	import { renewOverride, withdrawOverride, type OverrideNow } from './api/overrides.ts';
-	import { clock } from './history.ts';
 	import { rememberName, ui } from './state.svelte.ts';
 	import { describe, reloadOverrides, targetName } from './overrides.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

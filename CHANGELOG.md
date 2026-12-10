@@ -9,6 +9,65 @@ tables ([Releasing](docs/RELEASING.md)).
 
 ## 0.14.0
 
+Every time Sunstone shows is now in one master time zone, the same for
+everybody: the `time_zone` setting, America/New_York unless it is set, as
+in hirdir. A site's own zone gives its local time, and the view can show
+times in a site's zone, to check its business hours. Every component and
+dependency is at its newest release, but TypeScript.
+
+### New
+
+- The `time_zone` setting in `/etc/sunstone/config.toml`, and
+  `--time-zone` on `sunstone serve` and `sunstone check`: the master zone,
+  an IANA name such as `America/Chicago`. hirdir's setting has the same
+  name and default. Sunstone refuses a name that is not an IANA zone, such
+  as `localtime`. `GET /api/time-zone` gives the master zone.
+- Every time the page shows is in the master zone, on the 24-hour clock,
+  never in the browser's own zone. Graphs, the timeline, the wall display,
+  and the reports name the zone.
+- A zone menu in the header shows times in the selected site's zone, or in
+  another zone the sites use, and takes the accent color while it does. The
+  page's address carries the choice (`zone=America/Chicago`), so a shared
+  link shows the same times. A new visit starts on the master zone.
+- A site takes its own `time_zone`. Its panel, and the panel of each of its
+  devices, show the local time there. Each sample site has its city's zone.
+- A time typed into a form is read in the zone shown, and that zone is
+  named beside the field: maintenance windows, on-call covers, and the end
+  of an override or a rule.
+
+### Changed
+
+- On-call rotations and shift changes take `time_zone`. The old name,
+  `timezone`, is still read in this release; giving both is an error. One
+  that names no zone now changes in the master zone, not in UTC. With the
+  default zone, its turns and shift changes move 4 or 5 hours at the
+  upgrade. To keep them where they are, write `timezone: UTC` into the
+  on-call file before you upgrade.
+- The handover and incident messages are written in the master zone, not
+  in the shifts' zone, and name it. Where a span crosses a change to or
+  from summer time, each time in them names its own zone, so the hour that
+  comes twice is clear. The handover's subject line names the zone too. A
+  saved handover shows in today's master zone.
+- In the API, `timezone` on a handover and on the list of handovers is now
+  `time_zone`. On a handover it is the master zone, which its message is
+  in. On the list, it is the zone the shifts change in.
+- The server turns each time posted to it, and each `at` asked for, into
+  UTC. It keeps and sends every time in UTC. An override or a rule whose
+  end has no offset is refused with 422; before, the server failed with
+  500.
+- An override or a rule set to last "Until…" with no date and time is
+  refused. Before, it lasted for ever.
+- The header's "as of" time reads `14:05`, without seconds.
+- Node.js 26.15.0 builds the web UI, from 26.14.0; building from source
+  needs it now. Every other component and dependency is at its newest
+  release, but TypeScript: FastAPI 0.167.0, Uvicorn 0.56.0, SvelteKit
+  3.5.2, Vite 8.4.2, MapLibre GL JS 6.22.0, and Cytoscape.js 3.35.1; Ruff
+  0.17.7, ty 1.3.0, and Playwright 1.66.0; and in the package build, uv
+  0.13.14, nfpm 2.49.1, and Go 1.27.5.
+- The field names shared with hirdir and vakr (SI-02, SI-03, and SI-05)
+  wait until the three projects agree on them. A site's `time_zone`, from
+  SI-02, is built in this release.
+
 ### Fixed
 
 - `python3 scripts/build_docs.py --help`, or `-h`, prints the usage and
@@ -16,6 +75,66 @@ tables ([Releasing](docs/RELEASING.md)).
   folder named `--help`. The script now refuses any other option, a folder
   name that starts with `-`, or more than one folder, with the usage and
   the reason.
+- An on-call rotation whose handoff falls in the hour that a change to or
+  from summer time skips or repeats hands over at the right moment. Before,
+  the turn could go back to the person before for part of that hour.
+- A link's `at` with no zone is left out. Before, the page read it in the
+  browser's own zone, and the server refused it.
+- In `docs/INSTALL.md`, `apt remove` and `apt purge` have their own
+  heading, "Removing", and a stray table heading is gone.
+
+### Additional Notes
+
+- TypeScript is held at 6.0.3. 7.0.2 fails: SvelteKit 3.5.2 needs 7.1 or
+  later, which is not yet released, and svelte-check 4.7.9 and
+  openapi-typescript 7.13.0 still need the JavaScript compiler API that 7
+  no longer has.
+- vakr's own setting, `time.timezone` in `/etc/vakr/config.toml`, uses the
+  host's zone when it is empty. Set it to the same zone as Sunstone's and
+  hirdir's, so that the three show the same times.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 36 | 11,648 | 4,381 | 2,581 |
+| Backend tests | 25 | 6,571 | 320 | 1,039 |
+| Web UI tests | 37 | 5,014 | 92 | 477 |
+| Browser tests and benchmarks | 22 | 2,100 | 159 | 231 |
+| Web UI | 103 | 20,884 | 4,319 | 1,204 |
+| Packaging and CI | 15 | 753 | 223 | 92 |
+| Tools | 34 | 2,677 | 2,475 | 1,248 |
+| Documentation | 9 | 1,499 | 0 | 271 |
+| **Total** | **281** | **51,146** | **11,969** | **7,143** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, and the sample topologies).
+
+### Versions
+
+| Component | Old (0.13.0) | New (0.14.0) |
+|---|---|---|
+| Sunstone | 0.13.0 | **0.14.0** |
+| Python | 3.15.2 | 3.15.2 |
+| FastAPI | 0.165.1 | **0.167.0** |
+| Starlette | 1.10.0 | 1.10.0 |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.55.0 | **0.56.0** |
+| PyYAML | 6.0.4 | 6.0.4 |
+| Node.js (builds the web UI) | 26.14.0 | **26.15.0** |
+| Svelte | 5.60.2 | 5.60.2 |
+| SvelteKit | 3.4.1 | **3.5.2** |
+| Vite | 8.4.1 | **8.4.2** |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.20.0 | **6.22.0** |
+| Cytoscape.js | 3.35.0 | **3.35.1** |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.6 | **0.17.7** |
+| ty | 1.1.0 | **1.3.0** |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.65.2 | **1.66.0** |
+| uv (package build) | 0.13.12 | **0.13.14** |
+| nfpm (package build) | 2.49.0 | **2.49.1** |
+| Ubuntu (package target) | 26.04 | 26.04 |
 
 ## 0.13.0
 

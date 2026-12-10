@@ -2,9 +2,10 @@
 
 The file holds the same choices as the command line, which wins over it:
 the topology and on-call directory, where saved files go, where to listen,
-and where updates come from and how. Anything left out keeps its default.
-``sunstone serve`` reads a settings file only when given one; ``sunstone
-check`` and ``sunstone self-update`` read the installed one by default.
+the master zone, and where updates come from and how. Anything left out
+keeps its default. ``sunstone serve`` reads a settings file only when given
+one; ``sunstone check`` and ``sunstone self-update`` read the installed one
+by default.
 """
 
 import tomllib
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from sunstone.update.releases import GITHUB_API
 from sunstone.update.versions import Version
+from sunstone.zones import DEFAULT_TIME_ZONE, TimeZone
 
 DEFAULT_CONFIG = Path("/etc/sunstone/config.toml")
 DEFAULT_REPOSITORY = "robert-patrick-texas/sunstone"
@@ -66,6 +68,9 @@ class Settings(_Record):
     layouts are kept, one JSON file each."""
     host: str = "127.0.0.1"
     port: int = Field(8000, ge=1, le=65535)
+    time_zone: TimeZone = DEFAULT_TIME_ZONE
+    """The master zone, an IANA name: every time is shown in it, to everybody.
+    hirdir's setting of the same name; the two should match."""
     update: UpdateSettings = UpdateSettings()
 
 

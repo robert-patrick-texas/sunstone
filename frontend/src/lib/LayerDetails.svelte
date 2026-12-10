@@ -31,7 +31,7 @@ do, as the details panel does.
 	import { PRIORITY_LABEL } from './priorities.ts';
 	import { membersOf, resourcesHolding, resourceStatus, type Member } from './resources.ts';
 	import type { StatusReport } from './api/status.ts';
-	import { clock, tunnelName } from './history.ts';
+	import { tunnelName } from './history.ts';
 	import { HEALTH_LABEL, linkLive, type LiveIndex } from './live.ts';
 	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusOf, statusWord } from './status.ts';
 	import {
@@ -44,6 +44,7 @@ do, as the details panel does.
 	} from './state.svelte.ts';
 	import { term } from './terms.ts';
 	import { depthColor } from './theme.ts';
+	import { clock } from './time.svelte.ts';
 	import {
 		compareNatural,
 		formatSpeed,

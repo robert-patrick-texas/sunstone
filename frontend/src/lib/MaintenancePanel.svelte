@@ -13,7 +13,6 @@ the current selection as what it works on.
 	import {
 		checkImpact,
 		isPhysical,
-		localTime,
 		planMaintenance,
 		select,
 		ui,
@@ -67,8 +66,8 @@ the current selection as what it works on.
 		ui.planning = {
 			id: w.id,
 			title: w.title,
-			start: localTime(new Date(w.start)),
-			end: localTime(new Date(w.end)),
+			start: w.start,
+			end: w.end,
 			targets: w.targets,
 			note: w.note ?? ''
 		};

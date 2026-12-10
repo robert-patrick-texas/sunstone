@@ -902,7 +902,7 @@ def _touches(change: Change, devices: set[str], links: set[str]) -> bool:
 def report(
     incident: Incident,
     entries: list[Entry],
-    timezone: str,
+    time_zone: str,
     now: datetime,
 ) -> IncidentReport:
     """An incident with its timeline, and the postmortem written from it.
@@ -910,7 +910,7 @@ def report(
     Args:
         incident: The incident.
         entries: Its timeline.
-        timezone: The zone to give times in.
+        time_zone: The master zone, which the message's times are in.
         now: The time now.
 
     Returns:
@@ -926,7 +926,7 @@ def report(
         timeline=entries,
         acknowledged=acknowledged,
         paged=paged,
-        message=_message(incident, entries, acknowledged, paged, timezone, now),
+        message=_message(incident, entries, acknowledged, paged, time_zone, now),
     )
 
 
@@ -935,16 +935,25 @@ def _message(
     entries: list[Entry],
     acknowledged: Entry | None,
     paged: Entry | None,
-    timezone: str,
+    time_zone: str,
     now: datetime,
 ) -> Message:
-    zone = ZoneInfo(timezone)
+    zone = ZoneInfo(time_zone)
+    # Across a change to or from summer time, each date names its own zone.
+    dated = [i.began, i.opened_at, i.cleared_at, i.closed.at if i.closed else None]
+    zones = {t.astimezone(zone).tzname() for t in dated if t is not None}
+    one = len(zones) == 1
 
     def day(at: datetime) -> str:
-        return at.astimezone(zone).strftime("%H:%M %a %d %b")
+        return at.astimezone(zone).strftime("%H:%M %a %d %b" + ("" if one else " %Z"))
+
+    # With one zone, it is named once; a time in another names its own.
+    first = i.opened_at.astimezone(zone).tzname()
 
     def clock(at: datetime) -> str:
-        return at.astimezone(zone).strftime("%H:%M")
+        local = at.astimezone(zone)
+        shown = local.strftime("%H:%M")
+        return shown if one and local.tzname() == first else f"{shown} {local.tzname()}"
 
     start = i.began or i.opened_at
     if i.cleared_at:
@@ -966,10 +975,10 @@ def _message(
 
     subject = f"Incident {i.number}: {i.title} ({standing})"
     began = f"Began {day(i.began)}" if i.began else "Began before history"
+    named = f" ({first})" if one else ""
     text = [
         f"Incident {i.number}: {i.title}",
-        f"{began}; opened by {i.opened_by} at {day(i.opened_at)} "
-        f"({i.opened_at.astimezone(zone).tzname()}).",
+        f"{began}; opened by {i.opened_by} at {day(i.opened_at)}{named}.",
         f"{_upper(since(acknowledged, 'acknowledged'))}; {since(paged, 'paged')}.",
     ]
     if i.cleared_at:

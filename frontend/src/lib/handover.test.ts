@@ -17,10 +17,13 @@ import {
 } from './handover.ts';
 import { emptyMatch, overrides } from './overrides.svelte.ts';
 import { fixture, fixtureIndex } from './test-fixture.ts';
+import { DEFAULT_TIME_ZONE, zones } from './time.svelte.ts';
 import { indexTopology } from './topology.ts';
 
 afterEach(() => {
 	overrides.list = [];
+	zones.master = DEFAULT_TIME_ZONE;
+	zones.view = null;
 });
 
 function override(extra: Partial<Override>): Override {
@@ -131,7 +134,7 @@ describe('saved handovers', () => {
 	const signed = { by: 'Sam', note: '', at: '2026-10-27T12:12:00Z' };
 
 	it('are listed by when they were handed over, how much was open, their notes, and who took over', () => {
-		expect(savedLabel(saved)).toMatch(/^Handed over .+:00.* · 6 open, 1 note · not signed for$/);
+		expect(savedLabel(saved)).toBe('Handed over Tue 08:00 · 6 open, 1 note · not signed for');
 		expect(savedLabel({ ...saved, notes: 2 })).toMatch(/6 open, 2 notes · /);
 		expect(savedLabel({ ...saved, notes: 0 })).toMatch(/6 open · /);
 		expect(savedLabel({ ...saved, signed })).toMatch(/1 note · Sam took over$/);
@@ -139,7 +142,7 @@ describe('saved handovers', () => {
 
 	it('are to sign for while the shift on now has not signed for its own', () => {
 		const older = { ...saved, id: '20261027T0000Z' };
-		const list = { next: null, timezone: null, current: saved.id, handovers: [saved, older] };
+		const list = { next: null, time_zone: null, current: saved.id, handovers: [saved, older] };
 		expect(toSign(list)).toBe(saved);
 		expect(toSign({ ...list, handovers: [{ ...saved, signed }, older] })).toBeNull();
 		// Only the shift on now signs; an older one no one signed for stays so.
@@ -148,10 +151,16 @@ describe('saved handovers', () => {
 	});
 
 	it('say who took over, when, and what they said back', () => {
-		expect(signedLine(signed)).toMatch(/^Taken over by Sam at .+:12[^·]*$/);
-		expect(signedLine({ ...signed, note: 'asked Pat about HOU' })).toMatch(
-			/ at .+:12.* · asked Pat about HOU$/
+		expect(signedLine(signed)).toBe('Taken over by Sam at Tue 08:12');
+		expect(signedLine({ ...signed, note: 'asked Pat about HOU' })).toBe(
+			'Taken over by Sam at Tue 08:12 · asked Pat about HOU'
 		);
+	});
+
+	it('give their times in the zone shown', () => {
+		zones.view = 'America/Chicago';
+		expect(savedLabel(saved)).toMatch(/^Handed over Tue 07:00 · /);
+		expect(signedLine(signed)).toBe('Taken over by Sam at Tue 07:12');
 	});
 
 	it('are copied as a message with a link to open them', () => {

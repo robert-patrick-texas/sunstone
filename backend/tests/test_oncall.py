@@ -1,3 +1,4 @@
+import itertools
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -39,7 +40,7 @@ def team(people: tuple[str, ...] = ("a", "b", "c"), **extra: object) -> Team:
     rotation = Rotation(
         people=list(people),
         starts=date(2026, 1, 5),
-        timezone="America/Chicago",
+        time_zone="America/Chicago",
         handoff="09:00",
     )
     return Team.model_validate(
@@ -92,6 +93,45 @@ class TestShift:
         before = shift(team(), handoff - timedelta(minutes=1), [])
         assert before.until == handoff
         assert before.until - before.since == timedelta(days=7, hours=-1)
+
+    @pytest.mark.parametrize(
+        ("handoff", "spring", "autumn"),
+        [
+            # Clocks went forward at 07:00 UTC on 8 March 2026 in New York, and
+            # back at 06:00 UTC on 1 November. 02:30 was skipped in March, and
+            # 01:30 came twice in November: the first counts.
+            ("01:30", (6, 30), (5, 30)),
+            ("02:30", (7, 30), (7, 30)),
+            ("09:00", (13, 0), (14, 0)),
+        ],
+    )
+    def test_turns_go_forward_across_summer_time_in_the_master_zone(
+        self, handoff: str, spring: tuple[int, int], autumn: tuple[int, int]
+    ) -> None:
+        people = ["a", "b", "c"]
+        # No zone of its own: the master zone, New York.
+        rotation = Rotation(
+            people=people, every_days=1, handoff=handoff, starts=date(2026, 1, 5)
+        )
+        net = team(rotation=rotation)
+        for change in (
+            datetime(2026, 3, 8, *spring, tzinfo=UTC),
+            datetime(2026, 11, 1, *autumn, tzinfo=UTC),
+        ):
+            assert shift(net, change, []).since == change
+            assert shift(net, change - timedelta(minutes=1), []).until == change
+            # Every 10 minutes for 3 days around the change.
+            seen: list[tuple[datetime, str]] = []
+            for step in range(3 * 24 * 6):
+                moment = change + (step - 24 * 6) * timedelta(minutes=10)
+                on = shift(net, moment, [])
+                assert on.since <= moment < on.until
+                if not seen or seen[-1] != (on.since, on.primary):
+                    seen.append((on.since, on.primary))
+            assert change in [since for since, _ in seen]
+            for (before, was), (after, now) in itertools.pairwise(seen):
+                assert before < after
+                assert now == people[(people.index(was) + 1) % len(people)]
 
     def test_one_person_has_no_secondary(self) -> None:
         assert shift(team(("a",)), MONDAY, []).secondary is None
@@ -276,6 +316,58 @@ routes: [{team: net}]
             load_directory(path, topology)
         assert "handoff" in str(e.value)
         assert "Mars/Base" in str(e.value)
+
+    def test_a_schedule_without_a_zone_changes_in_the_master_zone(
+        self, topology: Topology, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "zones.oncall.yaml"
+        path.write_text(
+            """
+people: [{id: pat, name: Pat}, {id: sam, name: Sam}]
+teams:
+- {id: net, name: Network,
+   rotation: {people: [pat, sam], starts: 2026-01-05, handoff: '09:00'}}
+- {id: dc, name: Data centers,
+   rotation: {people: [pat], starts: 2026-01-05, timezone: America/Chicago}}
+routes: [{team: net}]
+handovers: {at: ['07:00']}
+""",
+            encoding="utf-8",
+        )
+        directory = load_directory(path, topology, "America/Denver")
+        net, dc = directory.teams
+        # The old name is read as the new one.
+        assert dc.rotation.time_zone == "America/Chicago"
+        assert net.rotation.time_zone == "America/Denver"
+        assert directory.handovers is not None
+        assert directory.handovers.time_zone == "America/Denver"
+        # 09:00 in Denver is 16:00 UTC in winter.
+        handoff = datetime(2026, 1, 12, 16, 0, tzinfo=UTC)
+        turn = shift(net, handoff, [])
+        assert (turn.primary, turn.since) == ("sam", handoff)
+        assert shift(net, handoff - timedelta(minutes=1), []).primary == "pat"
+
+        default = load_directory(path, topology)
+        assert default.teams[0].rotation.time_zone == "America/New_York"
+
+    def test_a_zone_is_given_under_one_name(
+        self, topology: Topology, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "both.oncall.yaml"
+        path.write_text(
+            """
+people: [{id: pat, name: Pat}]
+teams:
+- {id: net, name: Network,
+   rotation: {people: [pat], starts: 2026-01-05, timezone: UTC, time_zone: UTC}}
+routes: [{team: net}]
+handovers: {at: ['07:00'], timezone: UTC, time_zone: UTC}
+""",
+            encoding="utf-8",
+        )
+        with pytest.raises(DirectoryError) as e:
+            load_directory(path, topology)
+        assert str(e.value).count("Give time_zone only; timezone is its old name") == 2
 
 
 def make_client(topology: Topology, tmp_path: Path, oncall: bool = True) -> TestClient:

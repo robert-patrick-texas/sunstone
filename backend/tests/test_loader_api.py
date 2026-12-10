@@ -4,7 +4,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from sunstone.api import create_app
+from sunstone.api import app_from_env, create_app
 from sunstone.loader import TopologyError, load_topology
 
 
@@ -49,3 +49,20 @@ def test_api_serves_web_dir(topology_file: Path, tmp_path: Path) -> None:
     client = TestClient(create_app(topology_file, web))
     assert client.get("/").text == "<p>sunstone</p>"
     assert client.get("/api/topology").status_code == 200
+
+
+def test_api_serves_the_master_zone(
+    topology_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = TestClient(create_app(topology_file, warm=False))
+    assert client.get("/api/time-zone").json() == {"time_zone": "America/New_York"}
+    client = TestClient(create_app(topology_file, warm=False, time_zone="Asia/Tokyo"))
+    assert client.get("/api/time-zone").json() == {"time_zone": "Asia/Tokyo"}
+    with pytest.raises(ValueError, match="Unknown time zone 'Mars/Base'"):
+        create_app(topology_file, warm=False, time_zone="Mars/Base")
+
+    # As ``sunstone serve`` hands it over.
+    monkeypatch.setenv("SUNSTONE_TOPOLOGY", str(topology_file))
+    monkeypatch.setenv("SUNSTONE_TIME_ZONE", "America/Denver")
+    client = TestClient(app_from_env())
+    assert client.get("/api/time-zone").json() == {"time_zone": "America/Denver"}

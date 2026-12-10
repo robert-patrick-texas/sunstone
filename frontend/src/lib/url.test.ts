@@ -21,6 +21,7 @@ const OPENING: Shared = {
 	networks: [],
 	live: false,
 	at: null,
+	zone: null,
 	path: null,
 	whatIf: [],
 	problem: null,
@@ -88,6 +89,31 @@ describe('toQuery and fromQuery', () => {
 		const map = { ...OPENING, camera: { lon: -96.79701, lat: 32.77671, zoom: 13.456 } };
 		expect(toQuery(map, index).get('map')).toBe('-96.7970,32.7767,13.46');
 		expect(toQuery({ ...map, view: 'hierarchy' }, index).has('map')).toBe(false);
+	});
+
+	it('carry the zone the view picks, and read back only a zone', () => {
+		const chicago = { ...OPENING, zone: 'America/Chicago' };
+		expect(readable(toQuery(chicago, index))).toBe('zone=America/Chicago');
+		expect(fromQuery(new URLSearchParams('zone=America/Chicago'), index)).toEqual({
+			zone: 'America/Chicago'
+		});
+		expect(fromQuery(new URLSearchParams('zone=Mars/Olympus'), index)).toEqual({});
+		expect(fromQuery(new URLSearchParams('zone='), index)).toEqual({});
+		// Any spelling of a zone reads as its standard name.
+		expect(fromQuery(new URLSearchParams('zone=america/chicago'), index)).toEqual({
+			zone: 'America/Chicago'
+		});
+	});
+
+	it('read a replayed moment only with its offset from UTC', () => {
+		const at = (text: string) => fromQuery(new URLSearchParams({ live: '1', at: text }), index).at;
+		expect(at('2026-10-27T14:05:00Z')).toBe('2026-10-27T14:05:00Z');
+		expect(at('2026-10-27T14:05:00.000Z')).toBe('2026-10-27T14:05:00.000Z');
+		expect(at('2026-10-27T14:05:00-05:00')).toBe('2026-10-27T14:05:00-05:00');
+		// Without one it would be read in the zone of whoever opens the link.
+		expect(at('2026-10-27T14:05')).toBeUndefined();
+		expect(at('2026-10-27')).toBeUndefined();
+		expect(at('soon')).toBeUndefined();
 	});
 
 	it('skip what no longer matches the network, and keep the rest', () => {
@@ -230,6 +256,7 @@ describe('movesOn', () => {
 		const selected = { ...OPENING, selection: device('a'), live: true };
 		expect(movesOn(selected, { ...selected, live: false })).toBe(false);
 		expect(movesOn(selected, { ...selected, at: '2026-10-27T14:05:00Z' })).toBe(false);
+		expect(movesOn(selected, { ...selected, zone: 'America/Chicago' })).toBe(false);
 		expect(movesOn(selected, { ...selected, camera: { lon: 1, lat: 2, zoom: 3 } })).toBe(false);
 		expect(movesOn(selected, { ...selected, expanded: ['A'] })).toBe(false);
 		expect(movesOn(selected, { ...selected, selection: null })).toBe(false);

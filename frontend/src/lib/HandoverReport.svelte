@@ -46,7 +46,6 @@ is on.
 		standing,
 		toSign
 	} from './handover.ts';
-	import { clock } from './history.ts';
 	import { phaseOf, span } from './maintenance.ts';
 	import { personOf } from './oncall.ts';
 	import { named } from './overrides.svelte.ts';
@@ -63,6 +62,7 @@ is on.
 		type Selection
 	} from './state.svelte.ts';
 	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusWord } from './status.ts';
+	import { clock, clockSpan, zoneNames } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 	import { DEFAULT_HANDOVER_H } from './url.ts';
 
@@ -361,12 +361,12 @@ is on.
 		<h1 tabindex="-1">Shift handover</h1>
 		{#if handover}
 			{@const long = duration(Date.parse(handover.until) - Date.parse(handover.since))}
+			{@const times = clockSpan(handover.since, handover.until)}
 			<span class="span">
 				{#if handover.id}
-					Handed over {clock(handover.until)} · {clock(handover.since)} – {clock(handover.until)},
-					{long}
+					Handed over {clock(handover.until)} · {times}, {long}
 				{:else}
-					{clock(handover.since)} – {clock(handover.until)} · the last {long}
+					{times} · the last {long}
 				{/if}
 			</span>
 		{/if}
@@ -432,9 +432,13 @@ is on.
 				</section>
 			{/if}
 			{#if showMessage}
+				<!-- The server writes it in the master zone, which may not be the zone shown. -->
+				{@const written = zoneNames(handover.since, handover.until, handover.time_zone)}
 				<section class="message controls" aria-label="Message">
 					<h2>
-						Message <small class="quiet">to post in chat or send by email; nothing is sent</small>
+						Message <small class="quiet">
+							to post in chat or send by email, times in {written}; nothing is sent
+						</small>
 					</h2>
 					<pre>{messageText(handover, link)}</pre>
 					<p><button onclick={copyMessage}>{messageCopied ?? 'Copy message'}</button></p>

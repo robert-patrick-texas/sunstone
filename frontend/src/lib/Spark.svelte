@@ -6,7 +6,7 @@ amber and at 95% or more red, red ticks along the bottom where the link was
 down, and the moment being replayed marked. Its title gives the peak.
 -->
 <script lang="ts">
-	import { clock } from './history.ts';
+	import { clock, zoneName } from './time.svelte.ts';
 	import { COLOR, HEALTH_COLOR } from './theme.ts';
 
 	const {
@@ -38,10 +38,11 @@ down, and the moment being replayed marked. Its title gives the peak.
 		values.forEach((v, i) => {
 			if (v !== null && (peak < 0 || v > (values[peak] ?? 0))) peak = i;
 		});
+		const when = new Date(start + peak * step);
 		const busiest =
 			peak < 0
 				? 'No readings'
-				: `Peak ${Math.round(values[peak] ?? 0)}% at ${clock(new Date(start + peak * step).toISOString())}`;
+				: `Peak ${Math.round(values[peak] ?? 0)}% at ${clock(when)} ${zoneName(when)}`;
 		const outages = down.filter((d, i) => d && !down[i - 1]).length;
 		return outages ? `${busiest} · down ${outages} time${outages === 1 ? '' : 's'}` : busiest;
 	});

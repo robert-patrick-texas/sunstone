@@ -12,7 +12,8 @@ test('the shift handover opens with h, covers 12 or 8 hours, and closes again', 
 	const report = page.getByLabel('Shift handover');
 	await expect(report.getByRole('heading', { name: 'Shift handover' })).toBeVisible();
 	await expect(page).toHaveURL(/handover=12/);
-	await expect(report.getByText(/· the last 12 h$/)).toBeVisible();
+	// Its times are in the master zone, which it names.
+	await expect(report.getByText(/ E[SD]T · the last 12 h$/)).toBeVisible();
 	for (const section of ['Open now', 'On call now', 'Outages', 'Maintenance', 'Documentation']) {
 		await expect(report.getByRole('region', { name: section })).toBeVisible();
 	}
@@ -66,6 +67,7 @@ test('notes go with the next handover, and each shift change is saved with its m
 	const message = report.getByRole('region', { name: 'Message' });
 	await expect(message.locator('pre')).toContainText('Bluebonnet expects HOU back by 10:00 (Pat,');
 	await expect(message.locator('pre')).toContainText(/In Sunstone: http\S+\?handover=12$/);
+	await expect(message.getByRole('heading')).toContainText(/times in E[SD]T( – E[SD]T)?;/);
 	await message.getByRole('button', { name: 'Copy message' }).click();
 	await expect(message.getByRole('button')).toHaveText(
 		/^(Message copied|Select it below to copy it)$/

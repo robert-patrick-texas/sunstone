@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,6 +32,7 @@ from sunstone.mockgen import PRESETS, generate, to_yaml
 from sunstone.model import Topology, device_b
 from sunstone.oncall import Notice, Page
 from sunstone.problems import Ack, link_name
+from sunstone.zones import DEFAULT_TIME_ZONE
 
 T0 = datetime(2026, 10, 27, 8, 0, tzinfo=UTC)
 STEP = timedelta(minutes=5)
@@ -215,6 +217,41 @@ def test_the_timeline_says_what_happened_in_order(
     assert again == entries
 
 
+def test_an_incident_across_summer_time_names_the_zone_of_each_date() -> None:
+    # Summer time ends at 02:00 on 1 November 2026 in New York (06:00 UTC).
+    night = datetime(2026, 11, 1, 4, 0, tzinfo=UTC)
+
+    def lines(cleared: datetime) -> list[str]:
+        member = problem_member(
+            "outage:x", ["hou-a"], [], began=night, joined_at=night, cleared_at=cleared
+        )
+        incident = Incident(
+            number=1,
+            title="HOU cut off",
+            opened_by="Pat",
+            opened_at=night + timedelta(minutes=10),
+            problems=[member],
+        )
+        made = report(incident, [], "America/New_York", cleared)
+        return made.message.text.splitlines()
+
+    across = lines(night + timedelta(hours=4))
+    assert across[1] == (
+        "Began 00:00 Sun 01 Nov EDT; opened by Pat at 00:10 Sun 01 Nov EDT."
+    )
+    assert across[3].startswith("Cleared 03:00 Sun 01 Nov EST; lasted ")
+    # Each time in the text names its zone too.
+    assert any(line.endswith(", cleared 03:00 EST") for line in across)
+
+    inside = lines(night + timedelta(hours=1))
+    assert inside[1] == (
+        "Began 00:00 Sun 01 Nov; opened by Pat at 00:10 Sun 01 Nov (EDT)."
+    )
+    assert inside[3].startswith("Cleared 01:00 Sun 01 Nov; lasted ")
+    # One zone, named once.
+    assert any(line.endswith(", cleared 01:00") for line in inside)
+
+
 class LinksDown:
     """Live state with every device up and some links down."""
 
@@ -299,6 +336,11 @@ def test_incidents_are_opened_noted_joined_and_closed(
     assert (incident["number"], incident["status"]) == (1, "open")
     assert [e["kind"] for e in incident["timeline"]] == ["opened", "note"]
     assert incident["message"]["subject"].startswith("Incident 1: Circuits down (")
+    # Its times are in the master zone, which it names.
+    opened = datetime.fromisoformat(incident["opened_at"])
+    shown = opened.astimezone(ZoneInfo(DEFAULT_TIME_ZONE))
+    said = f"opened by Pat at {shown:%H:%M %a %d %b} ({shown.tzname()})."
+    assert said in incident["message"]["text"]
     again = client.post("/api/incidents", json=opening)
     assert (again.status_code, again.json()["detail"]) == (
         409,

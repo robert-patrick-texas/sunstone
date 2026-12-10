@@ -26,11 +26,11 @@ of many devices with one role, a rule.
 		overrideOffers,
 		seenWhen
 	} from './discovery.ts';
-	import { clock } from './history.ts';
 	import OverrideForm from './OverrideForm.svelte';
 	import { named, ruleOffers, type RuleOffer } from './overrides.svelte.ts';
 	import RuleForm from './RuleForm.svelte';
 	import { reviewFix, ui, type Selection } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import { linkName, type TopologyIndex } from './topology.ts';
 
 	const {

@@ -60,71 +60,78 @@ from sunstone.oncall import (
     Team,
 )
 
-# (code, name, region, lat, lon). The first two are the hubs.
+# (code, name, region, lat, lon, time zone). The first two are the hubs.
 CITIES = [
-    ("DAL", "Dallas DC", "South", 32.7767, -96.7970),
-    ("IAD", "Ashburn DC", "Mid-Atlantic", 39.0438, -77.4874),
-    ("HOU", "Houston", "South", 29.7604, -95.3698),
-    ("AUS", "Austin", "South", 30.2672, -97.7431),
-    ("SAT", "San Antonio", "South", 29.4241, -98.4936),
-    ("FTW", "Fort Worth", "South", 32.7555, -97.3308),
-    ("ELP", "El Paso", "South", 31.7619, -106.4850),
-    ("OKC", "Oklahoma City", "South", 35.4676, -97.5164),
-    ("TUL", "Tulsa", "South", 36.1540, -95.9928),
-    ("LIT", "Little Rock", "South", 34.7465, -92.2896),
-    ("MSY", "New Orleans", "South", 29.9511, -90.0715),
-    ("BTR", "Baton Rouge", "South", 30.4515, -91.1871),
-    ("MEM", "Memphis", "Southeast", 35.1495, -90.0490),
-    ("BNA", "Nashville", "Southeast", 36.1627, -86.7816),
-    ("ATL", "Atlanta", "Southeast", 33.7490, -84.3880),
-    ("BHM", "Birmingham", "Southeast", 33.5186, -86.8104),
-    ("JAX", "Jacksonville", "Southeast", 30.3322, -81.6557),
-    ("MCO", "Orlando", "Southeast", 28.5383, -81.3792),
-    ("TPA", "Tampa", "Southeast", 27.9506, -82.4572),
-    ("MIA", "Miami", "Southeast", 25.7617, -80.1918),
-    ("CLT", "Charlotte", "Southeast", 35.2271, -80.8431),
-    ("RDU", "Raleigh", "Southeast", 35.7796, -78.6382),
-    ("RIC", "Richmond", "Mid-Atlantic", 37.5407, -77.4360),
-    ("DCA", "Washington", "Mid-Atlantic", 38.9072, -77.0369),
-    ("BWI", "Baltimore", "Mid-Atlantic", 39.2904, -76.6122),
-    ("PHL", "Philadelphia", "Mid-Atlantic", 39.9526, -75.1652),
-    ("NYC", "New York", "Northeast", 40.7128, -74.0060),
-    ("EWR", "Newark", "Northeast", 40.7357, -74.1724),
-    ("BOS", "Boston", "Northeast", 42.3601, -71.0589),
-    ("BDL", "Hartford", "Northeast", 41.7658, -72.6734),
-    ("PVD", "Providence", "Northeast", 41.8240, -71.4128),
-    ("ALB", "Albany", "Northeast", 42.6526, -73.7562),
-    ("BUF", "Buffalo", "Northeast", 42.8864, -78.8784),
-    ("PIT", "Pittsburgh", "Northeast", 40.4406, -79.9959),
-    ("CLE", "Cleveland", "Midwest", 41.4993, -81.6944),
-    ("CMH", "Columbus", "Midwest", 39.9612, -82.9988),
-    ("CVG", "Cincinnati", "Midwest", 39.1031, -84.5120),
-    ("DTW", "Detroit", "Midwest", 42.3314, -83.0458),
-    ("IND", "Indianapolis", "Midwest", 39.7684, -86.1581),
-    ("SDF", "Louisville", "Midwest", 38.2527, -85.7585),
-    ("ORD", "Chicago", "Midwest", 41.8781, -87.6298),
-    ("MKE", "Milwaukee", "Midwest", 43.0389, -87.9065),
-    ("MSP", "Minneapolis", "Midwest", 44.9778, -93.2650),
-    ("DSM", "Des Moines", "Midwest", 41.5868, -93.6250),
-    ("STL", "St. Louis", "Midwest", 38.6270, -90.1994),
-    ("MCI", "Kansas City", "Midwest", 39.0997, -94.5786),
-    ("OMA", "Omaha", "Midwest", 41.2565, -95.9345),
-    ("ICT", "Wichita", "Midwest", 37.6872, -97.3301),
-    ("DEN", "Denver", "Mountain", 39.7392, -104.9903),
-    ("ABQ", "Albuquerque", "Mountain", 35.0844, -106.6504),
-    ("PHX", "Phoenix", "Mountain", 33.4484, -112.0740),
-    ("TUS", "Tucson", "Mountain", 32.2226, -110.9747),
-    ("LAS", "Las Vegas", "Mountain", 36.1699, -115.1398),
-    ("SLC", "Salt Lake City", "Mountain", 40.7608, -111.8910),
-    ("BOI", "Boise", "Mountain", 43.6150, -116.2023),
-    ("LAX", "Los Angeles", "West", 34.0522, -118.2437),
-    ("SAN", "San Diego", "West", 32.7157, -117.1611),
-    ("SFO", "San Francisco", "West", 37.7749, -122.4194),
-    ("SJC", "San Jose", "West", 37.3382, -121.8863),
-    ("SMF", "Sacramento", "West", 38.5816, -121.4944),
-    ("PDX", "Portland", "West", 45.5152, -122.6784),
-    ("SEA", "Seattle", "West", 47.6062, -122.3321),
-    ("GEG", "Spokane", "West", 47.6588, -117.4260),
+    ("DAL", "Dallas DC", "South", 32.7767, -96.7970, "America/Chicago"),
+    ("IAD", "Ashburn DC", "Mid-Atlantic", 39.0438, -77.4874, "America/New_York"),
+    ("HOU", "Houston", "South", 29.7604, -95.3698, "America/Chicago"),
+    ("AUS", "Austin", "South", 30.2672, -97.7431, "America/Chicago"),
+    ("SAT", "San Antonio", "South", 29.4241, -98.4936, "America/Chicago"),
+    ("FTW", "Fort Worth", "South", 32.7555, -97.3308, "America/Chicago"),
+    ("ELP", "El Paso", "South", 31.7619, -106.4850, "America/Denver"),
+    ("OKC", "Oklahoma City", "South", 35.4676, -97.5164, "America/Chicago"),
+    ("TUL", "Tulsa", "South", 36.1540, -95.9928, "America/Chicago"),
+    ("LIT", "Little Rock", "South", 34.7465, -92.2896, "America/Chicago"),
+    ("MSY", "New Orleans", "South", 29.9511, -90.0715, "America/Chicago"),
+    ("BTR", "Baton Rouge", "South", 30.4515, -91.1871, "America/Chicago"),
+    ("MEM", "Memphis", "Southeast", 35.1495, -90.0490, "America/Chicago"),
+    ("BNA", "Nashville", "Southeast", 36.1627, -86.7816, "America/Chicago"),
+    ("ATL", "Atlanta", "Southeast", 33.7490, -84.3880, "America/New_York"),
+    ("BHM", "Birmingham", "Southeast", 33.5186, -86.8104, "America/Chicago"),
+    ("JAX", "Jacksonville", "Southeast", 30.3322, -81.6557, "America/New_York"),
+    ("MCO", "Orlando", "Southeast", 28.5383, -81.3792, "America/New_York"),
+    ("TPA", "Tampa", "Southeast", 27.9506, -82.4572, "America/New_York"),
+    ("MIA", "Miami", "Southeast", 25.7617, -80.1918, "America/New_York"),
+    ("CLT", "Charlotte", "Southeast", 35.2271, -80.8431, "America/New_York"),
+    ("RDU", "Raleigh", "Southeast", 35.7796, -78.6382, "America/New_York"),
+    ("RIC", "Richmond", "Mid-Atlantic", 37.5407, -77.4360, "America/New_York"),
+    ("DCA", "Washington", "Mid-Atlantic", 38.9072, -77.0369, "America/New_York"),
+    ("BWI", "Baltimore", "Mid-Atlantic", 39.2904, -76.6122, "America/New_York"),
+    ("PHL", "Philadelphia", "Mid-Atlantic", 39.9526, -75.1652, "America/New_York"),
+    ("NYC", "New York", "Northeast", 40.7128, -74.0060, "America/New_York"),
+    ("EWR", "Newark", "Northeast", 40.7357, -74.1724, "America/New_York"),
+    ("BOS", "Boston", "Northeast", 42.3601, -71.0589, "America/New_York"),
+    ("BDL", "Hartford", "Northeast", 41.7658, -72.6734, "America/New_York"),
+    ("PVD", "Providence", "Northeast", 41.8240, -71.4128, "America/New_York"),
+    ("ALB", "Albany", "Northeast", 42.6526, -73.7562, "America/New_York"),
+    ("BUF", "Buffalo", "Northeast", 42.8864, -78.8784, "America/New_York"),
+    ("PIT", "Pittsburgh", "Northeast", 40.4406, -79.9959, "America/New_York"),
+    ("CLE", "Cleveland", "Midwest", 41.4993, -81.6944, "America/New_York"),
+    ("CMH", "Columbus", "Midwest", 39.9612, -82.9988, "America/New_York"),
+    ("CVG", "Cincinnati", "Midwest", 39.1031, -84.5120, "America/New_York"),
+    ("DTW", "Detroit", "Midwest", 42.3314, -83.0458, "America/Detroit"),
+    (
+        "IND",
+        "Indianapolis",
+        "Midwest",
+        39.7684,
+        -86.1581,
+        "America/Indiana/Indianapolis",
+    ),
+    ("SDF", "Louisville", "Midwest", 38.2527, -85.7585, "America/Kentucky/Louisville"),
+    ("ORD", "Chicago", "Midwest", 41.8781, -87.6298, "America/Chicago"),
+    ("MKE", "Milwaukee", "Midwest", 43.0389, -87.9065, "America/Chicago"),
+    ("MSP", "Minneapolis", "Midwest", 44.9778, -93.2650, "America/Chicago"),
+    ("DSM", "Des Moines", "Midwest", 41.5868, -93.6250, "America/Chicago"),
+    ("STL", "St. Louis", "Midwest", 38.6270, -90.1994, "America/Chicago"),
+    ("MCI", "Kansas City", "Midwest", 39.0997, -94.5786, "America/Chicago"),
+    ("OMA", "Omaha", "Midwest", 41.2565, -95.9345, "America/Chicago"),
+    ("ICT", "Wichita", "Midwest", 37.6872, -97.3301, "America/Chicago"),
+    ("DEN", "Denver", "Mountain", 39.7392, -104.9903, "America/Denver"),
+    ("ABQ", "Albuquerque", "Mountain", 35.0844, -106.6504, "America/Denver"),
+    ("PHX", "Phoenix", "Mountain", 33.4484, -112.0740, "America/Phoenix"),
+    ("TUS", "Tucson", "Mountain", 32.2226, -110.9747, "America/Phoenix"),
+    ("LAS", "Las Vegas", "Mountain", 36.1699, -115.1398, "America/Los_Angeles"),
+    ("SLC", "Salt Lake City", "Mountain", 40.7608, -111.8910, "America/Denver"),
+    ("BOI", "Boise", "Mountain", 43.6150, -116.2023, "America/Boise"),
+    ("LAX", "Los Angeles", "West", 34.0522, -118.2437, "America/Los_Angeles"),
+    ("SAN", "San Diego", "West", 32.7157, -117.1611, "America/Los_Angeles"),
+    ("SFO", "San Francisco", "West", 37.7749, -122.4194, "America/Los_Angeles"),
+    ("SJC", "San Jose", "West", 37.3382, -121.8863, "America/Los_Angeles"),
+    ("SMF", "Sacramento", "West", 38.5816, -121.4944, "America/Los_Angeles"),
+    ("PDX", "Portland", "West", 45.5152, -122.6784, "America/Los_Angeles"),
+    ("SEA", "Seattle", "West", 47.6062, -122.3321, "America/Los_Angeles"),
+    ("GEG", "Spokane", "West", 47.6588, -117.4260, "America/Los_Angeles"),
 ]
 
 # Fictional carriers: this is mock data and should not look like a real network.
@@ -380,8 +387,8 @@ def generate(preset: Preset, seed: int) -> Topology:
         raise ValueError(f"sites must be between 2 and {len(CITIES)}")
     rng = random.Random(seed)
     sites = [
-        Site(code=code, name=name, region=region, lat=lat, lon=lon)
-        for code, name, region, lat, lon in CITIES[: preset.sites]
+        Site(code=code, name=name, region=region, lat=lat, lon=lon, time_zone=zone)
+        for code, name, region, lat, lon, zone in CITIES[: preset.sites]
     ]
     b = _Builder(rng, sites)
     hub_wans = [_build_site(b, s, True, preset) for s in sites[:2]]
@@ -653,11 +660,11 @@ def generate_directory(topology: Topology, seed: int) -> Directory:
         )
 
     weekly = {"every_days": 7, "handoff": "09:00"}
-    daily = {"every_days": 1, "handoff": "08:00", "timezone": "America/Chicago"}
+    daily = {"every_days": 1, "handoff": "08:00", "time_zone": "America/Chicago"}
     teams = [
         team(("wan", "WAN and carriers"), daily, 3),
         team(
-            ("datacenter", "Data centers"), weekly | {"timezone": "America/Chicago"}, 4
+            ("datacenter", "Data centers"), weekly | {"time_zone": "America/Chicago"}, 4
         ),
     ]
     routes = [
@@ -671,7 +678,7 @@ def generate_directory(topology: Topology, seed: int) -> Directory:
     for team_id, name, area, zone in AREAS:
         present = [r for r in area if r in regions]
         if present:
-            teams.append(team((team_id, name), weekly | {"timezone": zone}, 4))
+            teams.append(team((team_id, name), weekly | {"time_zone": zone}, 4))
             routes.append(Route(match=Match(regions=present), team=team_id))
     teams.append(team(("noc", "NOC"), daily | {"handoff": "07:00"}, 3))
     routes.append(Route(team="noc"))
@@ -690,7 +697,7 @@ def generate_directory(topology: Topology, seed: int) -> Directory:
         routes=routes,
         carriers=carriers,
         urgency=dict(DEFAULT_URGENCY),
-        handovers=HandoverTimes(at=["07:00", "19:00"], timezone="America/Chicago"),
+        handovers=HandoverTimes(at=["07:00", "19:00"], time_zone="America/Chicago"),
     )
 
 

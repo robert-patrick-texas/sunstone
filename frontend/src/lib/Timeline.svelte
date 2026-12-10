@@ -9,9 +9,10 @@ forward a step a second until it catches up.
 <script lang="ts">
 	import type { EventLog } from './api/state.ts';
 	import type { TopologyIndex } from './topology.ts';
-	import { clock, downsBySteps, STEP_MS } from './history.ts';
+	import { downsBySteps, STEP_MS } from './history.ts';
 	import { ui } from './state.svelte.ts';
 	import { HEALTH_COLOR } from './theme.ts';
+	import { clock, zoneName } from './time.svelte.ts';
 
 	const { log, index = null }: { log: EventLog; index?: TopologyIndex | null } = $props();
 
@@ -29,7 +30,9 @@ forward a step a second until it catches up.
 		const most = Math.sqrt(Math.max(1, ...downs.map(([, n]) => n)));
 		return downs.map(([i, n]) => ({ i, n, h: Math.max(0.15, Math.sqrt(n) / most) }));
 	});
-	const when = $derived(ui.at ? `${clock(ui.at)} · ${ago(Date.parse(ui.at))}` : 'Now');
+	const when = $derived(
+		ui.at ? `${clock(ui.at)} ${zoneName(ui.at)} · ${ago(Date.parse(ui.at))}` : 'Now'
+	);
 
 	let playing = $state(false);
 

@@ -28,13 +28,13 @@ For development, run `make dev-api` and `make dev-web` in two terminals and open
 
 Sunstone has no sign-in: anyone who can reach it can save and delete layouts, plan and delete maintenance, acknowledge and page problems, cover shifts, and fix the documentation, under whatever name they type. It listens on 127.0.0.1 by default; give `sunstone serve` `--host`, or set `host` in its settings file, only on a network you trust.
 
-`sunstone serve` takes the topology and where saved files go on the command line (`--topology`, `--oncall`, `--state-dir`, and one option per kind of saved file), or from a settings file with `--config`; the command line wins. `sunstone check` loads everything as the server would and says what it found or what is wrong, and `sunstone --version` says which release this is.
+`sunstone serve` takes the topology, where saved files go, and the time zone on the command line (`--topology`, `--oncall`, `--state-dir`, one option per kind of saved file, and `--time-zone`), or from a settings file with `--config`; the command line wins. Every time is shown in that one zone, America/New_York unless set. `sunstone check` loads everything as the server would and says what it found or what is wrong, and `sunstone --version` says which release this is.
 
 ## Documentation
 
 The documentation is in `docs/`, and is published as a site at <https://robert-patrick-texas.github.io/sunstone/>.
 
-- [Installing Sunstone](docs/INSTALL.md): the `.deb` package and checking a release's signature, the files it installs, running it behind nginx at `/sunstone/`, at the root of a site, or under another name, updating, the daily timer, holding a version, and self-update through a proxy.
+- [Installing Sunstone](docs/INSTALL.md): the `.deb` package and checking a release's signature, the files it installs, the time zone, running it behind nginx at `/sunstone/`, at the root of a site, or under another name, updating, the daily timer, holding a version, and self-update through a proxy.
 - [Using Sunstone](docs/USING.md): the views, networks and their status, resources, paths, live state, problems, maintenance, history, "what if", shared risk and impact, search, on-call and paging, discovery and fixing the documentation, overrides, rules, the shift handover, incidents, and the wall display.
 - [Data model](docs/DATA-MODEL.md): the topology file and the samples, priorities, resources, live state, problems, maintenance, on-call, discovery, fixes, overrides, rules, the handover, incidents, and saved state, with the API that serves each.
 - [Decisions so far](docs/DECISIONS.md): why Sunstone works the way it does.

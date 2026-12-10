@@ -41,6 +41,61 @@ test('a link opens a "what if" and a replayed moment again', async ({ page }) =>
 	await expect(details(page).getByRole('heading', { name: 'dal-core-01' })).toBeVisible();
 });
 
+test('a link shows times in the zone it names, and a new visit in the master zone', async ({
+	page
+}) => {
+	const hourAgo = new Date(Date.now() - 60 * 60_000);
+	hourAgo.setUTCSeconds(0, 0);
+	// The replayed moment as the slider reads it out in a zone: `14:05 CST · 1 h 0 min ago`.
+	const replayed = (zone: string, name: string) => {
+		const time = new Intl.DateTimeFormat('en-US', {
+			timeZone: zone,
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23'
+		}).format(hourAgo);
+		return new RegExp(`^(\\w{3} )?${time} ${name} · `);
+	};
+	await page.goto(`/?live=1&at=${hourAgo.toISOString()}&select=site:DAL&zone=America/Chicago`);
+	const slider = page
+		.getByRole('group', { name: 'Time' })
+		.getByRole('slider', { name: 'Moment to show' });
+	await expect(slider).toHaveAttribute('aria-valuetext', replayed('America/Chicago', 'C[SD]T'));
+	// The page's markup puts a line break and tabs between the time and its zone.
+	const local = details(page).getByText(/^\d\d:\d\d\s+C[SD]T · America\/Chicago$/);
+	await expect(local).toBeVisible();
+
+	// The master zone comes first, then the selected site's.
+	await page.getByRole('button', { name: /^C[SD]T · not master$/ }).click();
+	const menu = page.getByRole('dialog', { name: 'Time zone' });
+	await expect(menu.getByRole('button')).toHaveText([
+		/E[SD]T\s+America\/New_York\s+master/,
+		/C[SD]T\s+America\/Chicago\s+DAL/
+	]);
+	await menu.getByRole('button', { name: /America\/New_York/ }).click();
+	await expect(slider).toHaveAttribute('aria-valuetext', replayed('America/New_York', 'E[SD]T'));
+	await expect(page).not.toHaveURL(/zone=/);
+	// A site's local time stays its own.
+	await expect(local).toBeVisible();
+
+	// Escape closes the list and leaves the selection; so does moving the focus away.
+	const chooser = page.getByRole('button', { name: /^E[SD]T$/ });
+	await chooser.click();
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	await expect(chooser).toBeFocused();
+	await expect(local).toBeVisible();
+	await chooser.click();
+	await page.getByRole('combobox', { name: 'Search' }).focus();
+	await expect(menu).toBeHidden();
+
+	await chooser.click();
+	await menu.getByRole('button', { name: /America\/Chicago/ }).click();
+	await expect(page).toHaveURL(/zone=America\/Chicago/);
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: /^E[SD]T$/ })).toBeVisible();
+});
+
 test('the wall display moves on by itself, steps with the keys, and leaves with Escape', async ({
 	page
 }) => {

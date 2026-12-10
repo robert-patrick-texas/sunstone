@@ -13,6 +13,7 @@ saved one. The backend keeps them, so they outlast the page.
 		type LayoutSummary,
 		type SavedLayout
 	} from '../api/layouts.ts';
+	import { dateTime } from '../time.svelte.ts';
 
 	const { snapshot, onOpen }: { snapshot: () => LayoutIn; onOpen: (layout: SavedLayout) => void } =
 		$props();
@@ -96,9 +97,7 @@ saved one. The backend keeps them, so they outlast the page.
 							<button class="open" onclick={() => openLayout(layout.name)}>
 								<span>{layout.name}</span>
 								<span class="hint">
-									{SCOPE_LABEL[layout.scope] ?? layout.scope} · {new Date(
-										layout.saved_at
-									).toLocaleString()}
+									{SCOPE_LABEL[layout.scope] ?? layout.scope} · {dateTime(layout.saved_at)}
 								</span>
 							</button>
 							<button

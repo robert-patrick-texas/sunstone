@@ -11,9 +11,9 @@ the page as it stood then, without the buttons.
 	import { untrack } from 'svelte';
 	import type { Problem } from './api/analysis.ts';
 	import { sendPage, withdrawPage, type OnCall } from './api/oncall.ts';
-	import { clock } from './history.ts';
 	import { carriersFor, linksOf, personOf, wouldPage } from './oncall.ts';
 	import { rememberName, showTeam, ui } from './state.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {

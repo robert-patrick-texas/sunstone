@@ -76,8 +76,9 @@ overrides:
       # ssh-keygen verifies release signatures for self-update.
       - openssh-client
       - systemd
-      # The bundled interpreter reads time zones (on-call rotations, shift
-      # changes) from /usr/share/zoneinfo, which minimal systems lack.
+      # The bundled interpreter reads time zones from /usr/share/zoneinfo,
+      # which minimal systems lack. Sunstone checks the master zone at every
+      # start, and the zones of sites and on-call schedules.
       - tzdata
       # Bundled interpreter and wheels need at least this glibc; build.sh
       # fails if any packaged ELF file needs a newer symbol version.

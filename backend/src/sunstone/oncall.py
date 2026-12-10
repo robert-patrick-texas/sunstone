@@ -5,10 +5,13 @@ every condition matches an item owns it. A site matches on its code and
 region; a device also on its role; a link on its kind and carrier and on
 the sites, regions, and roles at either end. Each team has a rotation of
 people who take turns as primary, the next in turn being secondary,
-handing over at a set local time, and an escalation policy: who is paged
+handing over at a set local time (in the rotation's zone, else the
+master zone), and an escalation policy: who is paged
 first, and who after how many minutes if no one acknowledges. Someone can
 cover part of a shift. Carriers have NOC contacts for their circuits. The
 NOC's own shifts change at set local times each day, each change a handover.
+A schedule's zone says only when its changes fall; every time is shown in the
+master zone.
 
 Sunstone sends nothing. A page is recorded and escalated on paper, the way
 a paging service would, so the NOC sees who has been told and who will be
@@ -24,7 +27,6 @@ from typing import Annotated, Literal, Self
 
 import yaml
 from pydantic import (
-    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -38,6 +40,7 @@ from sunstone.across import NetworkImpact
 from sunstone.layouts import Center
 from sunstone.model import Link, LinkKind, Role, Topology, device_ends
 from sunstone.problems import Ack, Note, PersonName, Problem, ProblemKind
+from sunstone.zones import DEFAULT_TIME_ZONE, TimeZone, Utc, renamed
 
 Id = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
 Text = Annotated[
@@ -82,22 +85,16 @@ class Rotation(_Record):
     """In turn; whoever is next after the primary is secondary."""
     every_days: int = Field(7, ge=1, le=28)
     handoff: Clock = "09:00"
-    timezone: str = "UTC"
+    time_zone: TimeZone | None = None
+    """The zone ``handoff`` and ``starts`` are in; without one, the master
+    zone. ``timezone`` is its old name, read for one release."""
     starts: date
     """The local date the first person took over."""
 
-    @field_validator("timezone")
+    @model_validator(mode="before")
     @classmethod
-    def _known_zone(cls, value: str) -> str:
-        return _known_zone(value)
-
-
-def _known_zone(value: str) -> str:
-    try:
-        zoneinfo.ZoneInfo(value)
-    except (zoneinfo.ZoneInfoNotFoundError, ValueError) as e:
-        raise ValueError(f"Unknown time zone {value!r}") from e
-    return value
+    def _old_name(cls, data: object) -> object:
+        return renamed(data, "timezone", "time_zone")
 
 
 class HandoverTimes(_Record):
@@ -105,12 +102,14 @@ class HandoverTimes(_Record):
 
     at: list[Clock] = Field(min_length=1, max_length=6)
     """Local times, such as 07:00 and 19:00 for two 12-hour shifts."""
-    timezone: str = "UTC"
+    time_zone: TimeZone | None = None
+    """The zone ``at`` is in; without one, the master zone. ``timezone`` is
+    its old name, read for one release."""
 
-    @field_validator("timezone")
+    @model_validator(mode="before")
     @classmethod
-    def _known_zone(cls, value: str) -> str:
-        return _known_zone(value)
+    def _old_name(cls, data: object) -> object:
+        return renamed(data, "timezone", "time_zone")
 
     @field_validator("at")
     @classmethod
@@ -251,16 +250,20 @@ class Directory(_Record):
         return next((t for t in self.teams if t.id == team_id), None)
 
 
-def load_directory(path: Path, topology: Topology) -> Directory:
+def load_directory(
+    path: Path, topology: Topology, time_zone: str = DEFAULT_TIME_ZONE
+) -> Directory:
     """Read an on-call directory and check it against the topology.
 
     Args:
         path: YAML file with ``people``, ``teams``, ``routes``, and
             optionally ``carriers``, ``urgency``, and ``handovers``.
         topology: The topology its routes refer to.
+        time_zone: The master zone, for rotations and shift changes that
+            name none.
 
     Returns:
-        The directory.
+        The directory, each rotation and the shift changes with a zone.
 
     Raises:
         DirectoryError: If the file cannot be read, is not YAML, is not a
@@ -279,7 +282,31 @@ def load_directory(path: Path, topology: Topology) -> Directory:
     unknown = _unknown(directory, topology)
     if unknown:
         raise DirectoryError(f"{path}: {'; '.join(unknown)}")
-    return directory
+    return in_zone(directory, time_zone)
+
+
+def in_zone(directory: Directory, time_zone: str) -> Directory:
+    """A directory whose rotations and shift changes all name a zone.
+
+    Args:
+        directory: The directory as written.
+        time_zone: The zone for those that name none: the master zone.
+
+    Returns:
+        The directory, with ``time_zone`` filled in where it was left out.
+    """
+    teams = [
+        t
+        if t.rotation.time_zone
+        else t.model_copy(
+            update={"rotation": t.rotation.model_copy(update={"time_zone": time_zone})}
+        )
+        for t in directory.teams
+    ]
+    times = directory.handovers
+    if times is not None and not times.time_zone:
+        times = times.model_copy(update={"time_zone": time_zone})
+    return directory.model_copy(update={"teams": teams, "handovers": times})
 
 
 def _unknown(directory: Directory, topology: Topology) -> list[str]:
@@ -310,8 +337,8 @@ class CoverIn(_Record):
 
     team: Id
     person: Id
-    start: AwareDatetime
-    end: AwareDatetime
+    start: Utc
+    end: Utc
     note: Note = ""
     by: PersonName
 
@@ -348,20 +375,26 @@ def _turn(rotation: Rotation, at: datetime) -> tuple[int, datetime, datetime]:
 
     Handovers are at the same local time on each day they fall on, so a
     turn is an hour shorter or longer across a change to or from summer time.
+    A turn holds the moments from its start up to the next turn's start,
+    compared in UTC: local times repeat in the hour that comes twice.
     """
-    zone = zoneinfo.ZoneInfo(rotation.timezone)
+    zone = zoneinfo.ZoneInfo(rotation.time_zone or DEFAULT_TIME_ZONE)
     hours, minutes = (int(n) for n in rotation.handoff.split(":"))
     handoff = time(hours, minutes)
-    local = at.astimezone(zone)
-    days = (local.date() - rotation.starts).days - (local.time() < handoff)
-    turn = days // rotation.every_days
-    first = rotation.starts + timedelta(days=turn * rotation.every_days)
-    since = datetime.combine(first, handoff, tzinfo=zone)
-    until = datetime.combine(
-        first + timedelta(days=rotation.every_days), handoff, tzinfo=zone
-    )
-    # In UTC, so differences are real time, not wall-clock time.
-    return turn, since.astimezone(UTC), until.astimezone(UTC)
+
+    def start(turn: int) -> datetime:
+        day = rotation.starts + timedelta(days=turn * rotation.every_days)
+        # As shift changes are read: a handoff in the skipped hour takes the
+        # offset before the change, and one in the repeated hour is the first.
+        return datetime.combine(day, handoff, tzinfo=zone).astimezone(UTC)
+
+    # A first guess from the local date, then put right by the starts.
+    turn = (at.astimezone(zone).date() - rotation.starts).days // rotation.every_days
+    while at < start(turn):
+        turn -= 1
+    while start(turn + 1) <= at:
+        turn += 1
+    return turn, start(turn), start(turn + 1)
 
 
 def shift(team: Team, at: datetime, covers: list[Cover]) -> Shift:

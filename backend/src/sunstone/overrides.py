@@ -80,6 +80,7 @@ from sunstone.model import (
     ratings,
 )
 from sunstone.problems import Note, PersonName
+from sunstone.zones import Utc
 
 TargetKind = Literal[
     "site",
@@ -228,7 +229,7 @@ class OverrideIn(_Record):
     neighbor's name; none to hide."""
     note: Note = ""
     by: PersonName
-    expires: datetime | None = None
+    expires: Utc | None = None
     """When it stops applying; None for until it is withdrawn."""
 
     @model_validator(mode="after")
@@ -306,7 +307,7 @@ class RenewIn(_Record):
     """A new expiry for an override, or none."""
 
     by: PersonName
-    expires: datetime | None = None
+    expires: Utc | None = None
 
 
 class WithdrawIn(_Record):
@@ -461,7 +462,7 @@ class RuleIn(_Record):
     device on each port."""
     note: Note = ""
     by: PersonName
-    expires: datetime | None = None
+    expires: Utc | None = None
 
     @model_validator(mode="after")
     def _complete(self) -> Self:

@@ -17,9 +17,9 @@ import {
 	reviewWarning,
 	seenWhen
 } from './discovery.ts';
-import { clock } from './history.ts';
 import { overrides, target } from './overrides.svelte.ts';
 import { fixtureIndex, layeredIndex } from './test-fixture.ts';
+import { clock } from './time.svelte.ts';
 import { farDevice, indexTopology } from './topology.ts';
 
 const index = fixtureIndex();

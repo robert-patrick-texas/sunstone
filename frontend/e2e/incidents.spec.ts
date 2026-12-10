@@ -21,6 +21,8 @@ test('a problem becomes an incident, with notes, a timeline, and a postmortem', 
 	await expect(report.getByRole('heading', { level: 1 })).toHaveText(/^Incident \d+$/);
 	await expect(page).toHaveURL(/incident=\d+/);
 	await expect(report.locator('.status')).toHaveText('Open');
+	// Across a change of summer time, it names the zone at each end.
+	await expect(report.getByText(/^Times in E[SD]T( – E[SD]T)?$/)).toBeVisible();
 	const timeline = report.getByRole('region', { name: 'Timeline' });
 	await expect(timeline).toContainText('Pat opened the incident: Branch circuits');
 	await expect(report.getByRole('region', { name: 'Problems' })).toContainText(title);

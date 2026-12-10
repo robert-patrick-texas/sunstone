@@ -33,7 +33,13 @@ from threading import Lock
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, ValidationError, computed_field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    ValidationError,
+    computed_field,
+    model_validator,
+)
 
 from sunstone.changes import Change
 from sunstone.discovery import Finding
@@ -45,6 +51,7 @@ from sunstone.operations import ShiftNote, Window
 from sunstone.overrides import OverrideLine, RuleLine
 from sunstone.problems import Ack, Note, PersonName, link_name, natural
 from sunstone.status import NetworkStatus, ResourceStatus
+from sunstone.zones import DEFAULT_TIME_ZONE, renamed
 
 # Saved handovers kept: a month of 12-hour shifts. Each is about 80 KB on
 # the 3,000-device sample.
@@ -116,8 +123,9 @@ class Handover(_Record):
     """The saved handover's id, for a link to it; None for one worked out now."""
     since: datetime
     until: datetime
-    timezone: str = "UTC"
-    """The zone the shifts change in, for the message's times."""
+    time_zone: str = DEFAULT_TIME_ZONE
+    """The master zone, which the message's times are in. Handovers saved
+    before 0.14.0 hold the shifts' zone as ``timezone``, read as this."""
     notes: list[ShiftNote] = []
     """What the outgoing shift wrote for the next, oldest first: for one
     worked out now, the notes written since the last shift change."""
@@ -154,6 +162,11 @@ class Handover(_Record):
     """Who took over with a saved handover, and when; None until someone
     does, and for one worked out now."""
 
+    @model_validator(mode="before")
+    @classmethod
+    def _old_name(cls, data: object) -> object:
+        return renamed(data, "timezone", "time_zone")
+
     @computed_field
     @cached_property
     def message(self) -> Message:
@@ -161,7 +174,7 @@ class Handover(_Record):
 
         Returns:
             A subject line saying how much is open, and the text: the notes,
-            then the first few of each section, its times in the shifts' zone.
+            then the first few of each section, its times in ``time_zone``.
         """
         return _message(self)
 
@@ -186,7 +199,8 @@ class HandoverList(_Record):
 
     next: datetime | None
     """The next shift change; None without shift changes in the directory."""
-    timezone: str | None
+    time_zone: str | None
+    """The zone the shifts change in; None without shift changes."""
     current: str | None
     """The id of the handover the shift on now took over with, the only one
     that can be signed for; None if it was not saved."""
@@ -325,7 +339,7 @@ def shift_changes(
     Raises:
         None
     """
-    zone = ZoneInfo(times.timezone)
+    zone = ZoneInfo(times.time_zone or DEFAULT_TIME_ZONE)
     day = since.astimezone(zone).date()
     found = []
     while day <= until.astimezone(zone).date():
@@ -408,6 +422,30 @@ def summary(handover: Handover) -> HandoverSummary:
         still_down=sum(1 for o in handover.outages if o.end is None),
         notes=len(handover.notes),
         signed=handover.signed,
+    )
+
+
+def shown_in(handover: Handover, time_zone: str) -> Handover:
+    """A saved handover with its message in the master zone of today.
+
+    A handover saved before the master zone changed holds the old zone, and
+    one saved before 0.14.0 the shifts' zone.
+
+    Args:
+        handover: A saved handover.
+        time_zone: The master zone.
+
+    Returns:
+        The handover, made again in ``time_zone`` if it holds another.
+
+    Raises:
+        None
+    """
+    if handover.time_zone == time_zone:
+        return handover
+    # Made again rather than copied: a copy keeps the message already written.
+    return Handover.model_validate(
+        {**handover.model_dump(exclude_computed_fields=True), "time_zone": time_zone}
     )
 
 
@@ -552,15 +590,33 @@ def standing(problem: RoutedProblem) -> str:
 
 
 def _message(h: Handover) -> Message:
-    zone = ZoneInfo(h.timezone)
+    zone = ZoneInfo(h.time_zone)
     end = h.until.astimezone(zone)
+    begin = h.since.astimezone(zone)
+    # Across a change to or from summer time, each end names its own zone,
+    # and so does each time in the text. Otherwise the first line names the
+    # one zone, and only a time outside it names its own.
+    crossed = begin.utcoffset() != end.utcoffset()
+
+    def named(local: datetime, shown: str) -> str:
+        if crossed or local.utcoffset() != end.utcoffset():
+            return f"{shown} {local.tzname()}"
+        return shown
 
     def clock(at: datetime) -> str:
         local = at.astimezone(zone)
-        return local.strftime("%H:%M" if local.date() == end.date() else "%H:%M %a")
+        return named(
+            local,
+            local.strftime("%H:%M" if local.date() == end.date() else "%H:%M %a"),
+        )
 
     def day(at: datetime) -> str:
         return at.astimezone(zone).strftime("%H:%M %a %d %b")
+
+    if not crossed:
+        span = f"{day(h.since)} to {day(h.until)} ({end.tzname()})"
+    else:
+        span = f"{day(h.since)} {begin.tzname()} to {day(h.until)} {end.tzname()}"
 
     def more(lines: list[str], total: int) -> list[str]:
         return lines + (
@@ -572,12 +628,11 @@ def _message(h: Handover) -> Message:
     unhandled = sum(1 for p in h.problems if not p.ack and not p.planned)
     down = sum(1 for o in h.outages if o.end is None)
     subject = (
-        f"Shift handover {day(h.until)}: {len(h.problems)} open, "
+        f"Shift handover {day(h.until)} {end.tzname()}: {len(h.problems)} open, "
         f"{unhandled} no one is on, {down} still down"
     )
     text = [
-        f"Shift handover, {day(h.since)} to {day(h.until)} ({end.tzname()}), "
-        f"the last {duration(h.until - h.since)}",
+        f"Shift handover, {span}, the last {duration(h.until - h.since)}",
     ]
     if h.signed:
         said = f" · {h.signed.note}" if h.signed.note else ""
@@ -698,5 +753,6 @@ def _message(h: Handover) -> Message:
             if t.now.secondary:
                 second = people.get(t.now.secondary)
                 line += f", then {second.name if second else t.now.secondary}"
-            text.append(f"{line}, until {day(t.now.until)}")
+            until = t.now.until.astimezone(zone)
+            text.append(f"{line}, until {named(until, day(until))}")
     return Message(subject=subject, text="\n".join(text))

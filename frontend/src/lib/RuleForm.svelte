@@ -42,6 +42,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	} from './overrides.svelte.ts';
 	import { counted, missing, offered, patternText, patterns, suggestions } from './ruleForm.ts';
 	import { rememberName, ui } from './state.svelte.ts';
+	import { fromInput, toInput, zoneName } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
@@ -97,6 +98,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	/** The name typed; until then, it follows what the rule matches and does. */
 	let typed = $state<string | null>(null);
 	let lasts = $state('never');
+	// An ISO time, shown and read in the zone shown; '' while not a date and time.
 	let until = $state('');
 	let saving = $state(false);
 	let problem = $state<string | null>(null);
@@ -184,7 +186,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	}
 
 	function expires(): string | null {
-		if (lasts === 'until') return until ? new Date(until).toISOString() : null;
+		if (lasts === 'until') return until || null;
 		const hours = LASTS.find((l) => l.id === lasts)?.hours;
 		return hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : null;
 	}
@@ -199,6 +201,10 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	async function save(e: SubmitEvent): Promise<void> {
 		e.preventDefault();
 		rememberName(ui.person.trim());
+		if (lasts === 'until' && !until) {
+			problem = 'Until is not a date and time';
+			return;
+		}
 		saving = true;
 		problem = null;
 		try {
@@ -377,7 +383,17 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		</select>
 	</label>
 	{#if lasts === 'until'}
-		<label>Until <input type="datetime-local" bind:value={until} required /></label>
+		<label>
+			Until
+			<span class="zoned">
+				<input
+					type="datetime-local"
+					bind:value={() => until && toInput(until), (text) => (until = fromInput(text) ?? '')}
+					required
+				/>
+				{zoneName(until || undefined)}
+			</span>
+		</label>
 	{/if}
 	<label>
 		Your name

@@ -19,6 +19,7 @@ lock of a field, a label of a key) takes the place of the one there.
 		targetName
 	} from './overrides.svelte.ts';
 	import { rememberName, ui } from './state.svelte.ts';
+	import { fromInput, toInput, zoneName } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
@@ -65,6 +66,7 @@ lock of a field, a label of a key) takes the place of the one there.
 	let value = $state(preset?.value ?? '');
 	let note = $state('');
 	let lasts = $state('never');
+	// An ISO time, shown and read in the zone shown; '' while not a date and time.
 	let until = $state('');
 	let saving = $state(false);
 	let problem = $state<string | null>(null);
@@ -99,7 +101,7 @@ lock of a field, a label of a key) takes the place of the one there.
 	}
 
 	function expires(): string | null {
-		if (lasts === 'until') return until ? new Date(until).toISOString() : null;
+		if (lasts === 'until') return until || null;
 		const hours = LASTS.find((l) => l.id === lasts)?.hours;
 		return hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : null;
 	}
@@ -107,6 +109,10 @@ lock of a field, a label of a key) takes the place of the one there.
 	async function save(e: SubmitEvent): Promise<void> {
 		e.preventDefault();
 		rememberName(ui.person.trim());
+		if (lasts === 'until' && !until) {
+			problem = 'Until is not a date and time';
+			return;
+		}
 		saving = true;
 		problem = null;
 		try {
@@ -194,7 +200,17 @@ lock of a field, a label of a key) takes the place of the one there.
 		</select>
 	</label>
 	{#if lasts === 'until'}
-		<label>Until <input type="datetime-local" bind:value={until} required /></label>
+		<label>
+			Until
+			<span class="zoned">
+				<input
+					type="datetime-local"
+					bind:value={() => until && toInput(until), (text) => (until = fromInput(text) ?? '')}
+					required
+				/>
+				{zoneName(until || undefined)}
+			</span>
+		</label>
 	{/if}
 	<label>
 		Your name

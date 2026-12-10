@@ -8,6 +8,7 @@ everyone; Check impact first shows what the work would take down.
 	import { saveWindow, type Window } from './api/operations.ts';
 	import { targetName } from './maintenance.ts';
 	import { checkImpact, isPhysical, rememberName, ui } from './state.svelte.ts';
+	import { fromInput, toInput, zoneName } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const { index, onsaved }: { index: TopologyIndex; onsaved: (w: Window) => void } = $props();
@@ -26,14 +27,18 @@ everyone; Check impact first shows what the work would take down.
 		const draft = ui.planning;
 		if (!draft) return;
 		rememberName(ui.person.trim());
+		if (!draft.start || !draft.end) {
+			problem = 'Starts or Ends is not a date and time';
+			return;
+		}
 		saving = true;
 		problem = null;
 		try {
 			const saved = await saveWindow(
 				{
 					title: draft.title,
-					start: new Date(draft.start).toISOString(),
-					end: new Date(draft.end).toISOString(),
+					start: draft.start,
+					end: draft.end,
 					targets: $state.snapshot(draft.targets),
 					note: draft.note,
 					by: ui.person
@@ -59,8 +64,33 @@ everyone; Check impact first shows what the work would take down.
 			<input bind:value={draft.title} required maxlength="120" placeholder="Replace line card" />
 		</label>
 		<div class="when">
-			<label>Starts <input type="datetime-local" bind:value={draft.start} required /></label>
-			<label>Ends <input type="datetime-local" bind:value={draft.end} required /></label>
+			<label>
+				Starts
+				<span class="zoned">
+					<input
+						type="datetime-local"
+						bind:value={
+							() => draft.start && toInput(draft.start),
+							(text) => (draft.start = fromInput(text) ?? '')
+						}
+						required
+					/>
+					{zoneName(draft.start || undefined)}
+				</span>
+			</label>
+			<label>
+				Ends
+				<span class="zoned">
+					<input
+						type="datetime-local"
+						bind:value={
+							() => draft.end && toInput(draft.end), (text) => (draft.end = fromInput(text) ?? '')
+						}
+						required
+					/>
+					{zoneName(draft.end || undefined)}
+				</span>
+			</label>
 		</div>
 		<fieldset>
 			<legend>Works on</legend>

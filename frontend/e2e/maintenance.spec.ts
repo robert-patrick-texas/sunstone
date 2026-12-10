@@ -4,21 +4,20 @@ const details = (page: Page) => page.getByRole('complementary', { name: 'Details
 const impact = (page: Page) => page.getByRole('region', { name: 'Impact' });
 const problems = (page: Page) => page.getByRole('region', { name: 'Problems' });
 
-async function open(page: Page): Promise<void> {
-	await page.goto('/');
+async function open(page: Page, path = '/'): Promise<void> {
+	await page.goto(path);
 	await expect(page.getByText('5 sites · 52 devices · 106 links')).toBeVisible();
 }
 
-/** A datetime-local value some minutes from now, in the browser's time zone. */
-function minutesFromNow(page: Page, minutes: number): Promise<string> {
-	return page.evaluate((m) => {
-		const at = new Date(Date.now() + m * 60_000);
-		return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-	}, minutes);
+/** A datetime-local value some minutes from now, in UTC. */
+function minutesFromNow(minutes: number): string {
+	return new Date(Date.now() + minutes * 60_000).toISOString().slice(0, 16);
 }
 
 test('maintenance on a switch is checked first, then shown as planned work', async ({ page }) => {
-	await open(page);
+	// Times in UTC, which has no hour that comes twice, so the times typed are
+	// the moments meant at any time of year.
+	await open(page, '/?zone=UTC');
 	await page.getByRole('combobox', { name: 'Search' }).fill('dal-dist-01');
 	await page.keyboard.press('Enter');
 	await details(page).getByRole('button', { name: 'Plan maintenance…' }).click();
@@ -26,8 +25,11 @@ test('maintenance on a switch is checked first, then shown as planned work', asy
 	const form = page.getByRole('form', { name: 'Plan maintenance' });
 	await form.getByLabel('What').fill('Replace line card');
 	// Opened ten minutes ago, so the work is under way now.
-	await form.getByLabel('Starts').fill(await minutesFromNow(page, -10));
-	await form.getByLabel('Ends').fill(await minutesFromNow(page, 50));
+	await form.getByLabel('Starts').fill(minutesFromNow(-10));
+	await form.getByLabel('Ends').fill(minutesFromNow(50));
+	// Each time names the zone it is read in.
+	await expect(form.getByLabel(/^\s*Starts\s+UTC\s*$/)).toBeVisible();
+	await expect(form.getByLabel(/^\s*Ends\s+UTC\s*$/)).toBeVisible();
 	await form.getByLabel('Your name').fill('Pat');
 	await form.getByRole('button', { name: 'Check impact' }).click();
 	await expect(impact(page).getByText('6 devices at DAL depend on dal-dist-02')).toBeVisible();

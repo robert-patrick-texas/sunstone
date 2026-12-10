@@ -3,13 +3,13 @@
 Readings over the last day, for the details panel: one line per series,
 broken where there was no reading, with a strip of states under it (down,
 packet loss, no data) and dashed marks at given levels. The key under the
-chart names each line with its latest value. Hovering, or moving with the
-arrow keys once focused, reads out every series at that time on the line
-above the chart; clicking, or Enter, replays that moment. The moment being
-replayed is marked.
+chart names each line with its latest value, and the axis the zone its
+times are in. Hovering, or moving with the arrow keys once focused, reads
+out every series at that time on the line above the chart; clicking, or
+Enter, replays that moment. The moment being replayed is marked.
 -->
 <script lang="ts">
-	import { clock } from './history.ts';
+	import { clock, zoneName } from './time.svelte.ts';
 
 	interface Series {
 		label: string;
@@ -172,7 +172,9 @@ replayed is marked.
 			{/each}
 		</svg>
 	{/if}
-	<div class="axis"><span>{clock(new Date(start).toISOString())}</span><span>now</span></div>
+	<div class="axis">
+		<span>{clock(new Date(start))} {zoneName(new Date(start))}</span><span>now</span>
+	</div>
 	<figcaption>
 		{#each series as s (s.label)}
 			<span>

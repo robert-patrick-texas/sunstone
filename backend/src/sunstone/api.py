@@ -54,6 +54,7 @@ from sunstone.handover import (
     next_change,
     outages,
     shift_changes,
+    shown_in,
     summary,
 )
 from sunstone.impact import Failures, Network
@@ -150,6 +151,7 @@ from sunstone.overrides import (
 from sunstone.problems import Ack, AckIn, Problem
 from sunstone.simulate import SimulatedState, monitored
 from sunstone.status import StatusReport, needing, resources_needing
+from sunstone.zones import DEFAULT_TIME_ZONE, known_zone
 
 NameParam = Annotated[str, PathParam(min_length=1, max_length=MAX_NAME)]
 HANDOVER_GRACE = timedelta(minutes=1)
@@ -163,6 +165,13 @@ class VersionInfo(BaseModel):
     """Which release of Sunstone is serving."""
 
     version: str
+
+
+class TimeZoneInfo(BaseModel):
+    """The master zone: every time is shown in it, to everybody."""
+
+    time_zone: str
+    """An IANA name, such as ``America/New_York``."""
 
 
 class WhatIfQuestion(BaseModel):
@@ -272,6 +281,7 @@ def create_app(
     state_source: StateSource | None = None,
     warm: bool = True,
     now: Callable[[], datetime] = _now,
+    time_zone: str = DEFAULT_TIME_ZONE,
 ) -> FastAPI:
     """Build the app around one topology file, loaded once at startup.
 
@@ -299,6 +309,10 @@ def create_app(
         now: The clock: what time it is, for everything that follows the
             present. A test gives one that starts at a moment it chose, so
             the simulated network is the same on every run.
+        time_zone: The master zone, an IANA name: the browser shows every
+            time in it, and the handover and incident messages are written
+            in it. On-call rotations and shift changes that name no zone of
+            their own change in it.
 
     Returns:
         The FastAPI application.
@@ -312,7 +326,9 @@ def create_app(
         IncidentError: If the incidents file exists but cannot be read.
         DirectoryError: If the on-call directory is invalid, or was named
             and is missing.
+        ValueError: If ``time_zone`` is not a known zone.
     """
+    known_zone(time_zone)
     # Handlers below call the moment they read ``now``, so the clock itself
     # goes by another name.
     clock = now
@@ -320,7 +336,7 @@ def create_app(
     files = files or Files()
     oncall_path = files.path(topology_path, "oncall")
     directory: Directory | None = (
-        load_directory(oncall_path, base)
+        load_directory(oncall_path, base, time_zone)
         if files.oncall or oncall_path.exists()
         else None
     )
@@ -472,13 +488,19 @@ def create_app(
         """Return the version serving, which self-update waits for after a restart."""
         return VersionInfo(version=version("sunstone"))
 
+    @app.get("/api/time-zone")
+    def get_time_zone() -> TimeZoneInfo:
+        """Return the master zone, which the browser shows every time in."""
+        return TimeZoneInfo(time_zone=time_zone)
+
     @app.get("/api/topology")
     def get_topology() -> Topology:
         """Return the whole topology, as documented with the changes accepted."""
         return documented().topology
 
     def in_history(at: datetime, now: datetime) -> datetime:
-        """Check that a requested moment is one the source keeps."""
+        """Check that a requested moment is one the source keeps, and give
+        it in UTC."""
         if at.tzinfo is None:
             raise HTTPException(
                 422, "Give the time with a zone, as in 2026-10-27T15:00Z"
@@ -489,7 +511,7 @@ def create_app(
             raise HTTPException(
                 422, f"The time must be within the last {hours:g} hours"
             )
-        return at
+        return at.astimezone(UTC)
 
     def moment_at(d: _Documented, at: datetime | None) -> datetime:
         """The moment asked for, or the present one."""
@@ -659,7 +681,7 @@ def create_app(
             id=None if live else handover_id(until),
             since=since,
             until=until,
-            timezone=times.timezone if times else "UTC",
+            time_zone=time_zone,
             notes=[n for n in operations.notes() if start <= n.at < until],
             problems=problems,
             networks=needing(d.monitor.moment(when).status),
@@ -740,7 +762,7 @@ def create_app(
         now = clock()
         return HandoverList(
             next=next_change(times, now) if times else None,
-            timezone=times.timezone if times else None,
+            time_zone=times.time_zone if times else None,
             current=current(now),
             handovers=[summary(h) for h in handovers.handovers()],
         )
@@ -753,7 +775,7 @@ def create_app(
         found = handovers.get(handover_id)
         if found is None:
             raise HTTPException(404, f"No handover {handover_id!r}")
-        return found
+        return shown_in(found, time_zone)
 
     @app.post("/api/handovers/{handover_id}/sign-off", status_code=201)
     def sign_off(handover_id: str, sign: SignOffIn) -> Handover:
@@ -771,7 +793,8 @@ def create_app(
                 raise HTTPException(
                     409, "Only the handover of the shift on now can be signed for"
                 )
-            return handovers.sign(handover_id, SignOff(**sign.model_dump(), at=now))
+            signed = handovers.sign(handover_id, SignOff(**sign.model_dump(), at=now))
+            return shown_in(signed, time_zone)
 
     def clear(d: _Documented, present: set[str], when: datetime) -> None:
         """End acknowledgements and pages whose problems have cleared, and
@@ -815,7 +838,7 @@ def create_app(
             incident, recorded, incidents.kept(incident.number), d.topology, now
         )
         incidents.keep(incident.number, entries)
-        return report(incident, entries, times.timezone if times else "UTC", now)
+        return report(incident, entries, time_zone, now)
 
     def problem_now(d: _Documented, problem_id: str) -> Problem:
         """A problem there is now, or 404."""
@@ -1502,8 +1525,7 @@ def app_from_env() -> FastAPI:
     travel in ``SUNSTONE_TOPOLOGY``, ``SUNSTONE_WEB_DIR``,
     ``SUNSTONE_LAYOUTS``, ``SUNSTONE_OPERATIONS``, ``SUNSTONE_CHANGES``,
     ``SUNSTONE_OVERRIDES``, ``SUNSTONE_HANDOVERS``, ``SUNSTONE_INCIDENTS``,
-    and ``SUNSTONE_ONCALL``
-    rather than as arguments.
+    ``SUNSTONE_ONCALL``, and ``SUNSTONE_TIME_ZONE`` rather than as arguments.
 
     Returns:
         The FastAPI application.
@@ -1526,6 +1548,7 @@ def app_from_env() -> FastAPI:
     handovers = os.environ.get("SUNSTONE_HANDOVERS")
     incidents = os.environ.get("SUNSTONE_INCIDENTS")
     oncall = os.environ.get("SUNSTONE_ONCALL")
+    time_zone = os.environ.get("SUNSTONE_TIME_ZONE") or DEFAULT_TIME_ZONE
     return create_app(
         Path(os.environ["SUNSTONE_TOPOLOGY"]),
         Path(web_dir) if web_dir else None,
@@ -1538,4 +1561,5 @@ def app_from_env() -> FastAPI:
             incidents=Path(incidents) if incidents else None,
             oncall=Path(oncall) if oncall else None,
         ),
+        time_zone=time_zone,
     )

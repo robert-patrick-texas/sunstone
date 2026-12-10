@@ -43,6 +43,8 @@ from pydantic import (
     model_validator,
 )
 
+from sunstone.zones import TimeZone
+
 Role = Literal["wan-edge", "core", "distribution", "access"]
 LinkKind = Literal["lan", "wan"]
 Boundary = Literal["inside", "outside"]
@@ -137,6 +139,9 @@ class Site(_Record):
     region: str | None = None
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
+    time_zone: TimeZone | None = None
+    """Its own zone, an IANA name, for its local time; information only, as
+    every time is shown in the master zone."""
 
 
 class Region(_Record):

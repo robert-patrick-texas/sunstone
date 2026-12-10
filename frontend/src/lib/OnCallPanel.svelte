@@ -10,10 +10,10 @@ highlighted and brought into view.
 <script lang="ts">
 	import type { Problem } from './api/analysis.ts';
 	import { deleteCover, saveCover, type OnCall, type Person, type TeamNow } from './api/oncall.ts';
-	import { clock } from './history.ts';
 	import { personOf } from './oncall.ts';
 	import { named } from './overrides.svelte.ts';
-	import { localTime, rememberName, showProblem, ui } from './state.svelte.ts';
+	import { rememberName, showProblem, ui } from './state.svelte.ts';
+	import { clock, fromInput, toInput, zoneName } from './time.svelte.ts';
 
 	const {
 		oncall,
@@ -32,6 +32,7 @@ highlighted and brought into view.
 	interface Draft {
 		team: string;
 		person: string;
+		/** ISO times, shown and read in the zone shown; '' while not a date and time. */
 		start: string;
 		end: string;
 		note: string;
@@ -53,12 +54,13 @@ highlighted and brought into view.
 	});
 
 	function startCover(team: TeamNow): void {
-		const now = Date.now();
+		// From this minute, as the field shows it.
+		const now = Math.floor(Date.now() / 60_000) * 60_000;
 		draft = {
 			team: team.id,
 			person: '',
-			start: localTime(new Date(now)),
-			end: localTime(new Date(Math.min(Date.parse(team.now.until), now + 4 * HOUR_MS))),
+			start: new Date(now).toISOString(),
+			end: new Date(Math.min(Date.parse(team.now.until), now + 4 * HOUR_MS)).toISOString(),
 			note: ''
 		};
 		failure = null;
@@ -68,12 +70,16 @@ highlighted and brought into view.
 		e.preventDefault();
 		if (!draft) return;
 		rememberName(ui.person.trim());
+		if (!draft.start || !draft.end) {
+			failure = 'From or Until is not a date and time.';
+			return;
+		}
 		try {
 			await saveCover({
 				team: draft.team,
 				person: draft.person,
-				start: new Date(draft.start).toISOString(),
-				end: new Date(draft.end).toISOString(),
+				start: draft.start,
+				end: draft.end,
 				note: draft.note,
 				by: ui.person
 			});
@@ -164,6 +170,8 @@ highlighted and brought into view.
 						</p>
 					{/each}
 					{#if draft?.team === team.id}
+						<!-- So the time fields' functions know the draft is there. -->
+						{@const cover = draft}
 						<form class="cover-form" onsubmit={save} aria-label="Cover {team.name}">
 							<label>
 								Who
@@ -174,8 +182,34 @@ highlighted and brought into view.
 									{/each}
 								</select>
 							</label>
-							<label>From <input type="datetime-local" bind:value={draft.start} required /></label>
-							<label>Until <input type="datetime-local" bind:value={draft.end} required /></label>
+							<label>
+								From
+								<span class="zoned">
+									<input
+										type="datetime-local"
+										bind:value={
+											() => cover.start && toInput(cover.start),
+											(text) => (cover.start = fromInput(text) ?? '')
+										}
+										required
+									/>
+									{zoneName(cover.start || undefined)}
+								</span>
+							</label>
+							<label>
+								Until
+								<span class="zoned">
+									<input
+										type="datetime-local"
+										bind:value={
+											() => cover.end && toInput(cover.end),
+											(text) => (cover.end = fromInput(text) ?? '')
+										}
+										required
+									/>
+									{zoneName(cover.end || undefined)}
+								</span>
+							</label>
 							<label>Note <input bind:value={draft.note} maxlength="1000" /></label>
 							<label>
 								Your name
