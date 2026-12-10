@@ -16,6 +16,7 @@ anchor, or image fails the build, and nothing is published.
 
 from __future__ import annotations
 
+import argparse
 import re
 import shutil
 import subprocess
@@ -108,11 +109,31 @@ def copy_images(out: Path) -> int:
     return count
 
 
+def out_dir(argv: list[str]) -> Path:
+    """Return the folder to build in, from the command line.
+
+    --help prints the usage and exits 0. A bad argument prints the usage and
+    the reason, and exits 2. Either exits before anything is built.
+    """
+    parser = argparse.ArgumentParser(prog="build_docs.py", description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "out",
+        nargs="?",
+        metavar="OUT_DIR",
+        help="the folder to build in (default: _site/ in the repository, emptied first)",
+    )
+    out = parser.parse_args(argv).out
+    if out is None:
+        return DEFAULT_OUT
+    # argparse takes "-", "-1", and a name after "--" as OUT_DIR. Such a name
+    # is most likely a mistyped option, and must not become a folder.
+    if out.startswith("-"):
+        parser.error(f"OUT_DIR must not start with '-': {out}")
+    return Path(out).resolve()
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) > 1:
-        print(__doc__.strip().splitlines()[0], file=sys.stderr)
-        return 2
-    out = Path(argv[0]).resolve() if argv else DEFAULT_OUT
+    out = out_dir(argv)
     if out == DEFAULT_OUT and out.exists():
         # md2html never empties its output. In the default build a page whose
         # source was removed must not linger; other directories are left alone.

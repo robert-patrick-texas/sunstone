@@ -34,7 +34,7 @@ serve: build ## Serve the built UI and the API together on :8000 (TOPOLOGY=file)
 
 test: ## Unit tests, linters, formatters, and type checks
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest -q
-	cd backend && uv run pytest -q -p no:cacheprovider ../tools/release ../tools/release-tables
+	cd backend && uv run pytest -q -p no:cacheprovider ../tools/release ../tools/release-tables ../scripts
 	python3 scripts/build_docs.py
 	cd frontend && npm run check && npm run format:check && npm test
 
