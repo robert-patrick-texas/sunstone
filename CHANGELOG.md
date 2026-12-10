@@ -7,6 +7,16 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## 0.14.0
+
+### Fixed
+
+- `python3 scripts/build_docs.py --help`, or `-h`, prints the usage and
+  builds nothing. Before, it built the whole documentation site into a
+  folder named `--help`. The script now refuses any other option, a folder
+  name that starts with `-`, or more than one folder, with the usage and
+  the reason.
+
 ## 0.13.0
 
 Every component and dependency is at its newest release, Node.js 26 among

@@ -6,12 +6,20 @@ The latest release is [v0.13.0](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-### Milestone 35
+### Milestone 35 (0.14.0)
 
-- [ ] Scope to be agreed, from "Not done yet" below. Work goes on `main` from here on, with no milestone branch.
+The same field names as hirdir and vakr, from three of the proposals in [Decisions so far](DECISIONS.md) ("Proposed: working with hirdir and vakr"). The samples change to the new names; Sunstone still reads no other system. Work goes on `main`, with no milestone branch.
+
+- [x] VERSION 0.14.0, and its CHANGELOG section opened.
+- [ ] SI-02: shared fields under hirdir's names (`latitude`, `longitude`, `time_zone`, `site_hid`, `hostname`, `fqdn`).
+- [ ] SI-03: a circuit's fields as hirdir and vakr hold them (`enterprise_circuit_id`, `carrier`, `carrier_circuit_id`, `carriers`, rates).
+- [ ] SI-05: one rule for port names, the same as hirdir's and vakr's.
+- [ ] The old names accepted for one release, and `sunstone check` naming each one to rename.
+- [ ] CHANGELOG 0.14.0 in the release notes format, with the tables from `make release-tables`.
 
 ### Next release
 
+- [x] `python3 scripts/build_docs.py --help` prints its usage and builds nothing. Before, it built the site into a folder named `--help`.
 - [ ] TypeScript, held at 6.0.3. 7.0.2 failed: it no longer has the JavaScript compiler API, and SvelteKit 3.4.1, svelte-check 4.7.9, and openapi-typescript 7.13.0, each at its newest, need it, so `npm run check`, `gen:api`, `test`, and `build` all stop. Try again when those three accept TypeScript 7.
 
 ## Not done yet
@@ -43,13 +51,10 @@ The latest release is [v0.13.0](https://github.com/robert-patrick-texas/sunstone
 
 ### hirdir and vakr
 
-Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"), and not scheduled yet.
+Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 are in milestone 35, above; the rest are not scheduled yet.
 
 - [ ] SI-01: hirdir's HID as the key beside the name, and saved state keyed by it; built in the same milestone as SI-09.
-- [ ] SI-02: shared fields under hirdir's names (`latitude`, `longitude`, `time_zone`, `site_hid`, `hostname`, `fqdn`).
-- [ ] SI-03: a circuit's fields as hirdir and vakr hold them (`enterprise_circuit_id`, `carrier`, `carrier_circuit_id`, `carriers`, rates).
 - [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
-- [ ] SI-05: one rule for port names, the same as hirdir's and vakr's.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
 - [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file.
