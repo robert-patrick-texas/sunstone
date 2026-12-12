@@ -6,7 +6,7 @@ The latest release is [v0.14.0](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-Milestone 36 is not chosen yet. The field names shared with hirdir and vakr (SI-02, SI-03, and SI-05, under "hirdir and vakr" below) wait until the three projects agree on them.
+Milestone 36 is not chosen yet. The three projects agreed on 2026-12-12 on the field names that Sunstone shares with hirdir and vakr, so SI-02, SI-03, and SI-05 (under "hirdir and vakr" below) no longer wait and can be chosen.
 
 ### Next release
 
@@ -41,19 +41,22 @@ Milestone 36 is not chosen yet. The field names shared with hirdir and vakr (SI-
 
 ### hirdir and vakr
 
-Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). None is scheduled yet. SI-02, SI-03, and SI-05 wait until hirdir, vakr, and Sunstone agree on the field names (the owner, 2026-12-10).
+Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). None is scheduled yet. Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 to D-16).
 
-- [ ] SI-02: shared fields under hirdir's names (`latitude`, `longitude`, `site_hid`, `hostname`, `fqdn`). A site's `time_zone` is built in milestone 35.
+SI-02, SI-03, and SI-05 need nothing from the other projects. SI-01 and SI-09 wait for hirdir 0.9.20, which writes the bundle. SI-08 waits for vakr's integration reader.
+
+- [ ] SI-02: shared fields under hirdir's names (`latitude`, `longitude`, `site_hid`, `hostname`, `fqdn`). A site's `time_zone` was built in milestone 35.
 - [ ] SI-03: a circuit's fields as hirdir and vakr hold them (`enterprise_circuit_id`, `carrier`, `carrier_circuit_id`, `carriers`, rates).
-- [ ] SI-05: one rule for port names, the same as hirdir's and vakr's.
+- [ ] SI-05: one rule for port names, the same as hirdir's and vakr's, tested against netops-contract's vectors.
 - [ ] The old names accepted for one release, and `sunstone check` naming each one to rename.
 
-- [ ] SI-01: hirdir's HID as the key beside the name, and saved state keyed by it; built in the same milestone as SI-09.
+- [ ] How a link is keyed (D-12): answered before SI-01 is built. A link's id is made of both ends' names today, so a rename changes it.
+- [ ] SI-01: hirdir's HID as the key beside the name, and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
 - [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
-- [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file.
-- [ ] SI-09: the topology in two parts, generated from hirdir and Sunstone's own, with optional coordinates.
+- [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file, read with vakr's integration reader and never a kiosk token.
+- [ ] SI-09: the topology in two parts, generated from hirdir's bundle and Sunstone's own, with optional coordinates.
 - [ ] SI-10: fixes to what hirdir owns written as a file for hirdir.
 
 ### Sources of truth and discovery

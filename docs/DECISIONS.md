@@ -119,6 +119,15 @@ on hirdir's site, says how the three fit together: who owns each fact, the keys 
 field names they share, and how data moves between them. The roadmap's "hirdir and vakr"
 section lists each proposal below.
 
+**Settled on 2026-12-12 (the owner).** The projects share records as a **bundle**: one
+JSON file in a versioned format, which the owner of the records writes and the others
+read. No project reads another's API for its inventory. The format, its checker, and the
+decisions that bind every project (D-01 to D-16, some still open) are in a repository
+of their own,
+[netops-contract](https://github.com/robert-patrick-texas/netops-contract). The field
+names in SI-02, SI-03 and SI-05 are agreed. The proposals below say what each decision
+changes here. None of them is built, but for a site's `time_zone`.
+
 The owner, on 2026-11-26: "The goal is to shape these projects to move toward one
 another to enable integration and move to common approaches where it makes sense,
 ultimately toward a common reference keys for a device, a site, an operator. Circuit ID
@@ -133,10 +142,21 @@ enterprise circuit ID, same fields with same content across the tools/projects."
   - **Saved state.** Where a record has an `hid`, saved state keys it by `hid`, not by
     name. That covers layout positions, the targets of overrides and rules, fixes,
     acknowledgements, pages, the problems of incidents, and handovers. A device renamed
-    in hirdir is then renamed in Sunstone, and keeps all of these. Problem and link ids
-    of a device with an `hid` use the `hid` in place of the name.
+    in hirdir is then renamed in Sunstone, and keeps all of these. Problem ids of a
+    device with an `hid` use the `hid` in place of the name.
+  - **Link ids are open** (D-12), and are settled before this is built. Today a link's id
+    is made of both ends' names, so a rename changes it and drops what was saved about
+    the link. The recommendation is to make it of each end's device key (the `hid` where
+    there is one, else the name) and its port in the form of SI-05.
   - **Without an `hid`**, a record keeps today's keys, so a hand-written topology works
-    as it does now.
+    as it does now. A record that is matched to another tool's holds that tool's own `id`
+    in `external_ids`, so Sunstone and vakr can work together without hirdir (D-02).
+  - **A replaced device** (D-03). hirdir gives new hardware a new HID, and the bundle
+    lists the old one in `replaces`. Saved state moves from the old HID to the new one.
+  - **The first match** (D-07). At the first import, Sunstone proposes a match for each
+    device and site by host name, FQDN, address and site code. A person confirms them
+    once, and no later import works a match out again. One that is not unique is named,
+    and not proposed.
   - **The rename decision changes.** "A rename changes the name shown, not the key" now
     says: the key is the `hid` where there is one, and an override's rename is still
     only a name shown.
@@ -149,13 +169,13 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     (SI-09). A site's `time_zone`, an IANA name, is built in 0.14.0 as information: its
     panel shows the local time there. It does not set the zone of the site's maintenance
     windows: those, like every typed time, are read in the zone shown. The rest of SI-02
-    waits until hirdir, vakr and Sunstone agree on the field names (the owner,
-    2026-12-10).
+    waited for hirdir, vakr and Sunstone to agree on the field names, and they now do
+    (2026-12-12).
   - **Devices.** A device from a source names its site by `site_hid` (a site code is
     still accepted) and takes `hostname` and `fqdn`. `mgmt_ip` stays Sunstone's own,
     filled from hirdir's primary management address.
   - **Old names.** The loader accepts them for one release, and `sunstone check` says
-    which to rename.
+    which to rename. This holds for SI-03 too (D-05).
 - **SI-03. A circuit has hirdir's fields, the same as vakr's.**
   - **The block.** A link's `circuit` holds:
     - `circuit_hid` and `enterprise_circuit_id`;
@@ -163,7 +183,8 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     - `carrier` and `carrier_hid`, the primary carrier, and `carrier_circuit_id`;
     - `carriers`, a list of the other carriers, each with `carrier`, `carrier_hid`,
       `role`, `side` (`a`, `z` or blank) and `carrier_circuit_id`;
-    - `port_mbps`, `down_mbps` and `up_mbps`.
+    - `port_mbps`, `down_mbps` and `up_mbps`, in Mb/s with at most two decimals.
+      `down_mbps` is the rate toward the A side.
   - **What it replaces.** `enterprise_cid` becomes the single `enterprise_circuit_id`.
     `provider` becomes `carrier`. `circuit_id` becomes `carrier_circuit_id`, and an
     ID that belongs to one side alone goes in `carriers` with its `side`. The owner
@@ -190,7 +211,9 @@ enterprise circuit ID, same fields with same content across the tools/projects."
 - **SI-05. Port names are compared by one rule, hirdir's (its P-331).**
   - **The rule.** Spaces are taken out, the name is in lower case, and a short form of a
     type is written out in full from one table, with no prefix guessing: `Tw` and `Twe`
-    are two types. The table and its test vectors are on hirdir's Integrations page.
+    are two types. The table and its test vectors are `contract/interface-names.json` in
+    netops-contract, and Sunstone tests against a copy. A form the file marks as proposed,
+    such as `Et`, is used only after a check against names from real devices (D-08).
   - **Where it applies.** Live state, discovery, fixes and overrides all compare ports
     in that form, and the topology keeps each name as it was written.
   - **Why.** Today discovery reads short port names and live state does not, so vakr's
@@ -225,17 +248,23 @@ enterprise circuit ID, same fields with same content across the tools/projects."
   - **A vakr `StateSource`.**
     - **Snapshots** come from vakr's devices and interfaces. `in_util` and `out_util`
       become `in_pct` and `out_pct`, with `stale` and missing values kept. vakr's
-      reachability from each position becomes `DeviceState.reachability`.
+      reachability from each position becomes `DeviceState.reachability`. vakr gives both
+      in the shared format.
+    - **What a percentage is of** (D-06). It is of the circuit's rate in that direction,
+      not of the port's speed. vakr sends the rate it used with each one, and where that
+      came from: the circuit, an override, or the port.
     - **History** comes from vakr's history routes.
     - **Events** come from vakr's events feed once it exists. Until then they are worked
       out from one snapshot to the next.
     - **Matching.** Devices are matched by `hid`, and ports by SI-05.
   - **Configuration.** The settings file names each source, its address and a file
     holding its token. Sunstone's server reads from the sources, never the browser.
-  - **The token.** vakr's integration reader once it exists (vakr's ADR-037), and a kiosk
-    token until then.
+  - **The token.** vakr's integration reader (vakr's ADR-037), and never a kiosk token,
+    which has the operator role (D-09). SI-08 waits until vakr has built the reader.
 - **SI-09. The topology in two parts: what is generated from hirdir, and Sunstone's own.**
-  - **The generated part.** An import from hirdir writes `<name>.source.yaml`, holding:
+  - **The source is a bundle** (D-01), and not hirdir's API: the one hirdir 0.9.20 writes
+    (its P-346). Sunstone can then take a bundle from another tool later.
+  - **The generated part.** An import of the bundle writes `<name>.source.yaml`, holding:
     - regions, sites, locations, devices, groups and operators;
     - circuits as WAN links: to a device where the Z side is a location, to a transport
       where it is a carrier network, to an external node where it has only a note;
@@ -247,6 +276,10 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     coordinates, and shown in every other view.
   - **What hirdir's intent does.** A device hirdir does not expect online takes
     `priority: ignored`. Drafts and retired records are left out.
+  - **What is missing from a bundle** is not taken as deleted. Only a tombstone, or a
+    record marked retired, ends a record. The import names each record that the last
+    bundle had and this one leaves out.
+  - **Site codes** (D-13). hirdir shares only the sites that have a code.
   - **Changes.** A new generated part is taken at a restart, as a new topology file is
     today.
   - **Time zones** (proposed on 2026-12-10). Each site's `time_zone` comes from hirdir
@@ -259,6 +292,15 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     hirdir with an account of its own.
   - **Cables.** A fix to a cable stays in Sunstone's own part, since hirdir holds no
     cables for now.
+- **What the shared format does not hold yet** (D-16, open). These parts of the proposals
+  wait for it, or for another way:
+  - carrier networks, for the transports of SI-03 and SI-09;
+  - more than one device on a side of a circuit;
+  - a model's `kind` and `type` (SI-04);
+  - the members of a stack, with their roles and positions (SI-06).
+
+  People and support desks (SI-07) stay out of the format on purpose, since they are
+  personal data.
 - **Samples stay Sunstone's.** Tests of the integration use one fictional network shared
   by the three projects, with reserved addresses and `.example` names. Sunstone's own
   samples, which use real city names and coordinates, are not that network.
