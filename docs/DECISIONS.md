@@ -144,10 +144,12 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     acknowledgements, pages, the problems of incidents, and handovers. A device renamed
     in hirdir is then renamed in Sunstone, and keeps all of these. Problem ids of a
     device with an `hid` use the `hid` in place of the name.
-  - **Link ids are open** (D-12), and are settled before this is built. Today a link's id
-    is made of both ends' names, so a rename changes it and drops what was saved about
-    the link. The recommendation is to make it of each end's device key (the `hid` where
-    there is one, else the name) and its port in the form of SI-05.
+  - **Link ids** (D-12, agreed by the owner on 2026-12-12). A link's id is made of each
+    end's device key (the `hid` where there is one, else the name) and its port in the
+    form of SI-05. A rename in hirdir then keeps what was saved about the link. Today the
+    id is made of both ends' names, so a rename changes it and drops that. When a device
+    gets its first `hid`, or a new one, the ids of its links change with it, and what was
+    saved about them moves too.
   - **Without an `hid`**, a record keeps today's keys, so a hand-written topology works
     as it does now. A record that is matched to another tool's holds that tool's own `id`
     in `external_ids`, so Sunstone and vakr can work together without hirdir (D-02).

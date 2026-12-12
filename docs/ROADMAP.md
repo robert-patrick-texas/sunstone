@@ -50,8 +50,7 @@ SI-02, SI-03, and SI-05 need nothing from the other projects. SI-01 and SI-09 wa
 - [ ] SI-05: one rule for port names, the same as hirdir's and vakr's, tested against netops-contract's vectors.
 - [ ] The old names accepted for one release, and `sunstone check` naming each one to rename.
 
-- [ ] How a link is keyed (D-12): answered before SI-01 is built. A link's id is made of both ends' names today, so a rename changes it.
-- [ ] SI-01: hirdir's HID as the key beside the name, and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
+- [ ] SI-01: hirdir's HID as the key beside the name, with link ids made of each end's device key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
 - [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
