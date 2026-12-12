@@ -122,7 +122,7 @@ section lists each proposal below.
 **Settled on 2026-12-12 (the owner).** The projects share records as a **bundle**: one
 JSON file in a versioned format, which the owner of the records writes and the others
 read. No project reads another's API for its inventory. The format, its checker, and the
-decisions that bind every project (D-01 to D-16, some still open) are in a repository
+decisions that bind every project (D-01 and on, some still open) are in a repository
 of their own,
 [netops-contract](https://github.com/robert-patrick-texas/netops-contract). The field
 names in SI-02, SI-03 and SI-05 are agreed. The proposals below say what each decision
@@ -292,15 +292,15 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     hirdir with an account of its own.
   - **Cables.** A fix to a cable stays in Sunstone's own part, since hirdir holds no
     cables for now.
-- **What the shared format does not hold yet** (D-16, open). These parts of the proposals
-  wait for it, or for another way:
-  - carrier networks, for the transports of SI-03 and SI-09;
-  - more than one device on a side of a circuit;
-  - a model's `kind` and `type` (SI-04);
-  - the members of a stack, with their roles and positions (SI-06).
-
-  People and support desks (SI-07) stay out of the format on purpose, since they are
-  personal data.
+- **What the shared format holds for these proposals** (D-16). Carrier networks, for the
+  transports of SI-03 and SI-09; every device on a side of a circuit; a model's `kind` and
+  `type` (SI-04); and the members of a stack, with their roles and positions (SI-06).
+- **What it does not hold:**
+  - what vakr sees of a stack's members, such as which switch is master now (SI-06). It
+    comes with vakr's ADR-038;
+  - hirdir's catalog itself (SI-04). How a copy of it travels is open (D-17);
+  - people and support desks (SI-07). They stay out on purpose, since they are personal
+    data.
 - **Samples stay Sunstone's.** Tests of the integration use one fictional network shared
   by the three projects, with reserved addresses and `.example` names. Sunstone's own
   samples, which use real city names and coordinates, are not that network.

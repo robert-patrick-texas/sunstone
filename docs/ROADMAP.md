@@ -41,7 +41,7 @@ Milestone 36 is not chosen yet. The three projects agreed on 2026-12-12 on the f
 
 ### hirdir and vakr
 
-Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). None is scheduled yet. Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 to D-16).
+Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). None is scheduled yet. Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
 
 SI-02, SI-03, and SI-05 need nothing from the other projects. SI-01 and SI-09 wait for hirdir 0.9.20, which writes the bundle. SI-08 waits for vakr's integration reader.
 
