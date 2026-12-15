@@ -3,7 +3,10 @@
 # packaging/package-test.sh). Nothing Sunstone-specific is preinstalled, so
 # the test starts from a clean system.
 FROM ubuntu:26.04
-RUN apt-get update \
+# Ubuntu's main component has every package the test needs. The package lists are
+# then 5 MB, not 29, which matters when apt picks one of Ubuntu's slow servers.
+RUN sed -i 's/^Components: .*/Components: main/' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         dbus systemd systemd-sysv \
     && rm -rf /var/lib/apt/lists/*
