@@ -2,24 +2,11 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.14.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.14.0).
+The latest release is [v0.15.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.15.0).
 
 ## Next
 
-### Milestone 36: the field names (0.15.0)
-
-Started 2026-12-16. Sunstone takes the names it shares with hirdir and vakr, with no old names kept (the owner, 2026-12-16: breaking changes are fine).
-
-- [x] SI-02: shared site and device fields under hirdir's names.
-- [x] SI-03: a circuit's fields as hirdir and vakr hold them, one value for each ID (`enterprise_circuit_id`, `carrier_circuit_id`, `cable_id`, `enterprise_id`), and `carrier` for `provider`.
-- [x] SI-05: one rule for port names, tested against netops-contract's vectors.
-- [x] Site positions: coordinates optional, an approximate position from a US address (the US Census Bureau's 2025 data, in the package), and "Needs location" on the map for a site with none; the layered sample has both.
-- [x] Find position: a site's position from the US Census Bureau's geocoder or a Nominatim server, asked by the server, both off by default.
-- [x] Discovery matches a neighbor by each device's name, host name, and FQDN, then by their short forms.
-- [x] A finding seen earlier comes back within seconds after an override or a rule changes: the page reads discovery again while its history fills.
-- [x] The problem test's chooser counts only the lost links the topology has.
-- [x] The code made simpler and faster where measured.
-- [x] Every component and dependency at its newest release but TypeScript.
+Milestone 37 is not chosen yet.
 
 ### Next release
 
@@ -54,7 +41,7 @@ Started 2026-12-16. Sunstone takes the names it shares with hirdir and vakr, wit
 
 ### hirdir and vakr
 
-Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 are in milestone 36 (above). Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
+Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 were built in milestone 36 (v0.15.0, under Done). Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
 
 hirdir 0.9.23 is published and writes the bundle, so SI-09 can be built on it, with SI-01 in the same milestone. SI-08 waits for vakr's integration reader.
 
@@ -92,6 +79,13 @@ hirdir 0.9.23 is published and writes the bundle, so SI-09 can be built on it, w
 ## Done
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
+
+### v0.15.0 (2026-12-16)
+
+- [x] Milestone 36: the field names shared with hirdir and vakr (SI-02, SI-03, SI-05), with no old names kept: one value for each ID (`cable_id`, `enterprise_id`, `enterprise_circuit_id`), `carrier` for `provider`, a circuit's other carriers and rates, a device's host name and FQDN, and one rule for port names.
+- [x] Site positions from a US address (the US Census Bureau's 2025 data), "Needs location" on the map, and Find position online (the Census geocoder or a Nominatim server, both off by default).
+- [x] Discovery matches each device's name, host name, and FQDN; a finding seen earlier comes back within seconds after an override or a rule changes.
+- [x] Faster loading of the topology, and every component and dependency at its newest release but TypeScript.
 
 ### v0.14.0 (2026-12-10)
 
