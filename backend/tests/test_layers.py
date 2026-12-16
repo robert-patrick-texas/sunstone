@@ -23,8 +23,8 @@ def layered() -> dict:
     a fabric, a partner, and a tenant's encryptor."""
     return {
         "sites": [
-            {"code": "DAL", "name": "Dallas", "lat": 32.8, "lon": -96.8},
-            {"code": "HOU", "name": "Houston", "lat": 29.8, "lon": -95.4},
+            {"code": "DAL", "name": "Dallas", "latitude": 32.8, "longitude": -96.8},
+            {"code": "HOU", "name": "Houston", "latitude": 29.8, "longitude": -95.4},
         ],
         "devices": [
             {"name": "dal-core-01", "site": "DAL", "role": "core"},
@@ -43,14 +43,14 @@ def layered() -> dict:
                 "b": {"transport": "INET"},
                 "speed_mbps": 1000,
                 "kind": "wan",
-                "circuit": {"provider": "Lone Star Fiber", "circuit_id": "LS-1"},
+                "circuit": {"carrier": "Lone Star Fiber", "carrier_circuit_id": "LS-1"},
             },
             {
                 "a": {"device": "hou-wan-01", "interface": "Gi0/0/0"},
                 "b": {"transport": "INET"},
                 "speed_mbps": 500,
                 "kind": "wan",
-                "circuit": {"provider": "Gulf Coast Net", "circuit_id": "GC-2"},
+                "circuit": {"carrier": "Gulf Coast Net", "carrier_circuit_id": "GC-2"},
                 "carries": [{"network": "black", "vlan": 30}],
             },
             {
@@ -72,7 +72,7 @@ def layered() -> dict:
                 "b": {"transport": "INET"},
                 "speed_mbps": 1000,
                 "kind": "wan",
-                "circuit": {"provider": "Gulf Coast Net", "circuit_id": "GC-3"},
+                "circuit": {"carrier": "Gulf Coast Net", "carrier_circuit_id": "GC-3"},
             },
         ],
         "networks": [

@@ -2,10 +2,10 @@
 
 The file holds the same choices as the command line, which wins over it:
 the topology and on-call directory, where saved files go, where to listen,
-the master zone, and where updates come from and how. Anything left out
-keeps its default. ``sunstone serve`` reads a settings file only when given
-one; ``sunstone check`` and ``sunstone self-update`` read the installed one
-by default.
+the master zone, and where updates come from and how. It also says which
+services find a site's position online. Anything left out keeps its default.
+``sunstone serve`` reads a settings file only when given one; ``sunstone check``
+and ``sunstone self-update`` read the installed one by default.
 """
 
 import tomllib
@@ -57,6 +57,23 @@ class UpdateSettings(_Record):
         return value
 
 
+class GeocodingSettings(_Record):
+    """Services that find a site's position from its address, online. The
+    server asks them, never the browser. Both are off by default."""
+
+    census: bool = False
+    """The US Census Bureau's geocoder, for US addresses; it needs no key."""
+    nominatim: str = Field("", pattern=r"^(https?://[^\s/@]+(/[^\s]*[^\s/])?)?$")
+    """A Nominatim server's base URL, such as
+    ``https://nominatim.openstreetmap.org``; empty is off. A slash at
+    its end is dropped."""
+
+    @field_validator("nominatim", mode="before")
+    @classmethod
+    def _no_end_slash(cls, value: object) -> object:
+        return value.rstrip("/") if isinstance(value, str) else value
+
+
 class Settings(_Record):
     """Everything a settings file can say."""
 
@@ -72,6 +89,7 @@ class Settings(_Record):
     """The master zone, an IANA name: every time is shown in it, to everybody.
     hirdir's setting of the same name; the two should match."""
     update: UpdateSettings = UpdateSettings()
+    geocoding: GeocodingSettings = GeocodingSettings()
 
 
 def load_settings(path: Path) -> Settings:

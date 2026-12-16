@@ -149,6 +149,10 @@ from importlib.metadata import version
 from sunstone.update.versions import Version
 sys.exit(Version.parse(version("sunstone")) != Version.parse(sys.argv[1]))' \
         "$SUNSTONE_VERSION" || die "the installed sunstone is not $SUNSTONE_VERSION"
+    # The Census place data gives a site without coordinates its position.
+    "$OPT/venv/bin/python3" -c 'from sunstone.places import gazetteer
+assert gazetteer().zips and gazetteer().places and gazetteer().states' ||
+        die "the gazetteer data is not in the package"
 }
 
 write_debian_changelog() {

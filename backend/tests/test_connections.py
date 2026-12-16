@@ -24,7 +24,6 @@ from sunstone.mockgen import to_yaml
 from sunstone.mocklayers import generate_layers
 from sunstone.model import (
     Link,
-    Sides,
     Topology,
     cabled,
     cid,
@@ -45,8 +44,8 @@ def edge_topology(**changes: object) -> Topology:
     tenant's encryptor."""
     raw: dict = {
         "sites": [
-            {"code": "A", "name": "A", "lat": 30, "lon": -97},
-            {"code": "B", "name": "B", "lat": 31, "lon": -96},
+            {"code": "A", "name": "A", "latitude": 30, "longitude": -97},
+            {"code": "B", "name": "B", "latitude": 31, "longitude": -96},
         ],
         "devices": [
             {"name": "a-wan-01", "site": "A", "role": "wan-edge"},
@@ -66,8 +65,11 @@ def edge_topology(**changes: object) -> Topology:
                 "b": {"transport": "INET"},
                 "speed_mbps": 1000,
                 "kind": "wan",
-                "circuit": {"provider": "Northwind Fiber", "circuit_id": "NO-1"},
-                "enterprise_cid": "A-INET-01",
+                "circuit": {
+                    "carrier": "Northwind Fiber",
+                    "carrier_circuit_id": "NO-1",
+                    "enterprise_circuit_id": "A-INET-01",
+                },
                 "edges": ["transit", "egress"],
                 "neighbors": "provider",
             },
@@ -76,7 +78,7 @@ def edge_topology(**changes: object) -> Topology:
                 "b": {"transport": "REN"},
                 "speed_mbps": 10000,
                 "kind": "wan",
-                "circuit": {"provider": "Prairie", "circuit_id": "PR-1"},
+                "circuit": {"carrier": "Prairie", "carrier_circuit_id": "PR-1"},
                 "edges": ["peering"],
                 "neighbors": "provider",
             },
@@ -85,7 +87,7 @@ def edge_topology(**changes: object) -> Topology:
                 "b": {"transport": "REN"},
                 "speed_mbps": 10000,
                 "kind": "wan",
-                "circuit": {"provider": "Prairie", "circuit_id": "PR-2"},
+                "circuit": {"carrier": "Prairie", "carrier_circuit_id": "PR-2"},
                 "edges": ["open"],
                 "neighbors": "provider",
             },
@@ -94,21 +96,32 @@ def edge_topology(**changes: object) -> Topology:
                 "b": {"device": "b-wan-01", "interface": "Te0/1/1"},
                 "speed_mbps": 10000,
                 "kind": "wan",
-                "circuit": {"provider": "Mesa", "circuit_id": "ME-1"},
-                "enterprise_cid": "A-B-01",
+                "circuit": {
+                    "carrier": "Mesa",
+                    "carrier_circuit_id": "ME-1",
+                    "enterprise_circuit_id": "A-B-01",
+                    "carriers": [
+                        {
+                            "carrier": "Pecos Bell",
+                            "role": "local_exchange",
+                            "side": "a",
+                            "carrier_circuit_id": "12/KXFU/1",
+                        }
+                    ],
+                },
             },
             {
                 "a": {"device": "a-wan-01", "interface": "Gi0/0/2"},
                 "b": {"device": "a-acc-01", "interface": "Gi0/0/0"},
                 "speed_mbps": 1000,
-                "enterprise_cid": "A-C0001",
+                "cable_id": "A-C0001",
             },
             {
                 "a": {"device": "b-wan-01", "interface": "Gi0/0/0"},
                 "b": {"transport": "INET"},
                 "speed_mbps": 1000,
                 "kind": "wan",
-                "circuit": {"provider": "Bluebonnet", "circuit_id": "BL-1"},
+                "circuit": {"carrier": "Bluebonnet", "carrier_circuit_id": "BL-1"},
             },
             {
                 "a": {"device": "a-acc-01", "interface": "Gi0/0/1"},
@@ -175,39 +188,50 @@ def up(topology: Topology) -> Visibility:
 
 
 class TestIds:
-    def test_one_value_is_both_sides_but_only_the_a_side_into_a_transport(
+    def test_each_id_is_one_value_into_a_transport_too(
         self, topology: Topology
     ) -> None:
         inet = link(topology, "a-wan-01", "Gi0/0/0")
-        assert inet.enterprise_cid == Sides(a="A-INET-01", z=None)
-        assert inet.circuit and inet.circuit.circuit_id == Sides(a="NO-1", z=None)
+        assert inet.circuit
+        assert inet.circuit.enterprise_circuit_id == "A-INET-01"
+        assert inet.circuit.carrier_circuit_id == "NO-1"
         between = link(topology, "a-wan-01", "Te0/1/1")
-        assert between.enterprise_cid == Sides(a="A-B-01", z="A-B-01")
+        assert between.circuit and between.circuit.enterprise_circuit_id == "A-B-01"
+        [lec] = between.circuit.carriers
+        assert (lec.carrier, lec.side, lec.carrier_circuit_id) == (
+            "Pecos Bell",
+            "a",
+            "12/KXFU/1",
+        )
+        assert link(topology, "a-wan-01", "Gi0/0/2").cable_id == "A-C0001"
 
-    def test_the_z_side_is_its_own_or_blank_only_when_said(self) -> None:
+    @pytest.mark.parametrize(
+        ("index", "change"),
+        [
+            (3, {"enterprise_circuit_id": {"a": "A-B-01", "z": "B-A-01"}}),
+            (3, {"carrier_circuit_id": {"a": "ME-1", "z": ""}}),
+            (4, {"cable_id": {"a": "A-C0001"}}),
+        ],
+    )
+    def test_an_id_with_sides_is_refused(self, index: int, change: dict) -> None:
         raw = edge_topology().model_dump(mode="json", exclude_computed_fields=True)
-        cable = raw["links"][4]
-        cable["enterprise_cid"] = {"a": "A-C0001"}
-        circuit = raw["links"][3]
-        circuit["enterprise_cid"] = {"a": "A-B-01", "z": "B-A-01"}
-        circuit["circuit"]["circuit_id"] = {"a": "ME-1 / LEC 12/KXFU/1", "z": ""}
-        topology = Topology.model_validate(raw)
-        assert topology.links[4].enterprise_cid == Sides(a="A-C0001", z="A-C0001")
-        assert topology.links[3].enterprise_cid == Sides(a="A-B-01", z="B-A-01")
-        assert topology.links[3].circuit
-        assert topology.links[3].circuit.circuit_id.z is None
+        ln = raw["links"][index]
+        (ln["circuit"] if "cable_id" not in change else ln).update(change)
+        with pytest.raises(ValidationError):
+            Topology.model_validate(raw)
 
     def test_written_out_and_read_back_they_are_the_same(
         self, topology: Topology
     ) -> None:
         text = to_yaml(topology, "test")
-        assert "enterprise_cid: A-INET-01\n" in text
+        assert "enterprise_circuit_id: A-INET-01" in text
+        assert "cable_id: A-C0001" in text
         import yaml
 
         again = Topology.model_validate(yaml.safe_load(text))
         assert again.links == topology.links
 
-    def test_a_circuit_is_named_by_the_enterprise_cid_else_the_carriers(
+    def test_a_circuit_is_named_by_the_enterprise_id_else_the_carriers(
         self, topology: Topology
     ) -> None:
         assert link_name(link(topology, "a-wan-01", "Te0/1/1")) == "Circuit A-B-01"

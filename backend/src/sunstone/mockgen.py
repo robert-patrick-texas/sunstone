@@ -42,7 +42,6 @@ from sunstone.model import (
     NamedNetwork,
     Region,
     Role,
-    Sides,
     Site,
     Topology,
     Transport,
@@ -307,15 +306,15 @@ class _Builder:
         """Make up a carrier circuit.
 
         Returns:
-            A circuit from a random fictional provider.
+            A circuit from a random fictional carrier.
 
         Raises:
             None
         """
-        provider = self.rng.choice(PROVIDERS)
+        carrier = self.rng.choice(PROVIDERS)
         number = self.rng.randrange(100_000, 1_000_000)
         return Circuit(
-            provider=provider, circuit_id=Sides(a=f"{provider[:2].upper()}-{number}")
+            carrier=carrier, carrier_circuit_id=f"{carrier[:2].upper()}-{number}"
         )
 
     def _next_port(self, device: str, speed_mbps: int) -> str:
@@ -387,7 +386,14 @@ def generate(preset: Preset, seed: int) -> Topology:
         raise ValueError(f"sites must be between 2 and {len(CITIES)}")
     rng = random.Random(seed)
     sites = [
-        Site(code=code, name=name, region=region, lat=lat, lon=lon, time_zone=zone)
+        Site(
+            code=code,
+            name=name,
+            region=region,
+            latitude=lat,
+            longitude=lon,
+            time_zone=zone,
+        )
         for code, name, region, lat, lon, zone in CITIES[: preset.sites]
     ]
     b = _Builder(rng, sites)
@@ -463,6 +469,9 @@ def labeled(topology: Topology) -> Topology:
     """Give every connection the enterprise's own ID, and say what carries
     the bits at each port where the generator has not.
 
+    A link with a circuit gets its ID in the circuit block; any other link
+    gets it as its cable ID.
+
     Circuits are numbered by where they go: ``DAL-INET-01`` into the
     Internet, ``DAL-IAD-01`` between two sites, ``IAD-NIMBUS-01`` to an
     external node over a circuit; cables, cross-connects and cables to
@@ -491,36 +500,37 @@ def labeled(topology: Topology) -> Topology:
 
     links = []
     for ln in topology.links:
-        here, b = site[ln.a.device], ln.b
+        here, b, circuit = site[ln.a.device], ln.b, ln.circuit
         update: dict[str, object] = {}
-        if ln.enterprise_cid is None:
+        if (circuit.enterprise_circuit_id if circuit else ln.cable_id) is None:
             if isinstance(b, TransportEnd):
                 name = numbered(f"{here}-{CID_TAGS[kinds[b.transport]]}")
-                update["enterprise_cid"] = Sides(a=name, z=None)
-            elif isinstance(b, ExternalEnd) and ln.circuit:
-                tag = b.external.split()[0].upper()
-                update["enterprise_cid"] = Sides(a=numbered(f"{here}-{tag}"))
-            elif (
-                isinstance(b, Endpoint) and ln.circuit and ln.circuit.type == "carrier"
-            ):
-                pair = f"{here}-{site[b.device]}"
-                update["enterprise_cid"] = Sides(a=numbered(pair))
+            elif isinstance(b, ExternalEnd) and circuit:
+                name = numbered(f"{here}-{b.external.split()[0].upper()}")
+            elif isinstance(b, Endpoint) and circuit and circuit.type == "carrier":
+                name = numbered(f"{here}-{site[b.device]}")
             else:
-                update["enterprise_cid"] = Sides(a=numbered(f"{here}-C", 4, ""))
+                name = numbered(f"{here}-C", 4, "")
+            if circuit:
+                update["circuit"] = circuit.model_copy(
+                    update={"enterprise_circuit_id": name}
+                )
+            else:
+                update["cable_id"] = name
         if ln.medium is None:
             fast = ln.speed_mbps >= 10_000 or ln.circuit is not None
             update["medium"] = "fiber" if fast else "copper"
         links.append(ln.model_copy(update=update))
     tunnels = [
         t
-        if t.enterprise_cid
-        else t.model_copy(update={"enterprise_cid": Sides(a=numbered("TUN", 4))})
+        if t.enterprise_id
+        else t.model_copy(update={"enterprise_id": numbered("TUN", 4)})
         for t in topology.tunnels
     ]
     fabrics = [
         f
-        if f.enterprise_cid
-        else f.model_copy(update={"enterprise_cid": Sides(a=numbered("FAB"))})
+        if f.enterprise_id
+        else f.model_copy(update={"enterprise_id": numbered("FAB")})
         for f in topology.fabrics
     ]
     lags = list(topology.lags)
@@ -537,7 +547,7 @@ def labeled(topology: Topology) -> Topology:
             Lag(
                 a=LagEnd(device=a.device, interface=a.lag),
                 b=LagEnd(device=b.device, interface=b.lag),
-                enterprise_cid=Sides(a=numbered(prefix, 2, "")),
+                enterprise_id=numbered(prefix, 2, ""),
             )
         )
         listed |= {(a.device, a.lag), (b.device, b.lag)}
@@ -575,7 +585,7 @@ def _with_internet(
     hubs, spokes = routers
     port = "GigabitEthernet0/0/0"
     for device in hubs + spokes:
-        provider = rng.choice(PROVIDERS)
+        carrier = rng.choice(PROVIDERS)
         number = rng.randrange(100_000, 1_000_000)
         b.links.append(
             Link(
@@ -584,8 +594,8 @@ def _with_internet(
                 speed_mbps=rng.choice([500, 1_000]),
                 kind="wan",
                 circuit=Circuit(
-                    provider=provider,
-                    circuit_id=Sides(a=f"{provider[:2].upper()}-{number}", z=None),
+                    carrier=carrier,
+                    carrier_circuit_id=f"{carrier[:2].upper()}-{number}",
                 ),
                 # Tunnels to the other sites ride it, and it is the site's way out.
                 edges=["transit", "egress"],
@@ -682,14 +692,14 @@ def generate_directory(topology: Topology, seed: int) -> Directory:
             routes.append(Route(match=Match(regions=present), team=team_id))
     teams.append(team(("noc", "NOC"), daily | {"handoff": "07:00"}, 3))
     routes.append(Route(team="noc"))
-    providers = sorted({ln.circuit.provider for ln in topology.links if ln.circuit})
+    names = sorted({ln.circuit.carrier for ln in topology.links if ln.circuit})
     carriers = [
         Carrier(
-            provider=p,
+            carrier=name,
             phone=f"+1 800 555 01{i:02d}",
-            portal=f"https://noc.{p.split()[0].lower()}.example",
+            portal=f"https://noc.{name.split()[0].lower()}.example",
         )
-        for i, p in enumerate(providers)
+        for i, name in enumerate(names)
     ]
     return Directory(
         people=people,
@@ -741,47 +751,47 @@ def to_yaml(topology: Topology, header: str) -> str:
         mode="json",
         exclude_none=True,
         exclude_defaults=True,
-        exclude={"links": {"__all__": {"id"}}, "lags": {"__all__": {"id"}}},
+        exclude={
+            "sites": {"__all__": {"position"}},
+            "links": {"__all__": {"id"}},
+            "lags": {"__all__": {"id"}},
+        },
     )
     for link in data["links"]:
-        shared = "transport" in link["b"]
         if len(link.get("neighbors", [])) == 1:
             # One value is written as it reads: neighbors: provider.
             link["neighbors"] = link["neighbors"][0]
-        if "enterprise_cid" in link:
-            link["enterprise_cid"] = _written(link["enterprise_cid"], shared)
-        if "circuit" in link:
-            link["circuit"]["circuit_id"] = _written(
-                link["circuit"]["circuit_id"], shared
-            )
-    for kind in ("tunnels", "fabrics", "lags"):
-        for item in data.get(kind, []):
-            for at, ids in (
-                (item, "enterprise_cid"),
-                (item.get("circuit", {}), "circuit_id"),
-            ):
-                if ids in at:
-                    at[ids] = _written(at[ids], False)
-    body = yaml.safe_dump(data, sort_keys=False, default_flow_style=None, width=120)
+    body = yaml.dump(
+        data,
+        Dumper=_Dumper,
+        sort_keys=False,
+        default_flow_style=None,
+        width=120,
+    )
     return f"# {header}\n{body}"
 
 
-def _written(sides: dict[str, str], shared: bool) -> str | dict[str, str]:
-    """An ID's sides as a hand-written file would have them.
+class _Dumper(yaml.SafeDumper):
+    """Writes a whole number as one, as a hand-written file has it: a rate
+    of 1000, not 1000.0."""
+
+
+def _number(dumper: yaml.SafeDumper, value: float) -> yaml.ScalarNode:
+    """A number as a hand-written file has it.
 
     Args:
-        sides: ``a``, and ``z`` unless it is blank.
-        shared: It is a circuit into a shared transport, where a plain value
-            is the A side's only.
+        dumper: The dumper writing it.
+        value: The number.
 
     Returns:
-        A plain value where that reads back the same; else both sides, with
-        ``z: ''`` for a blank Z side.
+        Its node: without a decimal point when it is whole.
     """
-    z = sides.get("z")
-    if z == sides["a"] or (z is None and shared):
-        return sides["a"]
-    return {"a": sides["a"], "z": z or ""}
+    if value.is_integer():
+        return dumper.represent_int(int(value))
+    return dumper.represent_float(value)
+
+
+_Dumper.add_representer(float, _number)
 
 
 def main() -> None:

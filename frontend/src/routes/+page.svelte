@@ -45,6 +45,7 @@ master zone, unless the view picks another in the header.
 	import PerfPanel from '#lib/PerfPanel.svelte';
 	import EventsPanel from '#lib/EventsPanel.svelte';
 	import GeoView from '#lib/geo/GeoView.svelte';
+	import { needingLocation } from '#lib/geo/geojson.ts';
 	import { toSign } from '#lib/handover.ts';
 	import HandoverReport from '#lib/HandoverReport.svelte';
 	import HierarchyView from '#lib/hierarchy/HierarchyView.svelte';
@@ -116,6 +117,8 @@ master zone, unless the view picks another in the header.
 	const ONCALL_POLL_MS = 60_000;
 	// Discovery runs every 15 minutes.
 	const DISCOVERY_POLL_MS = 5 * 60_000;
+	// While the server is still comparing the day's runs, as just after a change.
+	const HISTORY_WAIT_MS = 3_000;
 	// The documentation changes when someone accepts a fix, so check now and then.
 	const CHANGES_POLL_MS = 60_000;
 	// Handovers are saved when shifts change, and signed for once.
@@ -567,17 +570,22 @@ master zone, unless the view picks another in the header.
 	});
 
 	// The discovery run in effect now, checked now and then, or at the moment
-	// replayed; and again after planned work changes what is down.
+	// replayed; and again after planned work changes what is down. Read again
+	// soon while the server is still comparing earlier runs, so findings seen
+	// earlier come back.
 	$effect(() => {
 		const at = ui.at;
 		void refresh;
 		let stopped = false;
+		let again: ReturnType<typeof setTimeout> | undefined;
 		const load = async () => {
 			try {
 				const found = await fetchDiscovery(at ?? undefined);
 				if (stopped) return;
 				comparison = found;
 				discoveryProblem = null;
+				clearTimeout(again);
+				if (found.history_complete === false) again = setTimeout(load, HISTORY_WAIT_MS);
 			} catch (e) {
 				if (!stopped) discoveryProblem = e instanceof Error ? e.message : String(e);
 			}
@@ -587,6 +595,7 @@ master zone, unless the view picks another in the header.
 			return () => {
 				stopped = true;
 				clearTimeout(wait);
+				clearTimeout(again);
 			};
 		}
 		void load();
@@ -594,6 +603,7 @@ master zone, unless the view picks another in the header.
 		return () => {
 			stopped = true;
 			clearInterval(timer);
+			clearTimeout(again);
 		};
 	});
 
@@ -977,6 +987,7 @@ master zone, unless the view picks another in the header.
 					resources={index.topology.resources.length > 0 &&
 						(ui.view === 'geo' || ui.view === 'logical')}
 					map={ui.view === 'geo'}
+					needsLocation={needingLocation(index)}
 				/>
 				{#if ui.pathFrom}
 					<p class="picking" aria-live="polite">

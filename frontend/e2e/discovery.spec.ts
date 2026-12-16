@@ -120,3 +120,23 @@ test('discovery follows the time slider, and says when each finding was seen', a
 	await expect(header).not.toHaveText(now ?? '');
 	await expect(discovery(page).locator('button.finding').first()).toBeVisible();
 });
+
+test('the page reads discovery again while the server works out its history', async ({ page }) => {
+	// For a moment, the server says history is not complete, as it does after
+	// an override changes. Findings seen earlier may be missing until it is, so
+	// the page asks again within seconds, not at its next check minutes later.
+	let first = 0;
+	const reads: number[] = [];
+	await page.route('**/api/discovery', async (route) => {
+		const response = await route.fetch();
+		const now = Date.now();
+		first ||= now;
+		reads.push(now - first);
+		const json = { ...(await response.json()), history_complete: now - first >= 1_500 };
+		await route.fulfill({ response, json });
+	});
+	await page.reload();
+	await expect(page.getByText('5 sites · 52 devices · 106 links')).toBeVisible();
+	await expect.poll(() => reads.some((ms) => ms >= 2_000), { timeout: 10_000 }).toBe(true);
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

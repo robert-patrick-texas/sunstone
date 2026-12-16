@@ -1,7 +1,6 @@
 /**
  * Lookups over a loaded topology, and the formatting every view shares.
  */
-import { cidOf } from './connections.ts';
 import type {
 	Device,
 	Endpoint,
@@ -209,11 +208,24 @@ export function endLetters(links: Link[]): { a: string; b: string; word: string 
 }
 
 /**
+ * The ID a connection is named by (the server's `cid`).
+ *
+ * @param link - The link.
+ * @returns Its circuit's enterprise CID, else its cable ID, else the
+ *   carrier's CID; null if it has none.
+ */
+export function cidOf(link: Link): string | null {
+	return (
+		link.circuit?.enterprise_circuit_id ?? link.cable_id ?? link.circuit?.carrier_circuit_id ?? null
+	);
+}
+
+/**
  * A short name for a link.
  *
  * @param link - The link.
- * @returns A circuit or cross-connect by its ID (the enterprise's, else the
- *   carrier's), any other link by its two devices.
+ * @returns A circuit or cross-connect by the ID it is named by ({@link cidOf}),
+ *   any other link by its two devices.
  */
 export function linkName(link: Link): string {
 	const id = cidOf(link);

@@ -30,7 +30,7 @@ def internet(end: str, circuit: str) -> dict:
         "b": {"transport": "INET"},
         "speed_mbps": 500,
         "kind": "wan",
-        "circuit": {"provider": "Northwind Fiber", "circuit_id": circuit},
+        "circuit": {"carrier": "Northwind Fiber", "carrier_circuit_id": circuit},
     }
 
 
@@ -40,7 +40,13 @@ def topology() -> Topology:
     A has the core; B has a floor of its own; D is on the Internet twice."""
 
     def site(code: str, region: str) -> dict:
-        return {"code": code, "name": code, "region": region, "lat": 30, "lon": -97}
+        return {
+            "code": code,
+            "name": code,
+            "region": region,
+            "latitude": 30,
+            "longitude": -97,
+        }
 
     def device(name: str, site: str, role: str = "wan-edge", **extra: str) -> dict:
         return {"name": name, "site": site, "role": role, **extra}
@@ -127,7 +133,7 @@ def red_handoffs(topology: Topology) -> Topology:
             "speed_mbps": 1000,
         },
     ]
-    data = topology.model_dump(exclude={"links": {"__all__": {"id"}}})
+    data = topology.model_dump(exclude_computed_fields=True)
     data["links"] += extra
     return Topology.model_validate(data)
 
@@ -174,6 +180,25 @@ def view(
         tunnels=tunnels or [],
     )
     return LiveView(state)
+
+
+def test_a_port_the_source_spells_otherwise_is_read(topology: Topology) -> None:
+    data = topology.model_dump(exclude_computed_fields=True)
+    data["links"].append(cable("b-acc-01:Gi1/0/1", "b-acc-02:Te1/1/1"))
+    spelled = Topology.model_validate(data)
+    state = view(spelled).state
+    said = {
+        ("b-acc-01", "Gi1/0/1"): ("GigabitEthernet 1/0/1", "up"),
+        ("b-acc-02", "Te1/1/1"): ("tengigabitethernet1/1/1", "down"),
+    }
+    readings = []
+    for i in state.interfaces:
+        if (i.device, i.interface) in said:
+            name, oper = said[(i.device, i.interface)]
+            i = i.model_copy(update={"interface": name, "oper": oper})
+        readings.append(i)
+    live = LiveView(state.model_copy(update={"interfaces": readings}))
+    assert live.link(spelled.links[-1]).health == "down"
 
 
 def groups(status: NetworkStatus) -> dict[str, str]:
@@ -316,7 +341,7 @@ def test_tunnels_follow_what_they_ride(topology: Topology) -> None:
 def test_files_without_groups_have_flat_regions(topology: Topology) -> None:
     flat = Topology.model_validate(
         {
-            **topology.model_dump(exclude={"links": {"__all__": {"id"}}}),
+            **topology.model_dump(exclude_computed_fields=True),
             "regions": [],
             "name": None,
         }
@@ -355,7 +380,7 @@ def test_files_without_groups_have_flat_regions(topology: Topology) -> None:
     ],
 )
 def test_invalid_groups_are_rejected(topology: Topology, change, message) -> None:
-    data = topology.model_dump(exclude={"links": {"__all__": {"id"}}})
+    data = topology.model_dump(exclude_computed_fields=True)
     change(data)
     with pytest.raises(ValueError, match=message):
         Topology.model_validate(data)
@@ -364,7 +389,7 @@ def test_invalid_groups_are_rejected(topology: Topology, change, message) -> Non
 def test_a_fabric_tunnel_down_is_named_by_its_fabric_and_ends(
     topology: Topology,
 ) -> None:
-    data = topology.model_dump(exclude={"links": {"__all__": {"id"}}})
+    data = topology.model_dump(exclude_computed_fields=True)
     data["networks"].append({"name": "corp", "anchors": ["A"]})
     data["fabrics"] = [
         {

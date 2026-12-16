@@ -42,9 +42,13 @@ GENERATED = (
     "frontend/src/lib/api/schema.d.ts",
     "packaging/build-constraints.txt",
     "data/sample/",
+    "backend/src/sunstone/gazetteer/",
+    "backend/src/sunstone/netops-contract/",
 )
 """Tracked files that tools write, not people: lockfiles, the OpenAPI schema
-and the types made from it, the build pins, and mockgen's sample data."""
+and the types made from it, the build pins, mockgen's sample data, and the
+place data made from the Census files; and the port-name table copied from
+netops-contract, which is not Sunstone's own."""
 
 
 def _is_test(path: str) -> bool:
@@ -145,7 +149,8 @@ def loc_table(rows: list[tuple[str, dict[str, int]]], cloc_version: str) -> str:
         " Sunstone's own. No dependencies or external components are included:"
         " nothing vendored or brought in from elsewhere, such as npm or Python packages"
         " or the build images, and no generated files (lockfiles, the OpenAPI schema"
-        " and the types made from it, the build pins, and the sample topologies).",
+        " and the types made from it, the build pins, the sample topologies, and the"
+        " place data).",
     ]
     return "\n".join(lines)
 

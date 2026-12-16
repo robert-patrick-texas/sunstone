@@ -2,7 +2,7 @@
 
 TOPOLOGY ?= data/sample/small.yaml
 
-.PHONY: help setup dev-api dev-web dev-up dev-down dev-logs build serve test e2e bench data api-types deb package-test outdated release-tables release-dry-run docs
+.PHONY: help setup dev-api dev-web dev-up dev-down dev-logs build serve test e2e bench data places api-types deb package-test outdated release-tables release-dry-run docs
 
 help:
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -34,7 +34,7 @@ serve: build ## Serve the built UI and the API together on :8000 (TOPOLOGY=file)
 
 test: ## Unit tests, linters, formatters, and type checks
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest -q
-	cd backend && uv run pytest -q -p no:cacheprovider ../tools/release ../tools/release-tables ../scripts
+	cd backend && uv run pytest -q -p no:cacheprovider ../tools/release ../tools/release-tables ../tools/gazetteer ../scripts
 	python3 scripts/build_docs.py
 	cd frontend && npm run check && npm run format:check && npm test
 
@@ -51,6 +51,9 @@ data: ## Regenerate the mock topologies and on-call directories in data/sample
 		--oncall ../data/sample/large.oncall.yaml
 	cd backend && uv run python -m sunstone.mockgen --preset layers -o ../data/sample/layers.yaml \
 		--oncall ../data/sample/layers.oncall.yaml
+
+places: ## Download the Census gazetteer files and rebuild the place data Sunstone reads
+	cd backend && uv run python ../tools/gazetteer/gazetteer.py
 
 api-types: ## Regenerate the frontend's API types after changing backend models
 	cd backend && uv run python -c "import json, pathlib, sunstone.api as a; \

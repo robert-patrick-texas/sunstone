@@ -190,8 +190,7 @@ of many devices with one role, a rule.
 			{@const fixed = changeOf(changes, id)}
 			{#if link}
 				<p class:finding={!['confirmed', 'provider', 'nothing'].includes(check)}>
-					{#if item.ids.length > 1}{named(linkName(link))}:
-					{/if}<b>
+					{#if item.ids.length > 1}{named(linkName(link))}:{' '}{/if}<b>
 						{finding?.kind === 'boundary' ? 'Our own device across it' : CHECK_LABEL[check]}
 					</b>
 					<span class="muted">

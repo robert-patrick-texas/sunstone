@@ -65,10 +65,10 @@ from sunstone.model import (
     device_ends,
     end_name,
     link_roles,
-    ports,
     sees_across,
     shows,
 )
+from sunstone.ports import name_key
 from sunstone.problems import ABBREVIATIONS, link_name, natural, short_interface
 
 LinkCheck = Literal[
@@ -187,6 +187,26 @@ class Visibility:
     """(device, interface) pairs whose port is down."""
     tunnels_down: frozenset[str] = frozenset()
     """Tunnels down, by id."""
+
+    @functools.cached_property
+    def _down_keys(self) -> frozenset[tuple[str, str]]:
+        """The ports down, by device and port name key."""
+        return frozenset((d, name_key(i)) for d, i in self.down_ports)
+
+    def port_down(self, device: str, interface: str) -> bool:
+        """Whether a port is down, however its name is written.
+
+        Args:
+            device: The device.
+            interface: The port's interface.
+
+        Returns:
+            True when live state shows the port down.
+
+        Raises:
+            None
+        """
+        return (device, name_key(interface)) in self._down_keys
 
     @classmethod
     def of(cls, state: NetworkState) -> Visibility:
@@ -365,27 +385,10 @@ class Comparison(_Record):
     """Findings of this run marked expected, left out of ``findings``."""
     history_from: datetime | None = None
     """The earliest run history has, unbroken back from this one."""
-
-
-@functools.cache
-def _key(interface: str) -> str:
-    """A port name in one form, however a device spells it."""
-    return short_interface(interface.replace(" ", "")).lower()
-
-
-def port_key(interface: str) -> str:
-    """A port's interface in one form, however a device or person writes it.
-
-    Args:
-        interface: The interface: "GigabitEthernet1/0/1", "Gi1/0/1".
-
-    Returns:
-        The short form, without case or spaces: "gi1/0/1".
-
-    Raises:
-        None
-    """
-    return _key(interface)
+    history_complete: bool = True
+    """False while the log is still comparing earlier runs, as at startup or
+    just after the documentation or planned work changes: findings seen
+    earlier may be missing for now, so read it again soon."""
 
 
 @functools.cache
@@ -457,7 +460,7 @@ class PortRule:
         if device not in self.devices:
             return False
         return like(self.interfaces, interface) or like(
-            [port_key(p) for p in self.interfaces], port_key(interface)
+            [name_key(p) for p in self.interfaces], name_key(interface)
         )
 
 
@@ -469,10 +472,10 @@ class NeighborRules:
     """Other names devices go by, their aliases and new names, to the
     device's own."""
     one_device: Mapping[tuple[str, str], str] = field(default_factory=dict)
-    """Ports, by device and port key, whose rows are all one neighbor, to
-    the name it goes by."""
+    """Ports, by device and port name key (``name_key``), whose rows are
+    all one neighbor, to the name it goes by."""
     ignored: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
-    """Ports, by device and port key, to the neighbors whose rows there
+    """Ports, by device and port name key, to the neighbors whose rows there
     are dropped."""
     ports: tuple[PortRule, ...] = ()
     """Rules on the ports they match, oldest first. An override on one port
@@ -481,6 +484,12 @@ class NeighborRules:
 
 def _name(device: str, interface: str) -> str:
     return f"{device} {short_interface(interface)}"
+
+
+def _keyed(port: Port | Endpoint | TunnelEnd) -> tuple[str, str]:
+    """A port in the one form for comparing it: its device, and its name's
+    ``name_key``."""
+    return port.device, name_key(port.interface)
 
 
 def _long(interface: str) -> str:
@@ -560,11 +569,16 @@ def _adjacencies(
 
     CDP and LLDP describe one device differently: a short name over one and
     the name with its domain over the other, or a name with the chassis
-    serial after it. Rows on one port that name the same device, or give
-    its management address, are one neighbor. A row that names no one (an
-    LLDP chassis ID alone) beside one device seen over the other protocol is
-    that device too, unless the port is documented to show two (``apart``),
-    as an NTU over LLDP and our far end over CDP are.
+    serial after it. A row names one of our devices when the name it gives
+    is the device's name, host name, or DNS name, in any case. Failing that,
+    with its domain and serial taken off, it is the same short form of one
+    of those, where no other device's has that short form. Rows on one port
+    that name the same device, or give its management address, are one
+    neighbor.
+    A row that names no one (an LLDP chassis ID alone) beside one device
+    seen over the other protocol is that device too, unless the port is
+    documented to show two (``apart``), as an NTU over LLDP and our far end
+    over CDP are.
 
     Overrides can say more (``rules``): a device's other names are its own;
     every row on some ports is one neighbor, under the name given; and the
@@ -574,22 +588,32 @@ def _adjacencies(
     Args:
         topology: What is documented.
         discovery: What devices report.
-        apart: Ports, by device and port key, documented to show more than
-            one kind of neighbor.
+        apart: Ports, by device and port name key, documented to show more
+            than one kind of neighbor.
         rules: What overrides say about names and ports.
 
     Returns:
         The neighbors, in a fixed order.
     """
-    names = {d.name.lower(): d.name for d in topology.devices}
+    # Each device by its name, host name, and DNS name, then by other names.
+    names: dict[str, str] = {}
+    for d in topology.devices:
+        for given in (d.name, d.hostname, d.fqdn):
+            if given:
+                names.setdefault(given.lower(), d.name)
     for other, device in rules.names.items():
-        if device.lower() in names:
-            names.setdefault(other.lower(), device)
-            names.setdefault(_plain(other), device)
+        own = names.get(device.lower())
+        if own:
+            names.setdefault(other.lower(), own)
+    # Then by the short form of any of those, unless two devices share it.
+    short: dict[str, set[str]] = {}
+    for given, device in names.items():
+        short.setdefault(_plain(given), set()).add(device)
+    shorts = {plain: next(iter(ds)) for plain, ds in short.items() if len(ds) == 1}
     by_address = {d.mgmt_ip: d.name for d in topology.devices if d.mgmt_ip}
 
     def named(name: str) -> str | None:
-        return names.get(name.lower()) or names.get(_plain(name))
+        return names.get(name.lower()) or shorts.get(_plain(name))
 
     def resolve(row: Neighbor) -> str | None:
         if _named(row):
@@ -610,7 +634,7 @@ def _adjacencies(
     merged: set[tuple[str, str]] = set()
     for table in discovery.tables if rules.ports else []:
         for n in table.neighbors:
-            port = (table.device, _key(n.interface))
+            port = (table.device, name_key(n.interface))
             remote = resolve(n)
             for r in rules.ports:
                 if r.on(table.device, n.interface):
@@ -629,10 +653,12 @@ def _adjacencies(
     facing = {(far, port) for port, far in dropped if far in ours}
 
     def kept(device: str, n: Neighbor, remote: str | None) -> bool:
-        here = (device, _key(n.interface))
+        here = (device, name_key(n.interface))
         if (here, remote or _plain(n.remote)) in dropped:
             return False
-        return remote is None or (device, (remote, _key(n.remote_port))) not in facing
+        return (
+            remote is None or (device, (remote, name_key(n.remote_port))) not in facing
+        )
 
     found: dict[frozenset[tuple[str, str]], _Seen] = {}
     for table in discovery.tables:
@@ -640,7 +666,7 @@ def _adjacencies(
         for n in table.neighbors:
             remote = resolve(n)
             if kept(table.device, n, remote):
-                on_port.setdefault(_key(n.interface), []).append((n, remote))
+                on_port.setdefault(name_key(n.interface), []).append((n, remote))
         for port, rows in on_port.items():
             one = rules.one_device.get((table.device, port))
             together = one is not None or (table.device, port) in merged
@@ -660,7 +686,9 @@ def _adjacencies(
                     # Its port from its own row, if it is one of ours.
                     first = next((n for n, r in group if remote and r == remote), first)
                 far = remote or one or first.remote
-                key = frozenset({(table.device, port), (far, _key(first.remote_port))})
+                key = frozenset(
+                    {(table.device, port), (far, name_key(first.remote_port))}
+                )
                 # Most cables are reported from both ends: keep the first report.
                 if key in found:
                     continue
@@ -750,7 +778,7 @@ def compare(
     documented: dict[tuple[str, str], Link] = {}
     for link in topology.links:
         for end in device_ends(link):
-            documented[(end.device, _key(end.interface))] = link
+            documented[_keyed(end)] = link
     externals = {e.name: e for e in topology.externals}
     transports = {t.name: t for t in topology.transports}
     polled = {t.device for t in discovery.tables}
@@ -772,37 +800,37 @@ def compare(
     site = {d.name: d.site for d in topology.devices}
     # Ports as their own devices name them, for documenting them.
     own = {
-        (t.device, _key(n.interface)): n.interface
+        (t.device, name_key(n.interface)): n.interface
         for t in discovery.tables
         for n in t.neighbors
     }
-    # MACsec on each port: the far ends it is to, by port key or external name.
+    # MACsec on each port: the far ends it is to, by port name key or external name.
     secured: dict[tuple[str, str], set[tuple[str, str] | str]] = {}
     # The far end of each point-to-point tunnel interface CDP may run over.
     tunnel_at: dict[tuple[str, str], tuple[Tunnel, TunnelEnd]] = {}
     for t in topology.tunnels:
         a, b = t.a, t.b
-        here = (a.device, _key(a.interface))
+        here = _keyed(a)
         if t.kind == "macsec":
             if isinstance(b, TunnelEnd):
-                there = (b.device, _key(b.interface))
+                there = _keyed(b)
                 secured.setdefault(here, set()).add(there)
                 secured.setdefault(there, set()).add(here)
             else:
                 secured.setdefault(here, set()).add(b.external)
         elif isinstance(b, TunnelEnd):
             tunnel_at[here] = (t, b)
-            tunnel_at[(b.device, _key(b.interface))] = (t, a)
+            tunnel_at[_keyed(b)] = (t, a)
     # Ports documented to show two kinds of neighbor: an NTU and the far end.
     apart = {
-        (e.device, _key(e.interface))
+        _keyed(e)
         for ln in topology.links
         if len(set(shows(ln)) - {"nothing"}) > 1
         for e in device_ends(ln)
     }
 
     def spelled(port: Port) -> str:
-        return own.get((port.device, _key(port.interface))) or _long(port.interface)
+        return own.get(_keyed(port)) or _long(port.interface)
 
     checks: dict[str, LinkCheck] = {}
     tunnel_checks: dict[str, TunnelCheck] = {}
@@ -835,7 +863,7 @@ def compare(
         )
 
     def other_end(link: Link, device: str, interface: str) -> Port:
-        a = (link.a.device, _key(link.a.interface)) == (device, _key(interface))
+        a = _keyed(link.a) == (device, name_key(interface))
         end = device_b(link) if a else link.a
         return Port(device=end.device, interface=end.interface)
 
@@ -889,9 +917,7 @@ def compare(
     def moved(link: Link, end: Port, there: Port) -> Fix | None:
         """Move a link's end to where its cable is seen, unless the port seen
         is not in the topology or another link is documented on it."""
-        if there.device not in known or (there.device, _key(there.interface)) in (
-            documented
-        ):
+        if there.device not in known or _keyed(there) in documented:
             return None
         a = (link.a.device, link.a.interface) == (end.device, end.interface)
         old = link.a if a else device_b(link)
@@ -1027,8 +1053,8 @@ def compare(
         """Whether a device of ours seen on a link beyond our devices is one
         it is documented to reach as a neighbor: its MACsec far end, or a
         device on the same layer-2 service, on a circuit for transit."""
-        here = [(e.device, _key(e.interface)) for e in device_ends(link)]
-        far = (there.device, _key(there.interface))
+        here = [_keyed(e) for e in device_ends(link)]
+        far = _keyed(there)
         if any(far in secured.get(p, set()) for p in here):
             return True
         roles = link_roles(link, externals)
@@ -1075,14 +1101,11 @@ def compare(
         """A neighbor seen over a tunnel's own interface, as CDP shows one:
         checked against the tunnel's far end."""
         for here, there in (seen.ends, seen.ends[::-1]):
-            at = tunnel_at.get((here.device, _key(here.interface)))
+            at = tunnel_at.get(_keyed(here))
             if at is None:
                 continue
             tunnel, far = at
-            if (there.device, _key(there.interface)) == (
-                far.device,
-                _key(far.interface),
-            ):
+            if _keyed(there) == _keyed(far):
                 tunnel_checks.setdefault(tunnel.name, "confirmed")
                 return True
             tunnel_checks[tunnel.name] = "mismatch"
@@ -1122,13 +1145,11 @@ def compare(
 
     for seen in _adjacencies(topology, discovery, apart, rules or NeighborRules()):
         u, v = seen.ends
-        joined.add(
-            frozenset({(u.device, _key(u.interface)), (v.device, _key(v.interface))})
-        )
+        joined.add(frozenset({_keyed(u), _keyed(v)}))
         if on_tunnel(seen):
             continue
-        on_u = documented.get((u.device, _key(u.interface)))
-        on_v = documented.get((v.device, _key(v.interface))) if seen.known else None
+        on_u = documented.get(_keyed(u))
+        on_v = documented.get(_keyed(v)) if seen.known else None
         if on_u is not None and on_u is on_v:
             if _beyond(on_u):
                 observe(on_u, "far-end", u, v, seen)
@@ -1146,7 +1167,7 @@ def compare(
             drawn(seen, first)
         if on_u is None and on_v is None:
             between = f"{_name(u.device, u.interface)} – {_name(v.device, v.interface)}"
-            tunnel = any(_key(p.interface).startswith("tu") for p in (u, v))
+            tunnel = any(name_key(p.interface).startswith("tunnel") for p in (u, v))
             if seen.known:
                 ends = sorted(f"{e.device}:{e.interface}" for e in (u, v))
                 found = f"undocumented:{'--'.join(ends)}"
@@ -1250,19 +1271,18 @@ def compare(
             if any(d in silent for d in ends):
                 continue
             findings[link.id] = _not_seen(link, polled)
-    at_port_of = ports(topology)
     for t in topology.tunnels:
         b = t.b
         if t.name in tunnel_checks or (t.kind == "ip" and isinstance(b, TunnelPeer)):
             continue
-        a = (t.a.device, _key(t.a.interface))
+        a = _keyed(t.a)
         if isinstance(b, TunnelEnd):
             ends = [t.a.device, b.device]
-            seen_inside = frozenset({a, (b.device, _key(b.interface))}) in joined
+            seen_inside = frozenset({a, _keyed(b)}) in joined
         else:
             # To someone else's device: as its circuit shows it.
             ends = [t.a.device]
-            under = at_port_of.get((t.a.device, t.a.interface))
+            under = documented.get(a)
             seen_inside = under is not None and "far-end" in observed.get(under.id, {})
         if t.kind == "macsec" and t.neighbors != "inside":
             # Its far end seen beside it proves the circuit, not the encryption.
@@ -1437,7 +1457,7 @@ def _down_links(topology: Topology, state: Visibility) -> set[str]:
     return {
         ln.id
         for ln in topology.links
-        if {(e.device, e.interface) for e in device_ends(ln)} & state.down_ports
+        if any(state.port_down(e.device, e.interface) for e in device_ends(ln))
         or set(_devices(ln)) & state.down_devices
     }
 
@@ -1456,8 +1476,8 @@ class SimulatedDiscovery:
     really there: the provider's NTU, someone else's device, our router
     across a layer-2 path, or nothing; and the phones and printers on access
     ports. Some devices report over CDP with their platform and full port
-    names, others over LLDP with a domain and short port names. A cable
-    unplugged at the time is not seen.
+    names, others over LLDP with their DNS name (or their name and a domain)
+    and short port names. A cable unplugged at the time is not seen.
     """
 
     interval = timedelta(minutes=15)
@@ -1501,7 +1521,7 @@ class SimulatedDiscovery:
             None
         """
         seen = seen or visibility(self.state, at)
-        up, down, down_ports = seen.up, seen.down_devices, seen.down_ports
+        up, down = seen.up, seen.down_devices
         devices = {d.name: d for d in self.topology.devices}
         rows: dict[str, list[Neighbor]] = {d: [] for d in up}
         deaf = self.cabling.silent
@@ -1511,7 +1531,7 @@ class SimulatedDiscovery:
             return (
                 device in rows
                 and device not in deaf
-                and (device, interface) not in down_ports
+                and not seen.port_down(device, interface)
             )
 
         for cable in self.cabling.cables:
@@ -1539,11 +1559,8 @@ class SimulatedDiscovery:
                     continue
                 if (
                     there.device in down
-                    or {
-                        (here.device, here.interface),
-                        (there.device, there.interface),
-                    }
-                    & down_ports
+                    or seen.port_down(here.device, here.interface)
+                    or seen.port_down(there.device, there.interface)
                 ):
                     continue
                 rows[here.device] += _rows(
@@ -1571,7 +1588,10 @@ class SimulatedDiscovery:
         for r in [*shown, *beyond.over_tunnels(), *beyond.endpoints]:
             if not hears(r.device, r.interface) or r.remote in down | deaf:
                 continue
-            if set(r.needs) & down_ports or r.tunnel in seen.tunnels_down:
+            if (
+                any(seen.port_down(*p) for p in r.needs)
+                or r.tunnel in seen.tunnels_down
+            ):
                 continue
             remote = devices.get(r.remote)
             if remote is not None:
@@ -1633,11 +1653,12 @@ def _rows(
     old_name: str | None = None,
 ) -> list[Neighbor]:
     """The rows a device would report for one neighbor: over CDP from some,
-    over LLDP from others, and over both from NX-OS, which describes itself
-    differently over each: its name with the chassis serial after it over
-    CDP, and over LLDP its name alone, or, from about one in four, no
-    system name at all, only its chassis ID and management address. A
-    switch renamed sends both, its old name over LLDP.
+    over LLDP from others (by its DNS name, or its name and a domain), and
+    over both from NX-OS, which describes itself differently over each: its
+    name with the chassis serial after it over CDP, and over LLDP its name
+    alone, or, from about one in four, no system name at all, only its
+    chassis ID and management address. A switch renamed sends both, its old
+    name over LLDP.
 
     Args:
         port: The reporting device's port.
@@ -1708,7 +1729,7 @@ def _rows(
         return [
             Neighbor(
                 interface=port,
-                remote=remote.name + DOMAIN,
+                remote=remote.fqdn or remote.name + DOMAIN,
                 remote_port=short_interface(there.interface),
                 protocol="lldp",
                 capabilities=capabilities,

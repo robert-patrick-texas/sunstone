@@ -68,10 +68,10 @@
 - **One device, however the protocols describe it** (the user's rule). CDP and LLDP describe a neighbor differently: a short name and one with a domain, NX-OS's name with its chassis serial over CDP, an LLDP chassis ID with no system name. Rows on one port that name one device, or give its management address, are one neighbor; a row that names no one beside the one device seen over the other protocol is that device too. The exception is a port documented to show two kinds of neighbor, such as an NTU answering LLDP while CDP passes through to the far end: there a row that names no one is not taken for the far end. Without this, every NX-OS neighbor would be a second, unknown neighbor on its port.
 - **What a port shows can be more than one thing** (the user's choice). A carrier's NTU often answers LLDP itself while CDP passes through the service to our far end, so `neighbors` takes a list, and a port is confirmed when it shows each thing it says and nothing else; one showing only some of them offers to document what it shows.
 - **The service type is the carrier's, on transports and circuits** (the user's choice). E-LAN and E-Tree are multipoint, so they are transports, drawn as clouds; E-Line and E-Access are point to point, so they are a circuit's. Only E-LAN and E-Tree change reach and discovery; the rest, and `technology` (VPLS, MPLS EVPN, VXLAN EVPN, VPWS, 802.1Q-in-Q), are said and searched. An 802.1Q-in-Q trunk is a circuit that `carries` several networks, as any trunk does.
-- **A port channel has a CID of its own, and its members name it** (the user's choice). Members already said which channel they are in (`lag`), as NetBox's interfaces do, so `lags` adds only what the channel itself goes by, the way a tunnel has a CID and rides links that have theirs; a channel of one member is still a channel. A fix that retires a channel's last member, or moves it off, retires the channel with it, rather than leaving documentation the loader would refuse.
+- **A port channel has a CID of its own, and its members name it** (the user's choice). Members already said which channel they are in (`lag`), as NetBox's interfaces do, so `lags` adds only what the channel itself goes by (its `enterprise_id`), the way a tunnel has an ID of its own and rides links that have theirs; a channel of one member is still a channel. A fix that retires a channel's last member, or moves it off, retires the channel with it, rather than leaving documentation the loader would refuse.
 - **CDP over a tunnel is compared where it is seen, and never missed** (agreed in milestone 23). CDP runs over some point-to-point GRE tunnels and not others, and over multipoint ones not at all, so a tunnel with no CDP neighbor is checked "without CDP", never a finding; one whose far end is another device, or another tunnel interface, is a finding with no fix (the user's choice), since fixes change links only. MACsec is checked on its port where LLDP and CDP run inside it: not seeing its far end there while up is its circuit's finding.
 - **Endpoints are access, not findings.** A real collector sees every phone and printer on every access port, none of them documented, and would otherwise bury everything else. A neighbor that says it is only a phone or a host, on a port no link documents, is an endpoint, counted for its switch; one that says it is a switch, a router, or an access point stays a neighbor not in the topology, as the lab switches are.
-- **One CID field, and the Z side as the A side unless said.** The enterprise's ID for a connection is a circuit ID on a circuit and a cable ID on a cable, in the same field (`enterprise_cid`), since staff quote whichever the connection has. Both it and the carrier's ID (`circuit_id`, free-form, since the local exchange carrier's ID often travels with the carrier's) are the same at both sides unless the Z side has its own or none, and a circuit into a shared transport has only an A side. A circuit is named by the enterprise's CID wherever Sunstone names it; the carrier's is given where staff call the carrier.
+- **The enterprise's ID in three fields, one value each** (the owner, 2026-12-16, for SI-03). A circuit's ID is its `enterprise_circuit_id`, our own cable's is the link's `cable_id`, and a port channel's, tunnel's, or fabric's own is its `enterprise_id`. The carrier's ID is the circuit's `carrier_circuit_id`, free-form, since the local exchange carrier's ID often travels with the carrier's. Each is one value for the whole connection, as in hirdir and vakr. Until 0.15.0 one field, `enterprise_cid`, held a circuit's ID and a cable's, and each ID could differ by side, the Z side being the A side unless it said otherwise. An ID that belongs to one side alone is now a carrier's, in the circuit's `carriers` with its `side`. A connection is named by its circuit's `enterprise_circuit_id` wherever Sunstone names it, else by its `cable_id`, else by the carrier's ID; the carrier's is given where staff call the carrier. These IDs stand alone: the segments of a circuit, in the order of its path, wait for hirdir to build them (its P-348).
 - **Networks are slices, not kinds of link.** A link says which networks it carries, with the numbers each end knows them by, since VLAN 30 at one end can be VLAN 400 at the other, and Tunnel12 can meet Tunnel36. Tunnels and fabrics are lists of their own, not links: impact and problems stay physical, since a tunnel counted as a link would be a second path beside the very circuit it rides, overstating redundancy. A "what if" follows failures through the layers separately (below).
 - **NetBox's and Nautobot's names where they have the object**: tenants, provider networks (transports here), and tunnels with hub, spoke, and peer terminations, so importing from them later is a mapping, not a translation. An organization's own words for these (`terms`) go in the topology file and change only what is shown and what search finds; the file itself keeps Sunstone's keys, so there is one format.
 - **A transport has no place on a map.** The map keeps to geography: sites name the transports they have circuits into, and tunnels are arcs between sites. The logical view gives transports and fabrics places of their own, abstract rather than geographic, with what the networks shown ride drawn faintly only at their own sites: the whole of the circuits under grey is every circuit there is. A layout puts a transport in the middle of the sites whose circuits go into it, often on the hubs or on a fabric over it, so afterwards transports, fabrics, and external nodes are moved off anything they landed on.
@@ -85,14 +85,14 @@
 - **A tenant's network reaches across what it rides.** It has no tunnels of its own, so its handoffs reach each other when the network it rides joins them now: red-bravo loses Memphis when grey does.
 - **Tunnels are worked out from the circuits up,** each riding a network whose own tunnels are already settled, so blue's state decides grey's. A tunnel to an external node is up while its device reaches a transport through what it rides. The physical status and impact still count only cables and circuits.
 - **"What if" follows failures through the layers on the server.** The tunnels riding what fails are worked out again from the circuits up, as the simulator works them out: a tunnel live state shows down stays down, and spoke-to-spoke tunnels built now stay up while their ends reach each other. Every network's status is then worked out by the rules live status follows, both with and without the failures, so the two are compared alike. A network is listed when it loses a tunnel, a link, or a site, or its status, reasons, or caveats change; that is how "blue stays up" comes to be said, from the caveat black's lost circuits give it. What the failures are compared with, every status without them, is the same for every failure asked about at one moment, so it is worked out once for the healthy network and once for each live moment asked about, and kept for the last 16 moments. Through the API on the 3,000-device sample, a "what if" takes 90 ms on the healthy network and 106 ms at a live moment (0.34 s and 0.38 s before 0.6.0); eight people asking at once wait 0.9 s and 1.4 s at the median (2.1 s and 3.0 s before), since one server process works them out in turn. It is worked out only when someone asks: selecting something asks nothing.
-- **Shared risk is what takes two or more tunnels down at once, on its own.** Every device and link in the networks beneath a network, other than its tunnels' own ends, and every provider of the circuits among them, is failed alone on the network as documented with everything up; those that take two or more of its tunnels are its shared risks, ranked by the sites they cut off, then the tunnels they take, so what a network cannot ride out comes first. A branch's one Internet circuit taking both its tunnels to the hubs is a risk, but its MPLS tunnels keep the branch in corp. A provider counts because its circuits fail together when it does, at different sites and into different transports; a transport does not, since the Internet as a whole does not fail. Worked out once per version of the documentation, in the background at startup: about 0.07 s on the layered sample (62 risks over 5 networks) and 0.1 s on the 3,000-device one (68 over corp). With Live on, they are worked out again on top of what is down, once for each set of things down and kept for the last 16 (0.08 s on the layered sample, 0.12 s on the 3,000-device one): only what is still up is failed, only tunnels still up count, and an item is new when it was no risk of that network on the network as documented. New items are a risk of their own, apart from old ones with the same consequence, so the one circuit left at a site does not hide among the provider and switches that were risks already.
+- **Shared risk is what takes two or more tunnels down at once, on its own.** Every device and link in the networks beneath a network, other than its tunnels' own ends, and every carrier on the circuits among them, the primary one and the others, is failed alone on the network as documented with everything up; those that take two or more of its tunnels are its shared risks, ranked by the sites they cut off, then the tunnels they take, so what a network cannot ride out comes first. A branch's one Internet circuit taking both its tunnels to the hubs is a risk, but its MPLS tunnels keep the branch in corp. A carrier counts because the circuits it is on fail together when it does, at different sites and into different transports; a transport does not, since the Internet as a whole does not fail. Worked out once per version of the documentation, in the background at startup: about 0.07 s on the layered sample (62 risks over 5 networks) and 0.1 s on the 3,000-device one (68 over corp). With Live on, they are worked out again on top of what is down, once for each set of things down and kept for the last 16 (0.08 s on the layered sample, 0.12 s on the 3,000-device one): only what is still up is failed, only tunnels still up count, and an item is new when it was no risk of that network on the network as documented. New items are a risk of their own, apart from old ones with the same consequence, so the one circuit left at a site does not hide among the carrier and switches that were risks already.
 - **A problem says what fixing it would bring back** (the user's choice over saying what it does on its own). Everything down now is compared with everything down but it, so when two circuits down at a branch only together take it off blue, each says fixing it brings the branch back, which is true of each and says what to fix; on its own, each would say that blue stays up, exactly when it does not. Fixing an outage brings back its devices down and every link down at it or inside it; a tunnel down while everything it rides works is down of its own accord and stays down. Only named networks are answered: the whole network's part is the problem's physical impact, and its status is most of the work (74 ms on the 3,000-device sample, against about 1 ms for each named network). Answers are worked out while each moment is built and kept for as long as the same things are down, since problems last minutes and moments come every 10 seconds: on the 3,000-device sample, about 55 ms for its 10 or so outages and links down when what is down changes, and 3 ms otherwise.
 - **A partition is counted between a group's own parts:** the groups directly inside it, each taken as one, and the devices in it directly. Counting every device as a part made a site split inside itself read as its region and the whole network partitioned too, which rule 1 already keeps at the site; a "what if" of hou-blu-01 had the whole network "partitioned into 20 parts". The Internet joins the circuits into it, which belong to the whole, so sites joined only across it are not partitioned at the top.
 - **Problems and events follow the networks chosen, by the logical view's rule.** Something is theirs if it is part of one of them, or of a network beneath one at that network's sites: with grey chosen, a circuit down at a grey site is grey's, though only black carries it, and one at a site grey does not reach is not. A problem is also theirs when it takes something from one of them, or when what it fails or cuts off is theirs. The header and tab keep counting every problem, so choosing a network never hides that something is wrong elsewhere, and the list says how many it leaves out.
 - **Regions are the chosen network's own, else the topology's.** With one network chosen that names regions (grey-west, grey-east), problems and events go by those; otherwise by the region each site is in, and sites in none are in "No region". A problem goes under the region of its one site (its device's, its site, or its first link's A end); an event row is kept for a region when anything it is of is there, so a circuit between two regions shows under both. Events stay in time order, with the region a filter rather than a grouping, since what happened when is the point of them (the user's choice).
 - **Spoke-to-spoke tunnels are drawn as live state reports them,** not listed in the topology: DMVPN-INET's 15 spokes in the layered sample could build 105, and only those up now are drawn (2 to 5 at a time over a simulated day, measured every 30 minutes). The logical graph is built again only when that set changes, and with the same layout the view keeps its zoom.
 - **Overrides are Sunstone's own, apart from fixes** (the user's model, for a status dashboard fed by tools that do not always say things as the operations center needs). A fix corrects the documentation and is meant for the source of truth; an override is an exception kept here, never sent anywhere, that outlasts the topology file being replaced. So a fix that no longer applies stops the server, naming it, while an override whose target is gone is kept and says it is not applied, for someone to withdraw. Each is on one object or port, or, as a rule, on everything that matches.
-- **A rename changes the name shown, not the key** (the user's choice). A device's or external node's name is the key everything uses: links, live state, history, fixes, and saved handovers. So the views show the new name, and replace it as a whole word in what the server writes (problem titles, findings, events, the handover), while the topology's name stays everywhere underneath, and withdrawing the rename shows everything as it was. A site's name is not its key, so a site renamed is renamed in the topology served. Discovery matches a device's new name and aliases, as it matches its name with a domain.
+- **A rename changes the name shown, not the key** (the user's choice). A device's or external node's name is the key everything uses: links, live state, history, fixes, and saved handovers. So the views show the new name, and replace it as a whole word in what the server writes (problem titles, findings, events, the handover), while the topology's name stays everywhere underneath, and withdrawing the rename shows everything as it was. A site's name is not its key, so a site renamed is renamed in the topology served. Discovery matches a device's new name and aliases, as it matches its name, host name, and FQDN.
 - **Hiding from status is priority `ignored`** (the user's choice), on the link, a port channel's members, the device, every device at a site, or the external node. A device rated ignored now keeps its own going down out of status, problems, Events, and the handover too, but what it cuts off still counts: a site whose WAN router is hidden still reads offline when the router is down, since its access switches are cut off with it.
 - **An override the server works from works everything out again,** as a fix does: a lock, a rename, an alias, hiding from status, and the two kinds on a port. Making one takes about 0.33 s on the 3,000-device sample, and the next problems about 0.9 s. Tags, labels, and hiding from the map are only shown, so making one changes the list alone (10 ms). Locks, sites renamed, and hiding from status are made together and the topology validated once, 0.83 s on that sample however many there are, and one at a time only when the topology refuses one.
 - **An override expires when next asked for.** There is no timer: each request checks whether one that applies has expired since the documentation was worked out, and works it out again if so. Replaying an earlier moment applies the overrides there are now, as it applies today's expectations.
@@ -108,11 +108,16 @@
 - **One page, prerendered with relative paths,** so the same build works at a site's root and under any path a reverse proxy gives it. SvelteKit writes a fallback page with paths from the root, so the single page is prerendered as an empty shell instead; it finds its files and the API (`api/...`) relative to itself, and SvelteKit works out the base from where the browser loaded it. A Playwright test plays a proxy at `/sunstone/` and fails if the page asks for anything outside it.
 - **The app is given its clock.** `create_app` takes `now`, a function that says what time it is, as the updater does, and the monitor and the discovery log take it from there; left out, it is the real time. The simulated network takes devices down by the hour, and their discovery findings with them, so tests that name a finding failed at some hours: five backend tests, in about a quarter of the day's quarter hours. Those tests now give the app a clock that starts at a fixed quiet moment and ticks. Chosen over a time-travel library in the tests, which adds a dependency, and over a state source with everything up, which hides the simulated cabling one test relies on (the owner, 2026-12-03).
 - **One master time zone for every time shown** (the owner, 2026-12-10). Sunstone shows every time in one zone, the `time_zone` setting: America/New_York unless an organization sets another. hirdir has the same setting, with the same name and default, and the tools that work together should be set to one zone. The server keeps and sends every time in UTC. The browser shows each in the zone shown, never in its own zone, so two people who name a time mean the same moment. Times are on the 24-hour clock, and graphs, the time slider, and a time in full name their zone. A site's own `time_zone` is information only: its panel shows the local time there, for the operator who calls the site. Events, problems, and graphs keep to the master zone. On-call rotations and shift changes keep a zone of their own, since it says when turns and shifts change. One that names none takes the master zone; before 0.14.0 it took UTC. A view can show another zone for a while, to check business hours at a site: the selected site's, or another zone the sites use. The page's address keeps the choice, so a shared link shows the same times, and a visit without it starts on the master zone. A time typed into a form is read in the zone shown, named beside the field, so what someone types is what they see. The handover and incident messages are written in the master zone and name it, since they are read outside Sunstone.
+- **The shared names, and no old ones** (the owner, 2026-12-16: breaking changes are fine). Sunstone takes the field names it shares with hirdir and vakr (SI-02, SI-03, and SI-05, below). It reads no old name: the loader refuses `lat`, `lon`, `provider`, `circuit_id`, and `enterprise_cid` as it refuses any unknown key, and nothing saved is converted. The proposal was to read the old names for one release, as netops-contract's D-05 still says. A topology, an on-call directory, a saved handover, or a saved fix with an old name stops the server, and `sunstone check` names the file. A saved override or rule that locks an old field is not applied, and says why: "No field lat".
+- **A site needs no coordinates** (the owner, 2026-12-16, for SI-02). Inventories often hold a site's address without its coordinates, so `latitude` and `longitude` are optional. A US site without them is placed by its ZIP code, else its city and state, else its state, from the US Census Bureau's 2025 gazetteer files, which the package carries: no service is asked, no key is needed, and the answer is the same every time. The files are public and cover the US only, so an address elsewhere gives no position. A position found this way is approximate, and the API and the site's details say what it came from. A site with no position goes on a small ring in the middle of the others, marked "Needs location", rather than off the map as SI-09 proposed: the operator sees what is missing. The simulator puts such a site at the mean of the others' positions, for its round-trip times.
+- **Positions online, asked by the server, and off by default** (the owner, 2026-12-16). An approximate position is the middle of a ZIP code at best, so a site's details can look its address up online. There are two services: the US Census Bureau's geocoder, for US addresses, with no key; and a Nominatim server, OpenStreetMap's or the organization's own, for any country. When both are on, the Census Bureau's takes the US addresses and Nominatim the rest. Both stay off until the settings turn them on, since each sends a site's address outside. Sunstone's server asks, never the browser, through self-update's HTTP code, so its proxy and trusted CAs apply. It keeps Nominatim's usage policy: one request a second at most, a User-Agent that names Sunstone, and the credit shown. A position found is saved as two overrides, of the site's latitude and longitude, made in one request, together or not at all, so a site with no coordinates takes both. It is never written into the topology, which is the source's to keep.
+- **Discovery matches a neighbor by name, host name, and FQDN** (the owner, 2026-12-16, for SI-02). A device names itself over LLDP and CDP by its host name, often with its domain, and that need not be the name the topology gives it. hirdir holds both, so a device takes `hostname` and `fqdn` too. Discovery matches a neighbor's name against each device's name, host name, and FQDN, ignoring case, before it tries the short form (no domain, no NX-OS serial). The short form is matched against those, and against the short form of each device's host name and FQDN, so `core-a.example.com` finds the device whose FQDN is `core-a.dal.example.net`. A short form that two devices share matches neither. The loader refuses two devices that share any of these, so a name seen never fits two devices. The simulator sends a device's FQDN where it adds a domain.
 
 ## Proposed: working with hirdir and vakr
 
-Proposed on 2026-11-26 and not built yet. These are working answers for the owner to
-confirm or correct. hirdir is the owner's inventory, the source of truth for places,
+Proposed on 2026-11-26. SI-02, SI-03 and SI-05 are built in 0.15.0, with the owner's
+answers of 2026-12-16. The others are not built yet: they are working answers for the
+owner to confirm or correct. hirdir is the owner's inventory, the source of truth for places,
 devices, the catalog of models, people and circuits. vakr is the owner's monitor, the
 source of what is seen. [Integrations](https://github.com/robert-patrick-texas/hirdir/blob/main/docs/integrations.md),
 on hirdir's site, says how the three fit together: who owns each fact, the keys and the
@@ -125,8 +130,8 @@ read. No project reads another's API for its inventory. The format, its checker,
 decisions that bind every project (D-01 and on, some still open) are in a repository
 of their own,
 [netops-contract](https://github.com/robert-patrick-texas/netops-contract). The field
-names in SI-02, SI-03 and SI-05 are agreed. The proposals below say what each decision
-changes here. None of them is built, but for a site's `time_zone`.
+names in SI-02, SI-03 and SI-05 are agreed, and built in 0.15.0. The proposals below say
+what each decision changes here.
 
 The owner, on 2026-11-26: "The goal is to shape these projects to move toward one
 another to enable integration and move to common approaches where it makes sense,
@@ -166,36 +171,69 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     same milestone as SI-09, the import from hirdir, since until that import no record
     has an `hid`; from the first import, saved state survives a rename in hirdir. The
     owner, 2026-11-26: "a, build SI-01 together with SI-09".
-- **SI-02. Fields Sunstone shares with hirdir take hirdir's names.**
-  - **Sites.** `lat` and `lon` become `latitude` and `longitude`, and are optional
-    (SI-09). A site's `time_zone`, an IANA name, is built in 0.14.0 as information: its
-    panel shows the local time there. It does not set the zone of the site's maintenance
-    windows: those, like every typed time, are read in the zone shown. The rest of SI-02
-    waited for hirdir, vakr and Sunstone to agree on the field names, and they now do
-    (2026-12-12).
-  - **Devices.** A device from a source names its site by `site_hid` (a site code is
-    still accepted) and takes `hostname` and `fqdn`. `mgmt_ip` stays Sunstone's own,
-    filled from hirdir's primary management address.
-  - **Old names.** The loader accepts them for one release, and `sunstone check` says
-    which to rename. This holds for SI-03 too (D-05).
-- **SI-03. A circuit has hirdir's fields, the same as vakr's.**
-  - **The block.** A link's `circuit` holds:
-    - `circuit_hid` and `enterprise_circuit_id`;
+- **SI-02. Fields Sunstone shares with hirdir take hirdir's names.** Built in 0.15.0, with
+  the owner's answers of 2026-12-16.
+  - **Sites.** `lat` and `lon` became `latitude` and `longitude`. They are optional, and
+    a site gives both or neither. A site takes hirdir's address fields: `address1`,
+    `address2`, `city`, `state`, `postal_code` and `country`. A site's `time_zone`,
+    an IANA name, is built in 0.14.0 as information: its panel shows the local time
+    there. It does not set the zone of the site's maintenance windows: those, like every
+    typed time, are read in the zone shown.
+  - **Positions.** A US site without coordinates is placed by its ZIP code, else its city
+    and state, else its state, from the US Census Bureau's 2025 gazetteer files in the
+    package. A site with no position goes on a ring on the map, marked "Needs location".
+    Two online services can find a site's position, both off by default: the Census
+    Bureau's geocoder and a Nominatim server. Sunstone's server asks them, and a position
+    found is saved as an override.
+  - **Devices.** A device takes `hostname` and `fqdn`. Discovery matches a neighbor by a
+    device's name, host name or FQDN, ignoring case, then by their short forms, and no
+    two devices may share one.
+    `mgmt_ip` stays Sunstone's own, to be filled from hirdir's primary management
+    address. A device's `site` stays a site code: `site_hid` waits for SI-01, as every
+    HID does.
+  - **Old names.** None is read, and nothing saved is converted (the owner, 2026-12-16:
+    breaking changes are fine). The proposal was to read them for one release, with
+    `sunstone check` naming each to rename (netops-contract's D-05). This holds for
+    SI-03 too.
+- **SI-03. A circuit has hirdir's fields, the same as vakr's.** Built in 0.15.0, with the
+  owner's answers of 2026-12-16.
+  - **The block.** A circuit, on a link, port channel, tunnel or fabric, holds:
+    - `carrier`, the primary carrier, which it needs, and `carrier_circuit_id`;
+    - `enterprise_circuit_id`;
     - `circuit_type`, from hirdir's list;
-    - `carrier` and `carrier_hid`, the primary carrier, and `carrier_circuit_id`;
-    - `carriers`, a list of the other carriers, each with `carrier`, `carrier_hid`,
-      `role`, `side` (`a`, `z` or blank) and `carrier_circuit_id`;
-    - `port_mbps`, `down_mbps` and `up_mbps`, in Mb/s with at most two decimals.
-      `down_mbps` is the rate toward the A side.
-  - **What it replaces.** `enterprise_cid` becomes the single `enterprise_circuit_id`.
-    `provider` becomes `carrier`. `circuit_id` becomes `carrier_circuit_id`, and an
-    ID that belongs to one side alone goes in `carriers` with its `side`. The owner
-    confirmed on 2026-11-26 that `enterprise_circuit_id` is one value for the whole
-    circuit, and named the carrier's `carrier_circuit_id`: "id is the value not number".
+    - `carriers`, a list of the other carriers, each with `carrier`, `role`
+      (netops-contract's `local_exchange`, `cross_connect`, `last_mile` or `other`),
+      `side` (`a`, `z` or none) and `carrier_circuit_id`;
+    - `port_mbps`, `down_mbps` and `up_mbps`, in Mb/s, with at most two decimals as
+      written (netops-contract's D-18). `down_mbps` is the rate toward the A side.
+  - **Three ID fields, one value each.** `enterprise_cid` is gone. A circuit's own ID is
+    its `enterprise_circuit_id`, our own cable's is the link's `cable_id`, and a port
+    channel's, tunnel's or fabric's is its `enterprise_id`. `circuit_id` became
+    `carrier_circuit_id`. Each ID is one value, so the `{a, z}` form is gone, and with it
+    the rule that blanked the Z side into a shared transport. An ID that belongs to one
+    side alone goes in `carriers` with its `side`. The owner confirmed on 2026-11-26 that
+    `enterprise_circuit_id` is one value for the whole circuit, and named the carrier's
+    `carrier_circuit_id`: "id is the value not number".
+  - **The carrier.** `provider` became `carrier` wherever it meant a circuit's or a
+    transport's carrier: a transport's `carrier`, on-call's `carriers[].carrier` and a
+    route's `carriers`, the `carrier` kind of a "what if" and of a shared risk, and
+    `fail=carrier:NAME` in the page's address. The value `provider` of a link's
+    `neighbors`, the provider's equipment, stays.
+  - **Every carrier on a circuit fails with it.** A "what if" of a carrier, and a shared
+    risk, take every circuit the carrier is on: as the primary carrier, or in
+    `carriers`. A circuit's details offer "What if X fails?" for each of its carriers.
+    On-call routes and carriers' contacts stay on the primary carrier.
+  - **Rates.** A load is a percentage of the circuit's rate that way, `down_mbps` toward
+    the A side or `up_mbps` toward the Z side where it gives one, not of the port's speed
+    (netops-contract's D-06). The state source works the percentage out; Sunstone works
+    none out from a speed, so the simulator is as it was.
   - **What stays Sunstone's.** `type` (`carrier`, `cross-connect`), `service` and
     `technology` stay, until hirdir holds them.
-  - **References.** A resource's `circuits` name a circuit by `enterprise_circuit_id`, as
-    now, or by `circuit_hid`. On-call's `carriers[].provider` becomes `carrier`.
+  - **References.** A resource's `circuits` name a circuit by `enterprise_circuit_id`, and
+    by `circuit_hid` once SI-01 is built.
+  - **Not built.** `circuit_hid` and `carrier_hid` wait for SI-01. The segments of a
+    circuit, in the order of its path, wait for hirdir's P-348: until then `carriers` is
+    a list in no order, and each ID stands alone.
   - **A transport from a carrier network** in hirdir carries that network's `hid` and
     `carrier`.
 - **SI-04. A device's model and type come from hirdir's catalog.**
@@ -210,16 +248,24 @@ enterprise circuit ID, same fields with same content across the tools/projects."
     follows its `type`.
   - **The lists of types and functions** are hirdir's, and a site may change them, so
     Sunstone does not hard-code them.
-- **SI-05. Port names are compared by one rule, hirdir's (its P-331).**
+- **SI-05. Port names are compared by one rule, hirdir's (its P-331).** Built in 0.15.0.
   - **The rule.** Spaces are taken out, the name is in lower case, and a short form of a
     type is written out in full from one table, with no prefix guessing: `Tw` and `Twe`
     are two types. The table and its test vectors are `contract/interface-names.json` in
-    netops-contract, and Sunstone tests against a copy. A form the file marks as proposed,
-    such as `Et`, is used only after a check against names from real devices (D-08).
-  - **Where it applies.** Live state, discovery, fixes and overrides all compare ports
-    in that form, and the topology keeps each name as it was written.
-  - **Why.** Today discovery reads short port names and live state does not, so vakr's
-    `Gi1/0/1` would miss a link end written `GigabitEthernet1/0/1`.
+    netops-contract. The package carries a copy, with netops-contract's licence beside it
+    (D-14), and Sunstone's tests run every vector whose forms are not proposed. A form the
+    file marks as proposed, such as `Et`, is not used until it is checked against names
+    from real devices (D-08).
+  - **Where it applies.** One function, `name_key` in `ports.py`, gives that form. The
+    server's live state (problems and status), discovery, fixes, overrides and the
+    loader's checks compare ports only through it, so one port written two ways on a
+    device is an error, as two links on one port are. The topology
+    keeps each name as it was written, and the discovery simulator still writes short
+    names, as devices do. The page still matches a live reading to its link by the
+    port's name as written, as the live state simulator writes it. vakr's readings
+    (SI-08) need the page to follow the rule too.
+  - **Why.** Discovery read short port names and live state did not, so vakr's
+    `Gi1/0/1` would have missed a link end written `GigabitEthernet1/0/1`.
 - **SI-06. Stacks, clusters and controller domains, from hirdir's device groups.**
   - **The list.** A `groups` list holds `hid`, `name`, `type` (`stack`, `cluster`,
     `controller_domain`, `custom`), `managed_as`, `expected_members`, and `members`, each
@@ -264,8 +310,9 @@ enterprise circuit ID, same fields with same content across the tools/projects."
   - **The token.** vakr's integration reader (vakr's ADR-037), and never a kiosk token,
     which has the operator role (D-09). SI-08 waits until vakr has built the reader.
 - **SI-09. The topology in two parts: what is generated from hirdir, and Sunstone's own.**
-  - **The source is a bundle** (D-01), and not hirdir's API: the one hirdir 0.9.20 writes
-    (its P-346). Sunstone can then take a bundle from another tool later.
+  - **The source is a bundle** (D-01), and not hirdir's API: the one hirdir writes from
+    0.9.20 on (its P-346); 0.9.23 is published. Sunstone can then take a bundle from
+    another tool later.
   - **The generated part.** An import of the bundle writes `<name>.source.yaml`, holding:
     - regions, sites, locations, devices, groups and operators;
     - circuits as WAN links: to a device where the Z side is a location, to a transport
@@ -274,8 +321,9 @@ enterprise circuit ID, same fields with same content across the tools/projects."
   - **Sunstone's own part** keeps cables and LAN links, networks and layers, expected
     neighbours, resources and priorities. The loader joins the two parts. Sunstone's
     part refers to the records of the generated part, and never defines them again.
-  - **Sites without coordinates** are left off the geographic map, listed as having no
-    coordinates, and shown in every other view.
+  - **Sites without coordinates** are placed as SI-02 places them since 0.15.0: by their
+    address where it gives a position, else on a ring on the map, marked "Needs
+    location". They show in every other view.
   - **What hirdir's intent does.** A device hirdir does not expect online takes
     `priority: ignored`. Drafts and retired records are left out.
   - **What is missing from a bundle** is not taken as deleted. Only a tombstone, or a

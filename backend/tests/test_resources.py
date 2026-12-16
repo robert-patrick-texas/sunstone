@@ -24,7 +24,7 @@ INET_D1 = "d-wan-01:i1"
 
 def changed(topology: Topology, edit: Callable[[dict[str, Any]], None]) -> Topology:
     """The topology with its data edited."""
-    data = topology.model_dump(exclude={"links": {"__all__": {"id"}}})
+    data = topology.model_dump(exclude_computed_fields=True)
     edit(data)
     return Topology.model_validate(data)
 
@@ -163,21 +163,30 @@ def test_a_downstream_link_says_who_answers(topology: Topology) -> None:
 
 @pytest.fixture
 def resourced(topology: Topology) -> Topology:
-    """The topology with CIDs on its circuits, an Internet circuit at C too,
-    a fabric over black, and resources: the ways out, blue's tunnel, the
-    fabric, and all three."""
+    """The topology with enterprise IDs on its circuits, an Internet circuit
+    at C too, a carrier's circuit for the cable between A and B, a fabric
+    over black, and resources: the ways out, blue's tunnel, the fabric, and
+    all three."""
 
     def edit(d: dict[str, Any]) -> None:
+        a = at(d, "a-wan-01:i1")
         d["links"].append(
-            {**at(d, "a-wan-01:i1"), "a": {"device": "c-wan-01", "interface": "i1"}}
+            {
+                **a,
+                "a": {"device": "c-wan-01", "interface": "i1"},
+                "circuit": {**a["circuit"]},
+            }
         )
         for a_end, cid in (
             ("a-wan-01:i1", "A-INET"),
             (INET_D1, "D-INET-1"),
             ("d-wan-01:i2", "D-INET-2"),
         ):
-            at(d, a_end)["enterprise_cid"] = cid
-        at(d, AB)["enterprise_cid"] = {"a": "A-B", "z": "B-A"}
+            at(d, a_end)["circuit"]["enterprise_circuit_id"] = cid
+        at(d, AB)["circuit"] = {
+            "carrier": "Mesa Carrier",
+            "enterprise_circuit_id": "B-A",
+        }
         d["fabrics"] = [
             {
                 "name": "F",
@@ -300,11 +309,13 @@ def test_what_if_lists_the_resources_it_changes(resourced: Topology) -> None:
 
 def test_the_loader_rejects_resources_that_do_not_add_up(topology: Topology) -> None:
     def edit(d: dict[str, Any]) -> None:
-        at(d, "a-wan-01:i1")["enterprise_cid"] = "X-1"
-        at(d, INET_D1)["enterprise_cid"] = "X-1"
+        at(d, "a-wan-01:i1")["circuit"]["enterprise_circuit_id"] = "X-1"
+        at(d, INET_D1)["circuit"]["enterprise_circuit_id"] = "X-1"
+        # A cable's ID names no circuit.
+        at(d, AB)["cable_id"] = "C-1"
         d["resources"] = [
             {"name": "Empty"},
-            {"name": "Odd", "circuits": ["NOPE", "X-1"], "tunnels": ["T", "T"]},
+            {"name": "Odd", "circuits": ["NOPE", "X-1", "C-1"], "tunnels": ["T", "T"]},
             {"name": "Loop", "resources": ["Round"], "fabrics": ["F"]},
             {"name": "Round", "resources": ["Loop", "Gone"]},
             {"name": "Empty", "tunnels": ["BLUE-A-D"]},
@@ -318,6 +329,7 @@ def test_the_loader_rejects_resources_that_do_not_add_up(topology: Topology) -> 
         "resource 'Empty' has no members",
         "resource 'Odd' names unknown circuit 'NOPE'",
         "resource 'Odd' names circuit 'X-1', which 2 links have",
+        "resource 'Odd' names unknown circuit 'C-1'",
         "resource 'Odd' names unknown tunnel 'T'",
         "resource 'Odd' names tunnel 'T' twice",
         "resource 'Loop' names unknown fabric 'F'",

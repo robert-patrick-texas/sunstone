@@ -1,0 +1,52 @@
+AK	Alaska	63.682	-150.027
+AL	Alabama	32.8541	-86.7266
+AR	Arkansas	34.7703	-92.313
+AZ	Arizona	34.6311	-112.5772
+CA	California	37.2098	-119.7498
+CO	Colorado	39.1189	-105.7176
+CT	Connecticut	41.817	-72.5759
+DC	District of Columbia	38.9042	-77.0165
+DE	Delaware	39.0971	-75.503
+FL	Florida	28.556	-82.526
+GA	Georgia	32.6658	-83.4259
+HI	Hawaii	20.8559	-156.6016
+IA	Iowa	42.0375	-93.4661
+ID	Idaho	44.2734	-114.2523
+IL	Illinois	40.1293	-89.3653
+IN	Indiana	39.783	-86.1358
+KS	Kansas	38.3472	-98.2014
+KY	Kentucky	37.5526	-85.269
+LA	Louisiana	31.0885	-91.9833
+MA	Massachusetts	42.3117	-71.9403
+MD	Maryland	38.9916	-76.5609
+ME	Maine	45.4093	-68.6666
+MI	Michigan	44.3314	-85.57
+MN	Minnesota	46.0205	-94.2666
+MO	Missouri	38.2167	-92.4299
+MS	Mississippi	32.7606	-89.5222
+MT	Montana	47.2218	-109.233
+NC	North Carolina	35.705	-79.2515
+ND	North Dakota	47.5814	-100.331
+NE	Nebraska	41.3939	-99.7269
+NH	New Hampshire	43.5191	-71.4254
+NJ	New Jersey	40.2825	-74.7037
+NM	New Mexico	34.555	-105.8906
+NV	Nevada	39.9002	-117.0472
+NY	New York	42.91	-75.6636
+OH	Ohio	40.2789	-83.0075
+OK	Oklahoma	35.5546	-97.4094
+OR	Oregon	44.1631	-120.3716
+PA	Pennsylvania	40.9093	-77.8477
+PR	Puerto Rico	18.2187	-66.4369
+RI	Rhode Island	41.6751	-71.5803
+SC	South Carolina	34.0291	-80.898
+SD	South Dakota	44.3845	-99.9757
+TN	Tennessee	35.8434	-86.4172
+TX	Texas	31.2055	-99.3599
+UT	Utah	39.3734	-111.5769
+VA	Virginia	37.3707	-78.8109
+VT	Vermont	44.0034	-72.3696
+WA	Washington	47.1244	-120.6767
+WI	Wisconsin	44.4614	-90.0388
+WV	West Virginia	38.6993	-80.7317
+WY	Wyoming	42.9776	-106.7682

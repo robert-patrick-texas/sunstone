@@ -140,6 +140,8 @@ def applied(topology: Topology, fixes: list[Fix]) -> Topology:
             fixes would leave the documentation invalid (two links on one
             port, say).
     """
+    if not fixes:
+        return topology
     links = list(topology.links)
     for fix in fixes:
         if fix.before is None:
@@ -162,7 +164,8 @@ def applied(topology: Topology, fixes: list[Fix]) -> Topology:
                     "neighbors": fix.after.neighbors,
                 }
             )
-    lags = [lag for lag in topology.lags if lag_members(lag, links)]
+    in_lag = lag_members(links)
+    lags = [lag for lag in topology.lags if (lag.a.device, lag.a.interface) in in_lag]
     try:
         return Topology.model_validate({**dict(topology), "links": links, "lags": lags})
     except ValidationError as e:

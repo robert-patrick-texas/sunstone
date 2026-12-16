@@ -35,7 +35,7 @@ def test_a_zone_file_with_no_iana_name_is_refused(
         known_zone(name)
     with pytest.raises(ValidationError, match="Unknown time zone"):
         Settings.model_validate({"time_zone": name})
-    site = {"code": "HOU", "name": "Houston", "lat": 29.8, "lon": -95.4}
+    site = {"code": "HOU", "name": "Houston", "latitude": 29.8, "longitude": -95.4}
     with pytest.raises(ValidationError, match="Unknown time zone"):
         Site.model_validate({**site, "time_zone": name})
     monkeypatch.setattr(sys, "argv", ["sunstone", "check", "--time-zone", name])

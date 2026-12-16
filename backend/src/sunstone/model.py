@@ -10,16 +10,17 @@ one of the network's own devices.
 
 Each connection also says what carries it and what it is for. ``medium`` is
 what carries the bits at our port (fiber, copper, radio). A link with a
-``circuit`` crosses a provider's path: a carrier's service, or a provider's
-cable such as a co-location cross-connect; one without is our own cable,
-fiber, or radio. ``edges`` are its roles at the edge of the enterprise
-(access, transit, interconnect, ingress, egress, peering, open), set by
-routing policy at each site and so documented, never worked out from the
-transport; Sunstone implies them only where the far end leaves no doubt
-(``link_roles``). ``neighbors`` says what LLDP and CDP should show on our
-port. Links, tunnels, and fabrics carry the IDs operations staff quote: the
-enterprise's own CID (a cable ID on our own cables) and the carrier's, each
-the same at the A and Z sides unless the Z side has its own or none.
+``circuit`` crosses a carrier's path: its service, or its cable such as a
+co-location cross-connect; one without is our own cable, fiber, or radio.
+``edges`` are its roles at the edge of the enterprise (access, transit,
+interconnect, ingress, egress, peering, open), set by routing policy at each
+site and so documented, never worked out from the transport; Sunstone
+implies them only where the far end leaves no doubt (``link_roles``).
+``neighbors`` says what LLDP and CDP should show on our port. Connections
+carry the IDs operations staff quote, each one value: our own cable's
+(``cable_id``); a port channel's, tunnel's, or fabric's own
+(``enterprise_id``); and in a circuit, the enterprise's and the carriers'.
+Sites, devices, and circuits take the field names hirdir and vakr use.
 
 A named network is a slice of the whole: the links that carry it, the
 tunnels and fabrics in it, and the transports whose circuits are in it.
@@ -31,10 +32,12 @@ terminations.
 
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
+from decimal import Decimal
 from functools import cached_property
-from typing import Any, Literal, NamedTuple, Self, get_args
+from typing import Annotated, Any, Literal, NamedTuple, Self, get_args
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -43,6 +46,7 @@ from pydantic import (
     model_validator,
 )
 
+from sunstone.ports import name_key
 from sunstone.zones import TimeZone
 
 Role = Literal["wan-edge", "core", "distribution", "access"]
@@ -80,7 +84,7 @@ PriorityRole = Literal[
 our devices with none (``internal``), or one whose roles are to be
 documented (``tbd``)."""
 DEFAULT_PRIORITIES: dict[PriorityRole, Priority] = {
-    # Someone downstream answers for these: a tenant, a partner, a provider.
+    # Someone downstream answers for these: a tenant, a partner, a carrier.
     "access": "low",
     "interconnect": "low",
     # The enterprise answers for the rest.
@@ -113,6 +117,10 @@ TunnelKind = Literal["ip", "macsec"]
 of its own. ``macsec``: frames encrypted on the physical port itself."""
 FabricShape = Literal["hub-spoke", "hub-spoke-dynamic", "full-mesh", "group"]
 MemberRole = Literal["hub", "spoke", "peer"]
+PositionSource = Literal["coordinates", "postal_code", "city", "state"]
+Side = Literal["a", "z"]
+CarrierRole = Literal["local_exchange", "cross_connect", "last_mile", "other"]
+"""Another carrier's part in a circuit, in netops-contract's words."""
 Term = Literal[
     "network",
     "transport",
@@ -131,17 +139,67 @@ class _Record(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class SitePosition(_Record):
+    """Where a site goes on the map, and what that comes from."""
+
+    latitude: float
+    longitude: float
+    source: PositionSource
+    """``coordinates``: the site's own. Otherwise approximate, from its
+    address: its ZIP code, its city and state, or its state alone."""
+    detail: str | None
+    """What it comes from, such as ``75201``, ``Austin, TX``, or ``TX``;
+    None for the site's own coordinates."""
+
+
 class Site(_Record):
-    """A physical location with map coordinates."""
+    """A physical location: its address, and its map coordinates if known."""
 
     code: str
     name: str
     region: str | None = None
-    lat: float = Field(ge=-90, le=90)
-    lon: float = Field(ge=-180, le=180)
+    latitude: float | None = Field(None, ge=-90, le=90)
+    longitude: float | None = Field(None, ge=-180, le=180)
+    """Given with ``latitude``, or not at all."""
+    address1: str | None = None
+    address2: str | None = None
+    city: str | None = None
+    state: str | None = None
+    postal_code: str | None = None
+    country: str | None = None
+    """Blank, or a name for the US, for a US address."""
     time_zone: TimeZone | None = None
     """Its own zone, an IANA name, for its local time; information only, as
     every time is shown in the master zone."""
+
+    @model_validator(mode="after")
+    def _both_or_neither(self) -> Self:
+        """Refuse a latitude without a longitude, or a longitude without one.
+
+        Returns:
+            The site, unchanged.
+
+        Raises:
+            ValueError: If it gives one coordinate and not the other.
+        """
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("give both latitude and longitude, or neither")
+        return self
+
+    # Not cached: a copy made with new coordinates must not keep the old.
+    @computed_field
+    @property
+    def position(self) -> SitePosition | None:
+        """Where the site goes on the map.
+
+        Returns:
+            Its own coordinates, else an approximate position from its
+            address; None when nothing gives one: it needs a location.
+        """
+        # places reads this module's types, so it is imported when first used.
+        from sunstone import places
+
+        return places.position(self)
 
 
 class Region(_Record):
@@ -164,6 +222,10 @@ class Device(_Record):
     """A network device at one site."""
 
     name: str
+    hostname: str | None = None
+    """Its configured host name, without a domain."""
+    fqdn: str | None = None
+    """Its fully qualified DNS name."""
     site: str
     role: Role
     platform: str | None = None
@@ -201,64 +263,70 @@ class ExternalEnd(_Record):
     """Its port, if known."""
 
 
-class Sides(_Record):
-    """An ID as each side of a connection knows it: the same at both sides
-    unless the Z side has its own, or none.
+def _two_decimals(value: float) -> float:
+    """Refuse a rate with more than two decimals, as it is written.
 
-    Written as a plain value for both sides, or as ``{a: ..., z: ...}``;
-    ``z`` left out is the same as ``a``, and ``z: ''`` (or null) leaves the
-    Z side blank. Into a shared transport, a plain value is the A side's
-    only, since the Z side is the provider's network.
-    """
-
-    a: str = Field(min_length=1)
-    z: str | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def _same_unless_said(cls, data: Any) -> Any:
-        """Read a plain value as both sides', and a missing Z side as the A side's.
-
-        Args:
-            data: What was written.
-
-        Returns:
-            The sides, with Z worked out.
-        """
-        return _sides(data, shared=False)
-
-
-def _sides(data: Any, shared: bool) -> Any:
-    """An ID as written, with its Z side worked out.
+    The shortest text of the number is what was written; binary arithmetic
+    would refuse rates such as 4.35 (netops-contract D-18).
 
     Args:
-        data: A plain value, ``{a, z}``, or anything else (left to validation).
-        shared: It is for a circuit into a shared transport, whose Z side
-            is the provider's network: a plain value is the A side's only.
+        value: A rate in Mb/s.
 
     Returns:
-        ``{a, z}`` for a value or a mapping; anything else as it was.
+        The rate, unchanged.
+
+    Raises:
+        ValueError: If it has a third decimal.
     """
-    if isinstance(data, str):
-        return {"a": data, "z": None if shared else data}
-    if isinstance(data, Mapping) and "a" in data:
-        if "z" not in data:
-            return {**data, "z": None if shared else data["a"]}
-        return {**data, "z": data["z"] or None}
-    return data
+    # The exponent, not rounding: rounding a rate of 1e26 or more needs more
+    # digits than the decimal context gives, and raises.
+    exponent = Decimal(repr(value)).as_tuple().exponent
+    assert isinstance(exponent, int)  # Only a finite rate gets here.
+    if exponent < -2:
+        raise ValueError("give a rate with at most two decimals")
+    return value
+
+
+Mbps = Annotated[float, Field(ge=0, allow_inf_nan=False), AfterValidator(_two_decimals)]
+"""A rate in megabits per second, up to two decimals: 1.54 for a T1."""
+
+
+class CircuitCarrier(_Record):
+    """A carrier on a circuit besides the primary one, with its own ID for it."""
+
+    carrier: str
+    role: CarrierRole | None = None
+    """Its part in the circuit, such as ``local_exchange``."""
+    side: Side | None = None
+    """The side its ID belongs to; None for the whole circuit."""
+    carrier_circuit_id: str | None = None
+    """Its ID for the circuit, as it writes it."""
 
 
 class Circuit(_Record):
-    """What a provider supplies for a connection: a carrier's circuit, or a
-    provider's cable such as a co-location cross-connect."""
+    """What a carrier supplies for a connection: a communications service,
+    or its cable, such as a co-location cross-connect. Its fields are the
+    ones hirdir and vakr use."""
 
-    provider: str
-    circuit_id: Sides
-    """The carrier's CID, as the carrier writes it: free-form, and it may
-    hold several, such as the local exchange carrier's and the carrier's."""
+    carrier: str
+    """The primary carrier."""
+    carrier_circuit_id: str | None = None
+    """The primary carrier's ID for it, as the carrier writes it."""
+    enterprise_circuit_id: str | None = None
+    """The enterprise's own ID for it: one value for the whole circuit."""
+    circuit_type: str | None = None
+    """A type from hirdir's list, such as ``internet`` or ``mpls``."""
+    carriers: list[CircuitCarrier] = []
+    """The other carriers, such as a local exchange carrier at each side."""
+    port_mbps: Mbps | None = None
+    """The speed of the port it is delivered on."""
+    down_mbps: Mbps | None = None
+    """The rate it is held to toward the A side; None for the port's speed."""
+    up_mbps: Mbps | None = None
+    """The rate it is held to toward the Z side; None for the port's speed."""
     type: CircuitType = "carrier"
-    """``carrier``: a communications service, whose path the provider runs.
-    ``cross-connect``: the provider's cable, as between co-location cages."""
+    """``carrier``: a communications service, whose path the carrier runs.
+    ``cross-connect``: the carrier's cable, as between co-location cages."""
     service: CircuitService | None = None
     """For a point-to-point layer-2 circuit, its service; into a transport,
     the transport's service is the circuit's."""
@@ -305,9 +373,8 @@ class Link(_Record):
     transport's network whether or not it says so."""
     medium: Medium | None = None
     """What carries the bits at our port."""
-    enterprise_cid: Sides | None = None
-    """The enterprise's own ID for it: a circuit ID, or on our own cable,
-    its cable ID."""
+    cable_id: str | None = None
+    """Our own cable's ID."""
     edges: list[Edge] = []
     """Its roles at the edge of the enterprise, as routing policy sets them;
     without any, ``link_roles`` implies them where the far end leaves no doubt."""
@@ -333,37 +400,6 @@ class Link(_Record):
         if value is None:
             return []
         return [value] if isinstance(value, str) else value
-
-    @model_validator(mode="before")
-    @classmethod
-    def _ids_into_transport(cls, data: Any) -> Any:
-        """Leave the Z side of a circuit into a shared transport blank
-        unless it is written out.
-
-        Args:
-            data: The link as written.
-
-        Returns:
-            The link, with its IDs' sides worked out.
-        """
-        if not isinstance(data, Mapping):
-            return data
-        b = data.get("b")
-        shared = isinstance(b, TransportEnd) or (
-            isinstance(b, Mapping) and "transport" in b
-        )
-        if not shared:
-            return data
-        fixed = dict(data)
-        if "enterprise_cid" in fixed:
-            fixed["enterprise_cid"] = _sides(fixed["enterprise_cid"], shared=True)
-        circuit = fixed.get("circuit")
-        if isinstance(circuit, Mapping) and "circuit_id" in circuit:
-            fixed["circuit"] = {
-                **circuit,
-                "circuit_id": _sides(circuit["circuit_id"], shared=True),
-            }
-        return fixed
 
     # Worked out once: links are frozen, and ids are looked up all the time.
     @computed_field
@@ -447,7 +483,9 @@ class Transport(_Record):
     kind: TransportKind
     network: str | None = None
     """The named network its circuits are in."""
-    provider: str | None = None
+    carrier: str | None = None
+    """The carrier that runs it; none for one no single carrier runs, such
+    as the Internet."""
     service: Service | None = None
     """A layer-2 service, E-LAN or E-Tree; without one, it is routed."""
     technology: str | None = None
@@ -517,9 +555,10 @@ class Tunnel(_Record):
     a: TunnelEnd
     b: TunnelEnd | TunnelPeer
     tags: list[str] = []
-    enterprise_cid: Sides | None = None
+    enterprise_id: str | None = None
+    """Its own ID, the enterprise's."""
     circuit: Circuit | None = None
-    """The provider whose service it is, and the provider's CID, if any."""
+    """The carrier whose service it is, and the circuit's IDs, if any."""
     edges: list[Edge] = []
 
 
@@ -546,9 +585,10 @@ class Fabric(_Record):
     technology: str | None = None
     members: list[FabricMember]
     tags: list[str] = []
-    enterprise_cid: Sides | None = None
+    enterprise_id: str | None = None
+    """Its own ID, the enterprise's."""
     circuit: Circuit | None = None
-    """The provider whose service it is, and the provider's CID, if any."""
+    """The carrier whose service it is, and the circuit's IDs, if any."""
     edges: list[Edge] = []
 
 
@@ -562,16 +602,16 @@ class LagEnd(_Record):
 
 class Lag(_Record):
     """A link aggregation between two of the network's devices: one or more
-    member links, each with its own cable or circuit ID, bundled into one
-    channel with a CID of its own. Members name it with ``lag`` on their
+    member links, each with its own cable or circuit IDs, bundled into one
+    channel with an ID of its own. Members name it with ``lag`` on their
     ends."""
 
     a: LagEnd
     b: LagEnd
-    enterprise_cid: Sides | None = None
-    """The enterprise's own ID for the channel."""
+    enterprise_id: str | None = None
+    """The channel's own ID, the enterprise's."""
     circuit: Circuit | None = None
-    """The provider whose bundle it is, and the provider's CID, if any."""
+    """The carrier whose bundle it is, and the circuit's IDs, if any."""
 
     @computed_field
     @cached_property
@@ -588,8 +628,8 @@ class Lag(_Record):
 class Resource(_Record):
     """Something the enterprise depends on, with a status of its own from
     its members': a way out to the world, a cloud, a partner. Its members
-    are circuits (any link, by its enterprise CID at either side), tunnels,
-    fabrics, and other resources, each listed by name."""
+    are circuits (links, by their circuit's ``enterprise_circuit_id``),
+    tunnels, fabrics, and other resources, each listed by name."""
 
     name: str
     description: str | None = None
@@ -641,11 +681,7 @@ class Topology(_Record):
             for code, n in Counter(s.code for s in self.sites).items()
             if n > 1
         ]
-        problems += [
-            f"duplicate device name {name!r}"
-            for name, n in Counter(d.name for d in self.devices).items()
-            if n > 1
-        ]
+        problems += _shared_names(self.devices)
         site_codes = {s.code for s in self.sites}
         problems += [
             f"device {d.name!r} is at unknown site {d.site!r}"
@@ -655,7 +691,7 @@ class Topology(_Record):
         device_names = {d.name for d in self.devices}
         transports = {t.name: t for t in self.transports}
         externals = {e.name for e in self.externals}
-        used: Counter[tuple[str, str]] = Counter()
+        used: list[tuple[str, str]] = []
         at_port: dict[tuple[str, str], Link] = {}
         for link in self.links:
             b = link.b
@@ -673,16 +709,14 @@ class Topology(_Record):
                     f"link {link.id} goes to unknown external {b.external!r}"
                 )
             for end in device_ends(link):
-                used[(end.device, end.interface)] += 1
+                used.append((end.device, end.interface))
                 at_port[(end.device, end.interface)] = link
                 if end.device not in device_names:
                     problems.append(
                         f"link {link.id} references unknown device {end.device!r}"
                     )
         problems += [
-            f"interface {dev}:{ifname} is used by {n} links"
-            for (dev, ifname), n in used.items()
-            if n > 1
+            f"interface {port} is used by {n} links" for port, n in _repeated(used)
         ]
         problems += self._layer_problems(device_names, at_port)
         problems += self._lag_problems(device_names)
@@ -774,7 +808,9 @@ class Topology(_Record):
                 if n > 1
             ]
         carried = _carried_at(self.links, transports)
-        tunnel_ends: Counter[tuple[str, str]] = Counter()
+        # Each port a link uses, as the link writes it.
+        cabled = {(device, name_key(ifname)): ifname for device, ifname in at_port}
+        tunnel_ends: list[tuple[str, str]] = []
         for what, net, rides, ends, macsec in self._tunnel_ends():
             problems += unknown(what, "network", [net, rides], networks)
             if net == rides:
@@ -789,9 +825,13 @@ class Topology(_Record):
                 if macsec:
                     # On the physical port itself, which its link leaves from.
                     if port not in at_port:
+                        written = cabled.get((end.device, name_key(end.interface)))
+                        why = (
+                            f"its link writes {written}" if written else "no link uses"
+                        )
                         problems.append(
                             f"{what} is MACsec on {end.device}:{end.interface}, "
-                            "which no link uses"
+                            f"which {why}"
                         )
                     if end.source is not None:
                         problems.append(
@@ -799,8 +839,8 @@ class Topology(_Record):
                         )
                     source = port
                 else:
-                    tunnel_ends[port] += 1
-                    if port in at_port:
+                    tunnel_ends.append(port)
+                    if (end.device, name_key(end.interface)) in cabled:
                         problems.append(
                             f"{what} uses {end.device}:{end.interface}, which is cabled"
                         )
@@ -811,9 +851,8 @@ class Topology(_Record):
                         f"carry {rides!r}"
                     )
         problems += [
-            f"tunnel interface {dev}:{ifname} is used {n} times"
-            for (dev, ifname), n in tunnel_ends.items()
-            if n > 1
+            f"tunnel interface {port} is used {n} times"
+            for port, n in _repeated(tunnel_ends)
         ]
         problems += _macsec_problems(self.tunnels, at_port, transports)
         problems += self._fabric_problems()
@@ -972,18 +1011,27 @@ class Topology(_Record):
             One message per problem found.
         """
         problems = []
-        ends: Counter[tuple[str, str]] = Counter()
+        ends: list[tuple[str, str]] = []
+        in_lag = lag_members(self.links)
+        # Each channel as its members write it.
+        channels = {(device, name_key(lag)): lag for device, lag in in_lag}
         for lag in self.lags:
             what = f"lag {lag.id}"
             for end in (lag.a, lag.b):
-                ends[(end.device, end.interface)] += 1
+                ends.append((end.device, end.interface))
                 if end.device not in device_names:
                     problems.append(f"{what} references unknown device {end.device!r}")
             if lag.a.device == lag.b.device:
                 problems.append(f"{what} joins a device to itself")
-            members = lag_members(lag, self.links)
+            members = in_lag.get((lag.a.device, lag.a.interface), [])
             if not members:
-                problems.append(f"{what} has no member links")
+                written = channels.get((lag.a.device, name_key(lag.a.interface)))
+                problems.append(
+                    f"{what} is on {lag.a.device}:{lag.a.interface}, "
+                    f"which its member links write {written}"
+                    if written
+                    else f"{what} has no member links"
+                )
             for link in members:
                 if not isinstance(link.b, Endpoint):
                     problems.append(
@@ -992,14 +1040,18 @@ class Topology(_Record):
                     continue
                 far = link.b if link.a.device == lag.a.device else link.a
                 if (far.device, far.lag) != (lag.b.device, lag.b.interface):
+                    where = f"{lag.b.device}:{lag.b.interface}"
+                    same = (far.device, name_key(far.lag or "")) == (
+                        lag.b.device,
+                        name_key(lag.b.interface),
+                    )
                     problems.append(
-                        f"{what} has {link.id}, whose far end is not in "
-                        f"{lag.b.device}:{lag.b.interface}"
+                        f"{what} has {link.id}, which writes {where} as {far.lag}"
+                        if same
+                        else f"{what} has {link.id}, whose far end is not in {where}"
                     )
         problems += [
-            f"port channel {dev}:{ifname} is listed {n} times"
-            for (dev, ifname), n in ends.items()
-            if n > 1
+            f"port channel {port} is listed {n} times" for port, n in _repeated(ends)
         ]
         return problems
 
@@ -1031,6 +1083,60 @@ class Topology(_Record):
         for t in [*self.tunnels, *self.fabrics]:
             rides.setdefault(t.network, set()).add(t.rides)
         return rides
+
+
+def _repeated(ports: Iterable[tuple[str, str]]) -> list[tuple[str, int]]:
+    """Ports listed more than once, however their names are written: one
+    port written two ways is still one port (``name_key``).
+
+    Args:
+        ports: Each port listed, as (device, interface), in order.
+
+    Returns:
+        Each port listed more than once, as first written, with the other
+        ways it is written, such as ``r1:Gi1/0/1`` or ``r1:Gi1/0/1 (also
+        GigabitEthernet1/0/1)``; and how many times it is listed.
+    """
+    found: dict[tuple[str, str], list[str]] = {}
+    for device, interface in ports:
+        found.setdefault((device, name_key(interface)), []).append(interface)
+    repeated = []
+    for (device, _), written in found.items():
+        if len(written) > 1:
+            first, *others = dict.fromkeys(written)
+            also = f" (also {', '.join(others)})" if others else ""
+            repeated.append((f"{device}:{first}{also}", len(written)))
+    return repeated
+
+
+def _shared_names(devices: list[Device]) -> list[str]:
+    """Names, host names, and FQDNs that two or more devices use, ignoring
+    case: discovery could not tell those devices apart. A device may repeat
+    its own value.
+
+    Args:
+        devices: Every device.
+
+    Returns:
+        One message per value two or more devices use.
+    """
+    used: dict[str, list[str]] = {}
+    for d in devices:
+        own: dict[str, str] = {}
+        for field, value in (
+            ("name", d.name),
+            ("hostname", d.hostname),
+            ("fqdn", d.fqdn),
+        ):
+            if value:
+                own.setdefault(value.lower(), f"the {field} of {d.name!r}")
+        for value, what in own.items():
+            used.setdefault(value, []).append(what)
+    return [
+        f"devices share {value!r}: {', '.join(whats)}"
+        for value, whats in used.items()
+        if len(whats) > 1
+    ]
 
 
 def _connection_problems(link: Link, transports: Mapping[str, Transport]) -> list[str]:
@@ -1332,7 +1438,7 @@ def link_roles(link: Link, externals: Mapping[str, External]) -> Roles:
     """A link's roles at the edge: as documented, or implied by its far end.
 
     A link between two of our devices is internal, with no role, unless a
-    provider's circuit or cable joins them, which makes it transit. A tenant's
+    carrier's circuit or cable joins them, which makes it transit. A tenant's
     device is let in (access), a partner's network is joined (interconnect),
     and an application is used (egress). What a circuit into a transport is
     for depends on routing policy at its site, so it is TBD until documented.
@@ -1441,27 +1547,25 @@ def shows(link: Link) -> tuple[Neighbors, ...]:
     return ("far-end",) if isinstance(link.b, Endpoint) else ()
 
 
-def lag_members(lag: Lag, links: Iterable[Link]) -> list[Link]:
-    """A port channel's member links.
+def lag_members(links: Iterable[Link]) -> dict[tuple[str, str], list[Link]]:
+    """Every port channel's member links.
 
     Args:
-        lag: The channel.
         links: Every link.
 
     Returns:
-        The links with an end in the channel at its A end, in order.
+        By device and channel, the links with an end in that channel, in
+        order. A channel's members are those of the channel at its A end.
 
     Raises:
         None
     """
-    return [
-        ln
-        for ln in links
-        if any(
-            (e.device, e.lag) == (lag.a.device, lag.a.interface)
-            for e in device_ends(ln)
-        )
-    ]
+    found: dict[tuple[str, str], list[Link]] = {}
+    for ln in links:
+        for device, lag in dict.fromkeys((e.device, e.lag) for e in device_ends(ln)):
+            if lag is not None:
+                found.setdefault((device, lag), []).append(ln)
+    return found
 
 
 def layer2(transport: Transport | None) -> bool:
@@ -1614,42 +1718,41 @@ def transport_hops(
 
 
 def cid(link: Link) -> str | None:
-    """The ID a connection is named by: the enterprise's own CID, else the
-    carrier's, at the A side.
+    """The ID a connection is named by: the enterprise's own, for its
+    circuit or its cable, else the primary carrier's.
 
     Args:
         link: The link.
 
     Returns:
-        The ID, or None if it has neither.
+        The ID, or None if it has none.
 
     Raises:
         None
     """
-    if link.enterprise_cid is not None:
-        return link.enterprise_cid.a
-    return link.circuit.circuit_id.a if link.circuit else None
+    c = link.circuit
+    if c is None:
+        return link.cable_id
+    return c.enterprise_circuit_id or link.cable_id or c.carrier_circuit_id
 
 
 def circuits_by_cid(links: Iterable[Link]) -> dict[str, list[Link]]:
-    """The links each enterprise CID names, at either side.
+    """The links each enterprise circuit ID names.
 
     Args:
         links: Every link.
 
     Returns:
-        Each CID's links, one unless the CID is used twice.
+        Each ``enterprise_circuit_id``'s links, one unless the ID is used
+        twice.
 
     Raises:
         None
     """
     found: dict[str, list[Link]] = {}
     for link in links:
-        ids = link.enterprise_cid
-        if ids is None:
-            continue
-        for c in dict.fromkeys(x for x in (ids.a, ids.z) if x):
-            found.setdefault(c, []).append(link)
+        if link.circuit and link.circuit.enterprise_circuit_id:
+            found.setdefault(link.circuit.enterprise_circuit_id, []).append(link)
     return found
 
 
@@ -1669,7 +1772,7 @@ class Rating(NamedTuple):
     it is: an edge role, ``internal``, or ``tbd``; None for its own."""
     responsible: str | None
     """Who answers for it first when it is down: the tenant, partner,
-    application, or provider at its far end for access and interconnect
+    application, or carrier at its far end for access and interconnect
     alone; None for the enterprise."""
 
 
@@ -1747,7 +1850,7 @@ def _downstream(
 ) -> str | None:
     """Who answers first for a link for access or interconnect alone: the
     tenant, partner, or application at its far end, or the transport's
-    provider; None for the enterprise."""
+    carrier; None for the enterprise."""
     if not roles.edges or not set(roles.edges) <= DOWNSTREAM:
         return None
     b = link.b
@@ -1758,5 +1861,5 @@ def _downstream(
         return b.external
     if isinstance(b, TransportEnd):
         t = transports.get(b.transport)
-        return (t.provider or t.name) if t else b.transport
+        return (t.carrier or t.name) if t else b.transport
     return None

@@ -15,17 +15,19 @@ import { indexTopology } from './topology.ts';
 function index() {
 	const t: Topology = structuredClone(layeredFixture);
 	t.links = t.links.map((l) =>
-		l.circuit?.circuit_id.a === 'NO-1'
-			? { ...l, enterprise_cid: { a: 'A-INET-01', z: null } }
-			: l.circuit?.circuit_id.a === 'NO-2'
-				? { ...l, enterprise_cid: { a: 'C-INET-01', z: 'INET-C' } }
-				: l
+		l.circuit?.carrier_circuit_id === 'NO-1'
+			? { ...l, circuit: { ...l.circuit, enterprise_circuit_id: 'A-INET-01' } }
+			: l.circuit?.carrier_circuit_id === 'NO-2'
+				? { ...l, circuit: { ...l.circuit, enterprise_circuit_id: 'C-INET-01' } }
+				: l.id === 'c-acc-01:Te1/0/49--c-wan-01:Te1/0/1'
+					? { ...l, cable_id: 'C-C0007' }
+					: l
 	);
 	t.resources = [
 		{
 			name: 'Access',
 			tags: [],
-			circuits: ['A-INET-01', 'INET-C'],
+			circuits: ['A-INET-01', 'C-INET-01'],
 			tunnels: [],
 			fabrics: [],
 			resources: []
@@ -43,11 +45,13 @@ function index() {
 }
 
 describe('resources', () => {
-	it('finds circuits by either side of their CID', () => {
+	it("finds circuits by the enterprise's CID alone", () => {
 		const i = index();
-		expect(linkByCid(i, 'A-INET-01')?.circuit?.circuit_id.a).toBe('NO-1');
-		expect(linkByCid(i, 'INET-C')?.circuit?.circuit_id.a).toBe('NO-2');
-		expect(linkByCid(i, 'nothing')).toBeUndefined();
+		expect(linkByCid(i, 'A-INET-01')?.circuit?.carrier_circuit_id).toBe('NO-1');
+		expect(linkByCid(i, 'C-INET-01')?.circuit?.carrier_circuit_id).toBe('NO-2');
+		// Not by the carrier's CID, nor by a cable's ID.
+		expect(linkByCid(i, 'NO-1')).toBeUndefined();
+		expect(linkByCid(i, 'C-C0007')).toBeUndefined();
 	});
 
 	it('lists members circuits first, then tunnels, fabrics, and resources', () => {

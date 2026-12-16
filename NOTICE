@@ -2,3 +2,10 @@ Sunstone
 Copyright 2026 Robert Patrick
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes data from the US Census Bureau's 2025 gazetteer
+files, which are in the public domain: backend/src/sunstone/gazetteer/,
+built by tools/gazetteer.
+
+This product includes netops-contract's table of port names, under the MIT
+License: backend/src/sunstone/netops-contract/, with its LICENSE.md.

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from sunstone.across import Across, Before, ProviderTarget
+from sunstone.across import Across, Before, CarrierTarget
 from sunstone.api import create_app
 from sunstone.impact import Failures, Network
 from sunstone.layouts import DeviceCenter
@@ -26,14 +26,14 @@ def cable(a: str, b: str, *networks: str) -> dict:
     }
 
 
-def internet(end: str, provider: str, circuit: str) -> dict:
+def internet(end: str, carrier: str, circuit: str) -> dict:
     device, port = end.split(":")
     return {
         "a": {"device": device, "interface": port},
         "b": {"transport": "INET"},
         "speed_mbps": 500,
         "kind": "wan",
-        "circuit": {"provider": provider, "circuit_id": circuit},
+        "circuit": {"carrier": carrier, "carrier_circuit_id": circuit},
     }
 
 
@@ -59,8 +59,20 @@ def topology() -> Topology:
             "name": "Enterprise",
             "regions": [{"name": "South"}],
             "sites": [
-                {"code": "A", "name": "A", "region": "South", "lat": 30, "lon": -97},
-                {"code": "H", "name": "H", "region": "South", "lat": 29, "lon": -95},
+                {
+                    "code": "A",
+                    "name": "A",
+                    "region": "South",
+                    "latitude": 30,
+                    "longitude": -97,
+                },
+                {
+                    "code": "H",
+                    "name": "H",
+                    "region": "South",
+                    "latitude": 29,
+                    "longitude": -95,
+                },
             ],
             "devices": [
                 device("a-core-01", "A", "core"),
@@ -156,10 +168,8 @@ def test_a_site_split_inside_stays_the_sites_own(topology: Topology) -> None:
     assert report.whole.status == "operational"
 
 
-def test_a_provider_fails_with_every_circuit_of_its(across: Across) -> None:
-    failures = across.failures_of(
-        [ProviderTarget(kind="provider", id="Northwind Fiber")]
-    )
+def test_a_carrier_fails_with_every_circuit_of_its(across: Across) -> None:
+    failures = across.failures_of([CarrierTarget(kind="carrier", id="Northwind Fiber")])
     assert len(failures.links) == 3
     answer = by_network(across.what_if(failures, None))
     # A's only circuit is Northwind's: blue's tunnel goes, and grey's with it.
@@ -168,6 +178,32 @@ def test_a_provider_fails_with_every_circuit_of_its(across: Across) -> None:
     assert across.failures_of([DeviceCenter(kind="device", id="h-gry-01")]) == device(
         "h-gry-01"
     )
+
+
+def test_a_carrier_on_circuits_as_another_carrier_fails_with_them(
+    topology: Topology,
+) -> None:
+    # A local exchange carrier hands off all four of H's circuits.
+    data = topology.model_dump(exclude_computed_fields=True)
+    lec = {"carrier": "Pecos Bell", "role": "local_exchange", "side": "a"}
+    at_h = [ln for ln in data["links"] if ln["a"]["device"].startswith("h-wsw")]
+    for ln in at_h:
+        if ln["circuit"]:
+            ln["circuit"]["carriers"] = [lec]
+    t = Topology.model_validate(data)
+    across = Across(Network(t), Statuses(t))
+    failures = across.failures_of([CarrierTarget(kind="carrier", id="Pecos Bell")])
+    assert sorted(failures.links) == [
+        "h-wsw-01:i1--transport:INET",
+        "h-wsw-01:i2--transport:INET",
+        "h-wsw-02:i1--transport:INET",
+        "h-wsw-02:i2--transport:INET",
+    ]
+    assert by_network(across.what_if(failures, None))["grey"].sites_lost == ["H"]
+    # A shared risk of grey's, beside Northwind, which takes the same.
+    [risk] = across.risks().networks[0].risks
+    items = [(i.kind, i.id) for i in risk.items]
+    assert items[:2] == [("carrier", "Northwind Fiber"), ("carrier", "Pecos Bell")]
 
 
 def test_what_is_down_already_is_not_lost_again(across: Across) -> None:
@@ -297,7 +333,7 @@ def test_shared_risks_on_top_of_what_is_down(across: Across) -> None:
     # What was a risk on the network as documented still is, and is not
     # new; what is down already is no risk.
     old = next(r for r in grey.risks if not r.new)
-    assert ("provider", "Northwind Fiber") in [(i.kind, i.id) for i in old.items]
+    assert ("carrier", "Northwind Fiber") in [(i.kind, i.id) for i in old.items]
     assert "h-wsw-01" not in {i.id for r in grey.risks for i in r.items}
     assert not any(r.new for r in across.risks().networks[0].risks)
 
@@ -321,8 +357,8 @@ def test_shared_risks_gather_what_takes_the_same_tunnels(across: Across) -> None
     risk = grey.risks[0]
     assert (risk.tunnels, risk.sites) == (["GREY-H-A1", "GREY-H-A2"], ["H"])
     items = [(i.kind, i.id) for i in risk.items]
-    # Providers first; grey's own tunnel ends are not risks of its.
-    assert items[0] == ("provider", "Northwind Fiber")
+    # Carriers first; grey's own tunnel ends are not risks of its.
+    assert items[0] == ("carrier", "Northwind Fiber")
     assert ("device", "h-blu-01") in items
     assert ("device", "a-blu-01") in items
     assert not {"h-gry-01", "a-gry-01", "a-gry-02"} & {i for _, i in items}
@@ -337,7 +373,7 @@ def test_the_api_answers_across_the_layers(tmp_path: Path) -> None:
     client = TestClient(create_app(path, warm=False))
     answer = client.post(
         "/api/impact",
-        json={"failures": [{"kind": "provider", "id": "Mesa Carrier"}]},
+        json={"failures": [{"kind": "carrier", "id": "Mesa Carrier"}]},
     ).json()
     corp = next(n for n in answer["networks"] if n["network"] == "corp")
     assert corp["sites_lost"] == ["BNA", "FTW", "MEM"]
@@ -347,7 +383,7 @@ def test_the_api_answers_across_the_layers(tmp_path: Path) -> None:
     risks = client.get("/api/risks").json()["networks"]
     grey = next(n for n in risks if n["network"] == "grey")
     first = grey["risks"][0]
-    assert first["items"] == [{"kind": "provider", "id": "Northwind Fiber"}]
+    assert first["items"] == [{"kind": "carrier", "id": "Northwind Fiber"}]
     assert first["sites"] == ["ATL", "CLT", "RDU"]
     hou = next(r for r in grey["risks"] if r["sites"] == ["HOU"])
     assert {"kind": "device", "id": "hou-blu-01"} in hou["items"]

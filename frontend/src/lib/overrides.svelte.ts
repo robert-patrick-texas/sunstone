@@ -78,14 +78,14 @@ export const APPLIES_TO: Record<OverrideKind, readonly TargetKind[]> = {
 
 /** The fields a lock can keep, on each kind of object. */
 export const LOCKABLE: Record<Exclude<TargetKind, 'port'>, readonly string[]> = {
-	site: ['region', 'lat', 'lon'],
+	site: ['region', 'latitude', 'longitude'],
 	device: ['site', 'role', 'platform', 'mgmt_ip', 'location', 'priority'],
-	link: ['speed_mbps', 'kind', 'medium', 'priority', 'enterprise_cid'],
-	lag: ['enterprise_cid'],
+	link: ['speed_mbps', 'kind', 'medium', 'priority', 'cable_id'],
+	lag: ['enterprise_id'],
 	external: ['kind', 'tenant', 'network', 'platform', 'description', 'priority'],
-	transport: ['kind', 'provider', 'technology', 'description'],
-	tunnel: ['technology', 'enterprise_cid'],
-	fabric: ['technology', 'enterprise_cid'],
+	transport: ['kind', 'carrier', 'technology', 'description'],
+	tunnel: ['technology', 'enterprise_id'],
+	fabric: ['technology', 'enterprise_id'],
 	resource: ['description'],
 	network: ['tenant', 'description']
 };
@@ -93,8 +93,8 @@ export const LOCKABLE: Record<Exclude<TargetKind, 'port'>, readonly string[]> = 
 /** A lockable field, as people say it. */
 export const FIELD_LABEL: Record<string, string> = {
 	region: 'Region',
-	lat: 'Latitude',
-	lon: 'Longitude',
+	latitude: 'Latitude',
+	longitude: 'Longitude',
 	site: 'Site',
 	role: 'Role',
 	platform: 'Platform',
@@ -104,11 +104,12 @@ export const FIELD_LABEL: Record<string, string> = {
 	speed_mbps: 'Speed (Mb/s)',
 	kind: 'Kind',
 	medium: 'Medium',
-	enterprise_cid: 'Enterprise CID',
+	cable_id: 'Cable ID',
+	enterprise_id: 'Enterprise CID',
 	tenant: 'Tenant',
 	network: 'Network',
 	description: 'Description',
-	provider: 'Provider',
+	carrier: 'Carrier',
 	technology: 'Technology'
 };
 
@@ -179,14 +180,12 @@ export const KIND_CHOICES: Partial<Record<TargetKind, readonly string[]>> = {
  * @param index - The topology.
  * @param of - The object.
  * @param field - The field.
- * @returns The value as text (a CID by its A side), or empty for none.
+ * @returns The value as text, or empty for none.
  */
 export function fieldValue(index: TopologyIndex, of: Target, field: string): string {
 	const found = objectOf(index, of) as Record<string, unknown> | undefined;
 	const value = found?.[field];
-	if (value === undefined || value === null) return '';
-	if (typeof value === 'object' && 'a' in value) return String((value as { a: string }).a);
-	return String(value);
+	return value === undefined || value === null ? '' : String(value);
 }
 
 /**

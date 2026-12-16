@@ -1,7 +1,7 @@
 /**
  * Resources: what the enterprise depends on beyond its own networks, such
  * as a way out to the world or a cloud, each with a status of its own from
- * its members' (circuits by their enterprise CID at either side, tunnels,
+ * its members' (circuits by their enterprise CID, tunnels,
  * fabrics, and other resources). Their status comes from `GET /api/status`;
  * these are the lookups every view shares.
  */
@@ -26,7 +26,7 @@ export type Holdable =
 const byCid = new WeakMap<TopologyIndex, Map<string, Link>>();
 
 /**
- * The link an enterprise CID names, at either side.
+ * The link whose circuit an enterprise CID names.
  *
  * @param index - Topology index.
  * @param cid - The CID.
@@ -37,9 +37,8 @@ export function linkByCid(index: TopologyIndex, cid: string): Link | undefined {
 	if (!found) {
 		found = new Map();
 		for (const link of index.topology.links) {
-			const ids = link.enterprise_cid;
-			if (!ids) continue;
-			for (const c of [ids.a, ids.z]) if (c && !found.has(c)) found.set(c, link);
+			const id = link.circuit?.enterprise_circuit_id;
+			if (id && !found.has(id)) found.set(id, link);
 		}
 		byCid.set(index, found);
 	}

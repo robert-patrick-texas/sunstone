@@ -100,7 +100,8 @@ class MemberStatus(_Record):
 
     kind: MemberKind
     name: str
-    """A circuit's CID, or a tunnel's, fabric's, or resource's name."""
+    """A circuit's enterprise circuit ID, or a tunnel's, fabric's, or
+    resource's name."""
     status: Status
     reason: str | None = None
     """Why it is not operational: ``down``, ``cut off``, ``degraded``,
@@ -539,7 +540,8 @@ class _Members:
         return "operational", None
 
     def circuit(self, cid: str) -> MemberStatus:
-        """A circuit by its CID: usable while up and its device is reached."""
+        """A circuit by its enterprise circuit ID: usable while up and its
+        device is reached."""
         link = self.by_cid[cid][0]
         if link.id in self.cut:
             status: Status = "offline"

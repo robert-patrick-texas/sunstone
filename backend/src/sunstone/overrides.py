@@ -65,13 +65,12 @@ from pydantic import (
     model_validator,
 )
 
-from sunstone.discovery import NeighborRules, PortRule, like, port_key
+from sunstone.discovery import NeighborRules, PortRule, like
 from sunstone.model import (
     Device,
     External,
     Lag,
     Link,
-    Sides,
     Site,
     Topology,
     device_ends,
@@ -79,6 +78,7 @@ from sunstone.model import (
     link_roles,
     ratings,
 )
+from sunstone.ports import name_key
 from sunstone.problems import Note, PersonName
 from sunstone.zones import Utc
 
@@ -137,18 +137,20 @@ APPLIES_TO: dict[OverrideKind, frozenset[TargetKind]] = {
 }
 """What each kind of override can be made on."""
 LOCKABLE: dict[TargetKind, tuple[str, ...]] = {
-    "site": ("region", "lat", "lon"),
+    "site": ("region", "latitude", "longitude"),
     "device": ("site", "role", "platform", "mgmt_ip", "location", "priority"),
-    "link": ("speed_mbps", "kind", "medium", "priority", "enterprise_cid"),
-    "lag": ("enterprise_cid",),
+    "link": ("speed_mbps", "kind", "medium", "priority", "cable_id"),
+    "lag": ("enterprise_id",),
     "external": ("kind", "tenant", "network", "platform", "description", "priority"),
-    "transport": ("kind", "provider", "technology", "description"),
-    "tunnel": ("technology", "enterprise_cid"),
-    "fabric": ("technology", "enterprise_cid"),
+    "transport": ("kind", "carrier", "technology", "description"),
+    "tunnel": ("technology", "enterprise_id"),
+    "fabric": ("technology", "enterprise_id"),
     "resource": ("description",),
     "network": ("tenant", "description"),
 }
 """The fields a lock can keep, on each kind of object."""
+# A site's coordinates, each to the other: a site gives both or neither.
+_COORDINATES = {"latitude": "longitude", "longitude": "latitude"}
 # Kinds that only the views use: making or withdrawing one changes nothing
 # the server works out.
 SHOWN_ONLY: frozenset[OverrideKind] = frozenset({"tag", "label", "hide-map"})
@@ -400,8 +402,8 @@ class Match(_Record):
     of: TargetKind
     name: Patterns = []
     """A site's code or name; a device's or external node's name in the
-    topology, new name, or alias; a link's id or either CID; anything
-    else's key."""
+    topology, new name, or alias; a link's or port channel's id or any of
+    its IDs (its own, its circuit's, its carriers'); anything else's key."""
     site: Patterns = []
     """A site's code or name."""
     region: Patterns = []
@@ -617,20 +619,15 @@ def text(value: object) -> str:
     """A field's value as an override gives it.
 
     Args:
-        value: The value: a CID's sides, a number, a word, or none.
+        value: The value: an ID, a number, a word, or none.
 
     Returns:
-        The text: a CID as its A side, or ``A / Z`` where Z has its own;
-        none as empty.
+        The text; none as empty.
 
     Raises:
         None
     """
-    if value is None:
-        return ""
-    if isinstance(value, Sides):
-        return value.a if value.z in (None, value.a) else f"{value.a} / {value.z}"
-    return str(value)
+    return "" if value is None else str(value)
 
 
 def _key(kind: TargetKind, item: BaseModel) -> str:
@@ -673,23 +670,25 @@ Ref = tuple[Literal["override", "rule"], int]
 
 def _with(topology: Topology, edits: list[Edit], validate: bool = True) -> Topology:
     """A topology with fields of its objects changed, validated again; or,
-    not validated, only to be read, as rules read it."""
+    not validated, only to be read, as rules read it. Each object takes all
+    its changes in one validation, as a site does its latitude and longitude."""
     lists: dict[str, list[BaseModel]] = {}
     where: dict[str, dict[str, int]] = {}
+    changed: dict[tuple[str, int], dict[str, object]] = {}
     for kind, key, field, value in edits:
         name = _LISTS[kind]
         if name not in lists:
             lists[name] = list(getattr(topology, name))
             where[name] = {_key(kind, item): i for i, item in enumerate(lists[name])}
-        items = lists[name]
-        at = where[name][key]
-        item = items[at]
+        changed.setdefault((name, where[name][key]), {})[field] = value
+    for (name, at), update in changed.items():
+        item = lists[name][at]
         if validate:
             # Its fields, without the ids worked out from them.
             fields = {k: getattr(item, k) for k in type(item).model_fields}
-            items[at] = type(item).model_validate({**fields, field: value})
+            lists[name][at] = type(item).model_validate({**fields, **update})
         else:
-            items[at] = item.model_copy(update={field: value})
+            lists[name][at] = item.model_copy(update=update)
     if not validate:
         return topology.model_copy(update=lists)
     return Topology.model_validate({**dict(topology), **lists})
@@ -714,14 +713,19 @@ def _quiet(topology: Topology, target: Target) -> list[tuple[TargetKind, str]]:
     if target.kind == "lag":
         lag = _objects(topology, "lag")[target.id]
         assert isinstance(lag, Lag)
-        return [("link", ln.id) for ln in lag_members(lag, topology.links)]
+        members = lag_members(topology.links).get((lag.a.device, lag.a.interface), [])
+        return [("link", ln.id) for ln in members]
     return [(target.kind, target.id)]
 
 
 def _error(e: ValidationError) -> str:
-    """A validation error in a sentence."""
+    """A validation error in a sentence: a field the model does not have,
+    as a saved lock of an old field name is, by its name."""
     return "; ".join(
-        str(err["msg"]).removeprefix("Value error, ") for err in e.errors()
+        f"No field {err['loc'][-1]}"
+        if err["type"] == "extra_forbidden"
+        else str(err["msg"]).removeprefix("Value error, ")
+        for err in e.errors()
     )
 
 
@@ -766,7 +770,7 @@ def _standing(
             if o.kind in ("rename", "alias"):
                 found.names[o.value] = o.target.id
         if state == "active" and o.target.kind == "port" and o.value:
-            port = (o.target.id, port_key(o.target.interface or ""))
+            port = (o.target.id, name_key(o.target.interface or ""))
             if o.kind == "one-device":
                 found.one_device[port] = o.value
             elif o.kind == "ignore-neighbor":
@@ -1031,12 +1035,17 @@ class _Matcher:
 
 
 def _cids(item: BaseModel) -> list[str | None]:
-    """A link's or port channel's circuit IDs, each side, and the
-    enterprise's: what else it is known by."""
-    sides: list[Sides | None] = []
-    if isinstance(item, (Link, Lag)):
-        sides = [item.enterprise_cid, item.circuit.circuit_id if item.circuit else None]
-    return [v for s in sides if s for v in (s.a, s.z)]
+    """A link's or port channel's IDs: its own (a link's cable's, a port
+    channel's), its circuit's, and its other carriers': what else it is
+    known by."""
+    if not isinstance(item, (Link, Lag)):
+        return []
+    own = item.cable_id if isinstance(item, Link) else item.enterprise_id
+    c = item.circuit
+    if c is None:
+        return [own]
+    others = [x.carrier_circuit_id for x in c.carriers]
+    return [own, c.enterprise_circuit_id, c.carrier_circuit_id, *others]
 
 
 def _changed(
@@ -1083,11 +1092,28 @@ def _changed(
         result = _with(topology, [e for _, edits in changing for e in edits])
     except ValidationError:
         result = topology
+        refused: list[tuple[Ref, list[Edit], str]] = []
         for ref, edits in changing:
             try:
                 result = _with(result, edits)
+                continue
             except ValidationError as e:
-                refuse(ref, _error(e))
+                reason = _error(e)
+            # One refused alone may be taken with those refused before on
+            # the same object: a site's latitude with its longitude.
+            on = {(k, key) for k, key, _, _ in edits}
+            pair = [r for r in refused if on & {(k, key) for k, key, _, _ in r[1]}]
+            if pair:
+                try:
+                    result = _with(result, [*(e for r in pair for e in r[1]), *edits])
+                except ValidationError:
+                    pass
+                else:
+                    refused = [r for r in refused if r not in pair]
+                    continue
+            refused.append((ref, edits, reason))
+        for ref, _, reason in refused:
+            refuse(ref, reason)
     before, after = _lookup(topology), _lookup(result)
     for (kind, i), _ in changing:
         if kind == "rule":
@@ -1161,25 +1187,42 @@ def preview(
     return found, None
 
 
-def check(topology: Topology, made: OverrideIn) -> None:
-    """Whether an override can be made on the network as it is.
+def check(topology: Topology, made: list[OverrideIn]) -> None:
+    """Whether overrides of one target can be made together on the network
+    as it is: its locks are checked together, as a site's latitude and
+    longitude must be.
 
     Args:
         topology: The documentation with its fixes and the overrides now.
-        made: The override.
+        made: The overrides, one or more, all on one target.
 
     Raises:
-        OverrideRefused: If its target is not there, or the topology will
-            not take it, such as a device locked to a site there is not.
+        OverrideRefused: If their target is not there, or the topology will
+            not take them, such as a device locked to a site there is not.
     """
-    gone = missing(topology, made.target)
+    t = made[0].target
+    gone = missing(topology, t)
     if gone:
         raise OverrideRefused(gone)
-    if made.kind == "lock" and made.key:
-        try:
-            _with(topology, [(made.target.kind, made.target.id, made.key, made.value)])
-        except ValidationError as e:
-            raise OverrideRefused(_error(e)) from e
+    edits: list[Edit] = [
+        (t.kind, t.id, m.key, m.value) for m in made if m.kind == "lock" and m.key
+    ]
+    if not edits:
+        return
+    if t.kind == "site":
+        site = _objects(topology, "site")[t.id]
+        locked = {field for _, _, field, _ in edits}
+        # A site gives both coordinates or neither, so one locked alone
+        # waits for a lock of the other: 0 stands in for it here.
+        edits += [
+            (t.kind, t.id, other, 0)
+            for field, other in _COORDINATES.items()
+            if field in locked and other not in locked and getattr(site, other) is None
+        ]
+    try:
+        _with(topology, edits)
+    except ValidationError as e:
+        raise OverrideRefused(_error(e)) from e
 
 
 def same(a: Override, b: OverrideIn | Override) -> bool:

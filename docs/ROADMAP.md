@@ -6,11 +6,24 @@ The latest release is [v0.14.0](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-Milestone 36 is not chosen yet. The three projects agreed on 2026-12-12 on the field names that Sunstone shares with hirdir and vakr, so SI-02, SI-03, and SI-05 (under "hirdir and vakr" below) no longer wait and can be chosen.
+### Milestone 36: the field names (0.15.0)
+
+Started 2026-12-16. Sunstone takes the names it shares with hirdir and vakr, with no old names kept (the owner, 2026-12-16: breaking changes are fine).
+
+- [x] SI-02: shared site and device fields under hirdir's names.
+- [x] SI-03: a circuit's fields as hirdir and vakr hold them, one value for each ID (`enterprise_circuit_id`, `carrier_circuit_id`, `cable_id`, `enterprise_id`), and `carrier` for `provider`.
+- [x] SI-05: one rule for port names, tested against netops-contract's vectors.
+- [x] Site positions: coordinates optional, an approximate position from a US address (the US Census Bureau's 2025 data, in the package), and "Needs location" on the map for a site with none; the layered sample has both.
+- [x] Find position: a site's position from the US Census Bureau's geocoder or a Nominatim server, asked by the server, both off by default.
+- [x] Discovery matches a neighbor by each device's name, host name, and FQDN, then by their short forms.
+- [x] A finding seen earlier comes back within seconds after an override or a rule changes: the page reads discovery again while its history fills.
+- [x] The problem test's chooser counts only the lost links the topology has.
+- [x] The code made simpler and faster where measured.
+- [x] Every component and dependency at its newest release but TypeScript.
 
 ### Next release
 
-- [ ] TypeScript, held at 6.0.3. 7.0.2 failed again for 0.14.0: SvelteKit 3.5.2 needs TypeScript 7.1 or later, which is only a release candidate, and svelte-check 4.7.9 and openapi-typescript 7.13.0, each at its newest, still need the JavaScript compiler API that 7 no longer has, so `npm run check` and `gen:api` stop. Try again when TypeScript 7.1 is out and those two accept it.
+- [ ] TypeScript, held at 6.0.3. For 0.15.0, 7.1 is still only a release candidate (7.1.1-rc), so 7 was not tried again. SvelteKit 3.5.3 and svelte-check 4.8.1 take TypeScript 6, or 7.1 and later. For 0.14.0, 7.0.2 failed: svelte-check and openapi-typescript 7.13.0 need the JavaScript compiler API that 7.0 no longer has, so `npm run check` and `gen:api` stop. Try again when TypeScript 7.1 is out and those two accept it.
 
 ## Not done yet
 
@@ -30,7 +43,7 @@ Milestone 36 is not chosen yet. The three projects agreed on 2026-12-12 on the f
 
 ### Resources and shared risk
 
-- [ ] Resources chosen like a network, filtering the views to their members, and shared risk for each: what one device, link, or provider would take a resource down with.
+- [ ] Resources chosen like a network, filtering the views to their members, and shared risk for each: what one device, link, or carrier would take a resource down with.
 
 ### Layer 2, tunnels, and routing
 
@@ -41,21 +54,17 @@ Milestone 36 is not chosen yet. The three projects agreed on 2026-12-12 on the f
 
 ### hirdir and vakr
 
-Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). None is scheduled yet. Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
+Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 are in milestone 36 (above). Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
 
-SI-02, SI-03, and SI-05 need nothing from the other projects. SI-01 and SI-09 wait for hirdir 0.9.20, which writes the bundle. SI-08 waits for vakr's integration reader.
+hirdir 0.9.23 is published and writes the bundle, so SI-09 can be built on it, with SI-01 in the same milestone. SI-08 waits for vakr's integration reader.
 
-- [ ] SI-02: shared fields under hirdir's names (`latitude`, `longitude`, `site_hid`, `hostname`, `fqdn`). A site's `time_zone` was built in milestone 35.
-- [ ] SI-03: a circuit's fields as hirdir and vakr hold them (`enterprise_circuit_id`, `carrier`, `carrier_circuit_id`, `carriers`, rates).
-- [ ] SI-05: one rule for port names, the same as hirdir's and vakr's, tested against netops-contract's vectors.
-- [ ] The old names accepted for one release, and `sunstone check` naming each one to rename.
-
-- [ ] SI-01: hirdir's HID as the key beside the name, with link ids made of each end's device key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
+- [ ] SI-01: hirdir's HID as the key beside the name (`hid`, and a device's `site_hid`, a circuit's `circuit_hid` and `carrier_hid`), with link ids made of each end's device key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
 - [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
-- [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file, read with vakr's integration reader and never a kiosk token.
-- [ ] SI-09: the topology in two parts, generated from hirdir's bundle and Sunstone's own, with optional coordinates.
+- [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file, read with vakr's integration reader and never a kiosk token. Until then, a busy or congested link's problem names the link's speed; vakr's percentages, of a circuit's rate where it gives one, come with SI-08. The page matches a live reading to its link by the port's name as written, so vakr's port names need the one rule there too (SI-05).
+- [ ] SI-09: the topology in two parts, generated from hirdir's bundle and Sunstone's own.
+- [ ] Circuit segments in the order of their path, with where each hands over, once hirdir builds them (its P-348). A circuit's `carriers` is a list in no order so far, and each ID stands alone.
 - [ ] SI-10: fixes to what hirdir owns written as a file for hirdir.
 
 ### Sources of truth and discovery

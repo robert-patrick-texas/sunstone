@@ -20,7 +20,7 @@ do, as the details panel does.
 	import type { Snippet } from 'svelte';
 	import { riskFailure, riskItemName, riskSummary } from './across.ts';
 	import ConnectionFacts from './ConnectionFacts.svelte';
-	import { cidOf, TRANSPORT_KIND, transportService } from './connections.ts';
+	import { TRANSPORT_KIND, transportService } from './connections.ts';
 	import type { Comparison } from './api/discovery.ts';
 	import { TUNNEL_CHECK_DETAIL, TUNNEL_CHECK_LABEL } from './discovery.ts';
 	import type { Risk, RiskReport } from './api/risks.ts';
@@ -46,6 +46,7 @@ do, as the details panel does.
 	import { depthColor } from './theme.ts';
 	import { clock } from './time.svelte.ts';
 	import {
+		cidOf,
 		compareNatural,
 		formatSpeed,
 		nodeKey,
@@ -333,7 +334,7 @@ do, as the details panel does.
 				{/if}
 			{:else}
 				<p class="muted">
-					None: no one device, link, or provider beneath it takes two of its {term(
+					None: no one device, link, or carrier beneath it takes two of its {term(
 						index,
 						'tunnel',
 						true
@@ -411,8 +412,8 @@ do, as the details panel does.
 				{@render locked(of, 'description')}
 			</p>{/if}
 		<dl>
-			{#if transport.provider}<dt>Provider</dt>
-				<dd>{transport.provider} {@render locked(of, 'provider')}</dd>{/if}
+			{#if transport.carrier}<dt>Carrier</dt>
+				<dd>{transport.carrier} {@render locked(of, 'carrier')}</dd>{/if}
 			{#if transport.service}<dt>Service</dt>
 				<dd>
 					{transportService(transport)}
@@ -448,7 +449,7 @@ do, as the details panel does.
 							<span class="mono">{shortInterface(link.a.interface)}</span>
 						</td>
 						<td class="muted">
-							{link.circuit ? `${link.circuit.provider} ${cidOf(link) ?? ''}` : ''}
+							{link.circuit ? `${link.circuit.carrier} ${cidOf(link) ?? ''}` : ''}
 						</td>
 						{#if transport.service === 'e-tree'}<td>
 								{'transport' in link.b && link.b.role === 'root' ? 'Root' : 'Leaf'}

@@ -152,7 +152,12 @@ describe('writeItem and readItem', () => {
 			b: { transport: 'Mesa MPLS' },
 			speed_mbps: 100,
 			kind: 'wan',
-			circuit: { provider: 'Mesa Carrier', circuit_id: { a: 'ME-1', z: null }, type: 'carrier' },
+			circuit: {
+				carrier: 'Mesa Carrier',
+				carrier_circuit_id: 'ME-1',
+				carriers: [],
+				type: 'carrier'
+			},
 			carries: [],
 			edges: [],
 			neighbors: [],
@@ -298,16 +303,27 @@ describe('named networks and layers in links', () => {
 		expect(readItem('network:red', layered)).toBeNull();
 	});
 
-	it("carries a provider's circuits failing, while the network has some of its", () => {
-		const q = new URLSearchParams('fail=provider:Northwind Fiber&fail=provider:Nobody&fail=site:C');
+	it("carries a carrier's circuits failing, while the network has some of its", () => {
+		const q = new URLSearchParams('fail=carrier:Northwind Fiber&fail=carrier:Nobody&fail=site:C');
 		const found = fromQuery(q, layered);
 		expect(found.whatIf).toEqual([
-			{ kind: 'provider', id: 'Northwind Fiber' },
+			{ kind: 'carrier', id: 'Northwind Fiber' },
 			{ kind: 'site', id: 'C' }
 		]);
 		expect(toQuery({ ...OPENING, whatIf: found.whatIf ?? [] }, layered).getAll('fail')).toEqual([
-			'provider:Northwind Fiber',
+			'carrier:Northwind Fiber',
 			'site:C'
 		]);
+	});
+
+	it('carries a carrier failing that is only among the other carriers of a circuit', () => {
+		const topology = structuredClone(layeredFixture);
+		const [link] = topology.links.filter((l) => l.circuit);
+		link!.circuit!.carriers = [{ carrier: 'Pecos Bell', role: 'local_exchange', side: 'a' }];
+		const q = new URLSearchParams('fail=carrier:Pecos Bell');
+		expect(fromQuery(q, indexTopology(topology)).whatIf).toEqual([
+			{ kind: 'carrier', id: 'Pecos Bell' }
+		]);
+		expect(fromQuery(q, layered).whatIf).toBeUndefined();
 	});
 });

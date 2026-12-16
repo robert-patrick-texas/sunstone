@@ -47,7 +47,7 @@ const ONCALL: OnCall = {
 		{ id: 'dana', name: 'Dana Novak' },
 		{ id: 'sam', name: 'Sam Okafor' }
 	],
-	carriers: [{ provider: 'Mesa Carrier', phone: '+1 800 555 0102' }],
+	carriers: [{ carrier: 'Mesa Carrier', phone: '+1 800 555 0102' }],
 	covers: [],
 	urgency: {
 		outage: 'high',
@@ -103,7 +103,8 @@ describe('carriersFor', () => {
 		const found = carriersFor(ONCALL, index, ids);
 		// The fixture's three WAN links are all Mesa Carrier circuit ME-1.
 		expect(found).toHaveLength(3);
-		expect(found[0]?.carrier?.phone).toBe('+1 800 555 0102');
+		expect(found[0]).toMatchObject({ carrier: 'Mesa Carrier', circuit: 'ME-1', ours: null });
+		expect(found[0]?.contact?.phone).toBe('+1 800 555 0102');
 		expect(linksOf({ kind: 'device', id: 'x' })).toEqual([]);
 	});
 });

@@ -125,7 +125,7 @@ function downstream(topology: Topology, link: Link, edges: readonly string[]): s
 	}
 	if ('transport' in b) {
 		const t = topology.transports.find((x) => x.name === b.transport);
-		return t ? (t.provider ?? t.name) : b.transport;
+		return t ? (t.carrier ?? t.name) : b.transport;
 	}
 	return null;
 }
@@ -154,7 +154,7 @@ export function ratingText(rating: Rating): string {
  * @param link - The link.
  * @param rating - Its rating.
  * @returns "Enterprise", or for example "Alpha (tenant)", "Nimbus Cloud
- *   (application)", or "Mesa Carrier (provider of MPLS)".
+ *   (application)", or "Mesa Carrier (carrier of MPLS)".
  */
 export function responsibleText(topology: Topology, link: Link, rating: Rating): string {
 	const who = rating.responsible;
@@ -168,7 +168,7 @@ export function responsibleText(topology: Topology, link: Link, rating: Rating):
 	if ('transport' in b) {
 		return who === b.transport
 			? `${who} (${word('transport')})`
-			: `${who} (provider of ${b.transport})`;
+			: `${who} (carrier of ${b.transport})`;
 	}
 	return who;
 }

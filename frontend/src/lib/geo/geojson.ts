@@ -2,9 +2,11 @@
  * GeoJSON for the geographic view.
  *
  * Zoomed out, each site is one point and the links between two sites are
- * one line. Zoomed in, a site's devices are drawn on rings around the site's
- * coordinates, upper tiers on inner rings. The rings are a drawing aid, not
- * real device locations: sources give coordinates per site, not per device.
+ * one line. A site goes at its position; one with none goes on a small ring
+ * amid the others, marked as needing a location. Zoomed in, a site's devices
+ * are drawn on rings around that point, upper tiers on inner rings. The rings
+ * are a drawing aid, not real device locations: sources give positions per
+ * site, not per device.
  * Resources are points of their own amid their members' sites, with leader
  * lines to those sites; that place, too, is a drawing aid.
  *
@@ -44,6 +46,15 @@ export type LonLat = [number, number];
 
 /** Zoom at which sites open up into their devices. */
 export const DEVICE_ZOOM = 13.5;
+
+/**
+ * The middle of the map when no site has a position: the middle of the
+ * contiguous US, where the simulator puts such sites too.
+ */
+const NO_POSITION_MIDDLE: LonLat = [-98.58, 39.83];
+
+/** How far apart sites that need a location sit on their ring, as a share of the span of the others. */
+const NEEDS_LOCATION_STEP = 0.06;
 
 const FIRST_RING_M = 40;
 const RING_GAP_M = 60;
@@ -95,6 +106,70 @@ export function sitePairs(index: TopologyIndex): SitePair[] {
 	return [...pairs.values()];
 }
 
+/** The widest of the spans of longitude and latitude that points cover, in degrees. */
+function span(points: LonLat[]): number {
+	if (points.length === 0) return 0;
+	const lons = points.map(([x]) => x);
+	const lats = points.map(([, y]) => y);
+	return Math.max(Math.max(...lons) - Math.min(...lons), Math.max(...lats) - Math.min(...lats));
+}
+
+/** The middle of some points: the mean of their longitudes, and of their latitudes. */
+function mean(points: LonLat[]): LonLat {
+	return [
+		points.reduce((sum, [x]) => sum + x, 0) / points.length,
+		points.reduce((sum, [, y]) => sum + y, 0) / points.length
+	];
+}
+
+/** A point a distance east and north of another, in meters. */
+function offset([lon, lat]: LonLat, east: number, north: number): LonLat {
+	return [
+		lon + east / (METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180)),
+		lat + north / METERS_PER_DEGREE
+	];
+}
+
+/**
+ * Where to draw each site: at its position. Sites with none go evenly on
+ * a ring around the middle of those with one (or the middle of the
+ * contiguous US when none has one), a step apart and the first to the
+ * north, so none sits on another.
+ *
+ * @param index - Topology index.
+ * @returns Longitude/latitude per site code.
+ */
+export function sitePositions(index: TopologyIndex): Map<string, LonLat> {
+	const positions = new Map<string, LonLat>();
+	const unplaced: string[] = [];
+	for (const { code, position } of index.topology.sites) {
+		if (position) positions.set(code, [position.longitude, position.latitude]);
+		else unplaced.push(code);
+	}
+	if (unplaced.length === 0) return positions;
+	const placed = [...positions.values()];
+	const middle = placed.length ? mean(placed) : NO_POSITION_MIDDLE;
+	const step = NEEDS_LOCATION_STEP * (span(placed) || 1) * METERS_PER_DEGREE;
+	// Wide enough that neighbors on it are a step apart.
+	const radius = Math.max(step, step / (2 * Math.sin(Math.PI / Math.max(unplaced.length, 2))));
+	unplaced.forEach((code, i) => {
+		const angle = Math.PI / 2 - (2 * Math.PI * i) / unplaced.length;
+		positions.set(code, offset(middle, radius * Math.cos(angle), radius * Math.sin(angle)));
+	});
+	return positions;
+}
+
+/**
+ * How many sites the map draws on the ring, as they need a location.
+ *
+ * @param index - Topology index.
+ * @returns The sites with no position, but those hidden from the map.
+ */
+export function needingLocation(index: TopologyIndex): number {
+	const hidden = hiddenOnMap(index);
+	return index.topology.sites.filter((s) => !s.position && !hidden.sites.has(s.code)).length;
+}
+
 /**
  * Where to draw each device when zoomed in: rings around its site.
  *
@@ -103,7 +178,9 @@ export function sitePairs(index: TopologyIndex): SitePair[] {
  */
 export function devicePositions(index: TopologyIndex): Map<string, LonLat> {
 	const positions = new Map<string, LonLat>();
+	const sites = sitePositions(index);
 	for (const site of index.topology.sites) {
+		const at = sites.get(site.code) ?? [0, 0];
 		const devices = index.devicesBySite.get(site.code) ?? [];
 		let radius = 0;
 		for (const [tier, role] of ROLES.entries()) {
@@ -114,12 +191,7 @@ export function devicePositions(index: TopologyIndex): Map<string, LonLat> {
 			ring.forEach((device, i) => {
 				// Each ring starts at a different angle so tiers don't line up into spokes.
 				const angle = tier * 0.4 + (2 * Math.PI * i) / ring.length - Math.PI / 2;
-				const east = radius * Math.cos(angle);
-				const north = radius * Math.sin(angle);
-				positions.set(device.name, [
-					site.lon + east / (METERS_PER_DEGREE * Math.cos((site.lat * Math.PI) / 180)),
-					site.lat + north / METERS_PER_DEGREE
-				]);
+				positions.set(device.name, offset(at, radius * Math.cos(angle), radius * Math.sin(angle)));
 			});
 		}
 	}
@@ -136,8 +208,9 @@ function collection<G extends Point | LineString>(features: Feature<G>[]): Featu
  * @param index - Topology index.
  * @param live - Live state, or null for structure only.
  * @param impact - Impact to show, or null.
- * @returns One point per site; with live state, its worst device health;
- *   with an impact, its worst-affected device.
+ * @returns One point per site, from {@link sitePositions}, marked
+ *   `needsLocation` when the site has no position; with live state, its
+ *   worst device health; with an impact, its worst-affected device.
  */
 export function siteFeatures(
 	index: TopologyIndex,
@@ -146,6 +219,7 @@ export function siteFeatures(
 ): FeatureCollection<Point> {
 	const hidden = hiddenOnMap(index);
 	const sites = index.topology.sites.filter((s) => !hidden.sites.has(s.code));
+	const at = sitePositions(index);
 	return collection(
 		sites.map((site) => {
 			const devices = (index.devicesBySite.get(site.code) ?? []).map((d) => d.name);
@@ -154,6 +228,7 @@ export function siteFeatures(
 				name: site.name,
 				devices: devices.length
 			};
+			if (!site.position) properties['needsLocation'] = true;
 			const transports = layersOf(index)
 				.transportsAt.get(site.code)
 				?.filter((t) => !hidden.transports.has(t));
@@ -172,7 +247,7 @@ export function siteFeatures(
 			}
 			return {
 				type: 'Feature',
-				geometry: { type: 'Point', coordinates: [site.lon, site.lat] },
+				geometry: { type: 'Point', coordinates: at.get(site.code) ?? [0, 0] },
 				properties
 			};
 		})
@@ -252,8 +327,9 @@ export function networkArcs(
 		}
 	}
 	const seen = new Map<string, number>();
+	const places = sitePositions(index);
 	const features = [...arcs.values()].flatMap(({ a, b, tunnels, properties }) => {
-		const [from, to] = [index.sites.get(a), index.sites.get(b)];
+		const [from, to] = [places.get(a), places.get(b)];
 		if (!from || !to) return [];
 		const n = seen.get(pairKey(a, b)) ?? 0;
 		seen.set(pairKey(a, b), n + 1);
@@ -283,12 +359,7 @@ export function networkArcs(
 }
 
 /** Points along a quadratic curve from one site to another, bowed out by a share of its length. */
-function arc(
-	from: { lon: number; lat: number },
-	to: { lon: number; lat: number },
-	bow: number
-): LonLat[] {
-	const [x1, y1, x2, y2] = [from.lon, from.lat, to.lon, to.lat];
+function arc([x1, y1]: LonLat, [x2, y2]: LonLat, bow: number): LonLat[] {
 	const [cx, cy] = [(x1 + x2) / 2 - (y2 - y1) * bow, (y1 + y2) / 2 + (x2 - x1) * bow];
 	return Array.from({ length: ARC_POINTS + 1 }, (_, i) => {
 		const t = i / ARC_POINTS;
@@ -314,10 +385,8 @@ export function sitePairFeatures(
 	impact: Impact | null = null,
 	drift: Set<string> | null = null
 ): FeatureCollection<LineString> {
-	const coords = (code: string): LonLat => {
-		const site = index.sites.get(code);
-		return site ? [site.lon, site.lat] : [0, 0];
-	};
+	const places = sitePositions(index);
+	const coords = (code: string): LonLat => places.get(code) ?? [0, 0];
 	return collection(
 		pairs.map((pair) => ({
 			type: 'Feature',
@@ -464,14 +533,15 @@ export function seenFeatures(
 ): FeatureCollection<LineString | Point> {
 	const features: Feature<LineString | Point>[] = [];
 	const hidden = hiddenOnMap(index);
+	const places = sitePositions(index);
 	for (const s of seen) {
 		const from = positions.get(s.a.device);
 		if (!from || hidden.devices.has(s.a.device)) continue;
 		if (s.known && hidden.devices.has(s.b.device)) continue;
 		let to = s.known ? positions.get(s.b.device) : undefined;
 		if (!s.known) {
-			const site = index.sites.get(siteOf(index, s.a.device));
-			const [dx, dy] = site ? [from[0] - site.lon, from[1] - site.lat] : [0, 0];
+			const site = places.get(siteOf(index, s.a.device));
+			const [dx, dy] = site ? [from[0] - site[0], from[1] - site[1]] : [0, 0];
 			// Beyond the device on its ring; a device in the middle gets a nudge east.
 			to = dx || dy ? [from[0] + 0.8 * dx, from[1] + 0.8 * dy] : [from[0] + 0.0005, from[1]];
 			features.push({
@@ -503,21 +573,17 @@ const RESOURCE_STEP = 0.03;
  * @returns Longitude/latitude per resource name; none for a resource at no site.
  */
 export function resourcePositions(index: TopologyIndex): Map<string, LonLat> {
-	const { sites } = index.topology;
-	const lons = sites.map((s) => s.lon);
-	const lats = sites.map((s) => s.lat);
-	const span = Math.max(
-		Math.max(...lons) - Math.min(...lons),
-		Math.max(...lats) - Math.min(...lats)
-	);
-	const step = RESOURCE_STEP * (span || 1);
-	const taken: LonLat[] = sites.map((s) => [s.lon, s.lat]);
+	const places = sitePositions(index);
+	const taken: LonLat[] = [...places.values()];
+	const step = RESOURCE_STEP * (span(taken) || 1);
 	const positions = new Map<string, LonLat>();
 	for (const { name } of index.topology.resources) {
-		const at = resourceSites(index, name).flatMap((code) => index.sites.get(code) ?? []);
+		const at = resourceSites(index, name)
+			.map((code) => places.get(code))
+			.filter((p) => p !== undefined);
 		if (at.length === 0) continue;
-		const lon = at.reduce((sum, s) => sum + s.lon, 0) / at.length;
-		let lat = at.reduce((sum, s) => sum + s.lat, 0) / at.length;
+		const [lon, middle] = mean(at);
+		let lat = middle;
 		while (taken.some(([x, y]) => Math.hypot(x - lon, y - lat) < 0.75 * step)) lat += step;
 		taken.push([lon, lat]);
 		positions.set(name, [lon, lat]);
@@ -542,14 +608,15 @@ export function resourceFeatures(
 ): FeatureCollection<Point | LineString> {
 	const features: Feature<Point | LineString>[] = [];
 	const hidden = hiddenOnMap(index);
+	const places = sitePositions(index);
 	for (const [name, at] of positions) {
 		if (hidden.resources.has(name)) continue;
 		for (const code of resourceSites(index, name)) {
-			const site = index.sites.get(code);
+			const site = places.get(code);
 			if (!site || hidden.sites.has(code)) continue;
 			features.push({
 				type: 'Feature',
-				geometry: { type: 'LineString', coordinates: [at, [site.lon, site.lat]] },
+				geometry: { type: 'LineString', coordinates: [at, site] },
 				properties: { id: `${name}|${code}`, resource: name, site: code }
 			});
 		}

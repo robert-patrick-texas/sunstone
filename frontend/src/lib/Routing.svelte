@@ -137,17 +137,14 @@ the page as it stood then, without the buttons.
 		{/if}
 		{#each carriers.slice(0, 3) as c (c.link)}
 			<p>
-				{c.provider}
+				{c.carrier}
 				<span class="muted">
-					· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span
-						class="mono"
-					>
-						{c.ours ?? ''}
-					</span>
+					{#if c.circuit}· circuit <span class="mono">{c.circuit}</span>{/if}
+					{#if c.ours}· ours <span class="mono">{c.ours}</span>{/if}
 				</span>
-				{#if c.carrier}
-					· NOC <a class="mono" href="tel:{c.carrier.phone.replaceAll(' ', '')}">
-						{c.carrier.phone}
+				{#if c.contact}
+					· NOC <a class="mono" href="tel:{c.contact.phone.replaceAll(' ', '')}">
+						{c.contact.phone}
 					</a>
 				{/if}
 			</p>

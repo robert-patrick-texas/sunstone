@@ -34,9 +34,16 @@ import md2html_git  # noqa: E402 - found through the path set just above
 
 DEFAULT_OUT = ROOT / "_site"
 IMAGES = ROOT / "images"
-# Not documentation: GitHub's pull request template, and what a failed
-# browser test leaves behind (Playwright writes an error-context.md).
-EXCLUDE = [".github", "frontend/test-results", "frontend/playwright-report", "backend/.pytest_cache"]
+# Not documentation: GitHub's pull request template, what a failed browser
+# test leaves behind (Playwright writes an error-context.md), and the license
+# copied with netops-contract's port names.
+EXCLUDE = [
+    ".github",
+    "frontend/test-results",
+    "frontend/playwright-report",
+    "backend/.pytest_cache",
+    "backend/src/sunstone/netops-contract/LICENSE.md",
+]
 # Directories md2html never renders, plus EXCLUDE, for the raw-HTML image check.
 SKIP_DIRS = {".git", ".venv", "node_modules", "_site", *EXCLUDE}
 IMG_SRC = re.compile(r"<img\b[^>]*?\ssrc\s*=\s*[\"']([^\"']+)[\"']", re.IGNORECASE)

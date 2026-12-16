@@ -31,6 +31,9 @@ export const COLOR = {
 	outside: '#8a96a8'
 };
 
+/** What the map marks a site that needs a location with: a color no status uses. */
+export const NEEDS_LOCATION_COLOR = '#ff79c6';
+
 // Live state. Healthy is blue, not green: green and red are hard to tell apart
 // with red-green color blindness (ΔE 4 deuteranopic, against 24 for the blue,
 // amber, and red used here, validated on this background). Down, degraded, and

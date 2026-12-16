@@ -56,6 +56,19 @@ export function makeOverride(made: OverrideIn): Promise<Override> {
 }
 
 /**
+ * Make overrides on one object together: all of them, or none when the API
+ * refuses one. The topology is checked with them all, as a site's latitude
+ * and longitude must come together.
+ *
+ * @param made - The overrides, each as {@link makeOverride} takes it.
+ * @returns The overrides, in the order given.
+ * @throws Error with the API's reason when it refuses any of them.
+ */
+export function makeOverrides(made: OverrideIn[]): Promise<Override[]> {
+	return send('POST', 'api/overrides', made);
+}
+
+/**
  * Withdraw an override: it stops applying, and is kept for the handover.
  *
  * @param id - The override's id.

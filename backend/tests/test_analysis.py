@@ -9,7 +9,10 @@ from sunstone.model import Topology
 from sunstone.problems import LiveView, find_problems
 
 AT = datetime(2026, 10, 27, 15, 0, tzinfo=UTC)
-WAN = {"kind": "wan", "circuit": {"provider": "Mesa Carrier", "circuit_id": "ME-1"}}
+WAN = {
+    "kind": "wan",
+    "circuit": {"carrier": "Mesa Carrier", "carrier_circuit_id": "ME-1"},
+}
 CIRCUIT_TO_A = "a-wan-01:Gi1/0/1--c-wan-01:Gi1/0/1"
 
 
@@ -35,9 +38,9 @@ def network() -> Network:
     topology = Topology.model_validate(
         {
             "sites": [
-                {"code": "A", "name": "Hub A", "lat": 32.8, "lon": -96.8},
-                {"code": "B", "name": "Hub B", "lat": 39.0, "lon": -77.5},
-                {"code": "C", "name": "Branch C", "lat": 29.8, "lon": -95.4},
+                {"code": "A", "name": "Hub A", "latitude": 32.8, "longitude": -96.8},
+                {"code": "B", "name": "Hub B", "latitude": 39.0, "longitude": -77.5},
+                {"code": "C", "name": "Branch C", "latitude": 29.8, "longitude": -95.4},
             ],
             "devices": [
                 {"name": "a-wan-01", "site": "A", "role": "wan-edge"},

@@ -162,7 +162,7 @@ class Match(_Record):
     regions: list[str] = []
     roles: list[Role] = []
     kinds: list[LinkKind] = []
-    providers: list[str] = []
+    carriers: list[str] = []
 
 
 class Route(_Record):
@@ -175,7 +175,7 @@ class Route(_Record):
 class Carrier(_Record):
     """How to reach a carrier's NOC about its circuits."""
 
-    provider: Text
+    carrier: Text
     phone: Text
     portal: Annotated[str, StringConstraints(pattern=r"^https?://\S+$")] | None = None
 
@@ -202,7 +202,7 @@ class Directory(_Record):
             for what, names in (
                 ("person", [p.id for p in self.people]),
                 ("team", [t.id for t in self.teams]),
-                ("carrier", [c.provider for c in self.carriers]),
+                ("carrier", [c.carrier for c in self.carriers]),
             )
             for name in sorted({n for n in names if names.count(n) > 1})
         ]
@@ -313,7 +313,7 @@ def _unknown(directory: Directory, topology: Topology) -> list[str]:
     known = {
         "site": {s.code for s in topology.sites},
         "region": {s.region for s in topology.sites if s.region},
-        "carrier": {ln.circuit.provider for ln in topology.links if ln.circuit},
+        "carrier": {ln.circuit.carrier for ln in topology.links if ln.circuit},
     }
     named: list[tuple[str, str, Iterable[str]]] = []
     for i, route in enumerate(directory.routes):
@@ -321,9 +321,9 @@ def _unknown(directory: Directory, topology: Topology) -> list[str]:
         named += [
             (where, "site", route.match.sites),
             (where, "region", route.match.regions),
-            (where, "carrier", route.match.providers),
+            (where, "carrier", route.match.carriers),
         ]
-    named.append(("carriers", "carrier", [c.provider for c in directory.carriers]))
+    named.append(("carriers", "carrier", [c.carrier for c in directory.carriers]))
     return [
         f"{where}: no {what} {name!r} in the topology"
         for where, what, names in named
@@ -633,7 +633,7 @@ def ownership(directory: Directory, topology: Topology) -> Ownership:
             "regions": set().union(*(p["regions"] for p in places)),
             "roles": {d.role for d in ends},
             "kinds": {link.kind},
-            "providers": {link.circuit.provider} if link.circuit else set(),
+            "carriers": {link.circuit.carrier} if link.circuit else set(),
         }
 
     routes = _compile(directory.routes)
@@ -667,8 +667,8 @@ def describe(match: Match) -> str:
     what = []
     if match.kinds:
         what.append(" and ".join(k.upper() for k in match.kinds) + " links")
-    if match.providers:
-        what.append("circuits from " + ", ".join(match.providers))
+    if match.carriers:
+        what.append("circuits from " + ", ".join(match.carriers))
     if match.roles:
         what.append(", ".join(match.roles) + " devices")
     where = []

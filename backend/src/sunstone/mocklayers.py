@@ -45,7 +45,10 @@ show on our port, the provider's NTU or nothing, by provider. The data
 center interconnect's E-Lines and the data centers' Internet circuits are
 high priority; five resources gather what the enterprise depends on beyond
 its own networks: the ways out at the TIC gateways, the research network's
-peering, the cloud, the partner's VPN, and the branches' fabrics.
+peering, the cloud, the partner's VPN, and the branches' fabrics. Three
+branch circuits run at rates below their port's speed. The data centers'
+WAN routers give their host and DNS names. Four branches give
+an address in place of coordinates, and a new one, Annex, gives neither.
 Everything is fictional.
 """
 
@@ -57,6 +60,7 @@ from sunstone.mockgen import CITIES, labeled, with_groups
 from sunstone.model import (
     Carried,
     Circuit,
+    CircuitCarrier,
     CircuitService,
     Device,
     Edge,
@@ -72,7 +76,6 @@ from sunstone.model import (
     Role,
     Secured,
     SegmentIds,
-    Sides,
     Site,
     Tenant,
     Topology,
@@ -138,17 +141,39 @@ ALPHA = ["DAL", "HOU", "ATL", "OKC", "TPA"]
 BRAVO = ["IAD", "ATL", "CLT", "MEM", "TPA"]
 
 
+# Branches that give an address in place of coordinates, so the map shows
+# the approximate positions Sunstone works out from one: by ZIP code, by city
+# and state, by state alone, and from a whole street address (by its ZIP).
+ADDRESSED: dict[str, dict[str, str]] = {
+    "BTR": {"postal_code": "70802"},
+    "MSY": {"city": "New Orleans", "state": "LA"},
+    "LIT": {"state": "AR"},
+    "TUL": {
+        "address1": "1 Example Plaza",
+        "city": "Tulsa",
+        "state": "OK",
+        "postal_code": "74103",
+    },
+}
+# A branch just opened, whose address no one has entered: it needs a location.
+NEW_BRANCH = Site(code="ANX", name="Annex", region="South", time_zone="America/Chicago")
+
+
+def _site(code: str, name: str, region: str, lat: float, lon: float, zone: str) -> Site:
+    """A site at the coordinates the city list gives, or at its address alone
+    if ``ADDRESSED`` names it."""
+    where = ADDRESSED.get(code) or {"latitude": lat, "longitude": lon}
+    return Site.model_validate(
+        {"code": code, "name": name, "region": region, "time_zone": zone} | where
+    )
+
+
 class _Layers:
     """Collects everything, handing out port names per device."""
 
     def __init__(self, rng: random.Random) -> None:
         self.rng = rng
-        self.sites = {
-            code: Site(
-                code=code, name=name, region=region, lat=lat, lon=lon, time_zone=zone
-            )
-            for code, name, region, lat, lon, zone in CITIES[:22]
-        }
+        self.sites = {city[0]: _site(*city) for city in CITIES[:22]}
         self.devices: list[Device] = []
         self.links: list[Link] = []
         self.tunnels: list[Tunnel] = []
@@ -180,22 +205,27 @@ class _Layers:
         self._ports[(device, slot[speed_mbps])] += 1
         return f"{slot[speed_mbps]}{self._ports[(device, slot[speed_mbps])] - 1}"
 
-    def circuit(
-        self, provider: str, shared: bool = False, lec: bool = False
-    ) -> Circuit:
-        """A circuit from a provider, numbered like its others; into a shared
-        transport, the Z side has no CID. Handed off by the local exchange
-        carrier, it has the LEC's CID too."""
+    def circuit(self, provider: str, lec: bool = False) -> Circuit:
+        """A circuit from a provider, numbered like its others. Handed off by
+        the local exchange carrier at our end, it lists the LEC with its own
+        ID."""
         self._circuits[provider] += 1
         number = self.rng.randrange(100_000, 1_000_000)
         cid = f"{provider[:2].upper()}-{number}"
+        carriers: list[CircuitCarrier] = []
         if lec:
             # The LEC's own number, made from the carrier's so the rest of
             # the sample's random numbers stay as they were.
-            cid += f" / {LEC} 12/KXFU/{zlib.crc32(cid.encode()) % 900_000 + 100_000}"
-        return Circuit(
-            provider=provider, circuit_id=Sides(a=cid, z=None if shared else cid)
-        )
+            own = f"12/KXFU/{zlib.crc32(cid.encode()) % 900_000 + 100_000}"
+            carriers.append(
+                CircuitCarrier(
+                    carrier=LEC,
+                    role="local_exchange",
+                    side="a",
+                    carrier_circuit_id=own,
+                )
+            )
+        return Circuit(carrier=provider, carrier_circuit_id=cid, carriers=carriers)
 
     def cable(
         self,
@@ -236,7 +266,7 @@ class _Layers:
                 b=TransportEnd(transport=transport),
                 speed_mbps=speed_mbps,
                 kind="wan",
-                circuit=self.circuit(provider, shared=True, lec=lec),
+                circuit=self.circuit(provider, lec=lec),
                 carries=[Carried(network="black", vlan=vlan)] if vlan else [],
                 edges=edges or [],
                 neighbors=shown if edges is not None else None,
@@ -257,7 +287,7 @@ class _Layers:
         port."""
         port = self.port(device)
         lec = provider == MPLS_PROVIDER and device.split("-")[0].upper() not in HUBS
-        circuit = self.circuit(provider, shared=True, lec=lec)
+        circuit = self.circuit(provider, lec=lec)
         access: CircuitService | None = "e-access" if lec else None
         self.links.append(
             Link(
@@ -545,27 +575,36 @@ def generate_layers(seed: int) -> Topology:
     secure |= {code: dc[code] for code in ("DAL", "IAD")}
 
     # Point-to-point circuits, beside the transports: a licensed microwave
-    # service, and a circuit each of whose sides has its own IDs.
+    # service, and a circuit with a local exchange carrier at each side.
     for a, b in (("DAL", "FTW"), ("AUS", "SAT")):
         near = dc["DAL"]["wan2"] if a == "DAL" else branches[a]["inet"]
         far = branches[b]["mpls"] or branches[b]["inet"]
         circuit = g.circuit(MPLS_PROVIDER)
-        if a == "AUS":
-            cid = circuit.circuit_id.a
-            circuit = circuit.model_copy(
-                update={
-                    "circuit_id": Sides(
-                        a=f"{cid} / {LEC} 12/KXFU/204411",
-                        z=f"{cid} / Gulf Coast Bell 31/KQGS/558120",
-                    )
-                }
-            )
         # AUS-SAT is an 802.1Q-in-Q E-Line, a port channel of one member so
         # far: Mesa's NTU answers LLDP, and CDP passes through to the far end.
+        # Each side's local exchange carrier has its own ID for it.
         lag = "Port-channel10" if a == "AUS" else None
         if a == "AUS":
             circuit = circuit.model_copy(
-                update={"service": "e-line", "technology": "802.1Q-in-Q"}
+                update={
+                    "enterprise_circuit_id": "AUS-SAT-01",
+                    "carriers": [
+                        CircuitCarrier(
+                            carrier=LEC,
+                            role="local_exchange",
+                            side="a",
+                            carrier_circuit_id="12/KXFU/204411",
+                        ),
+                        CircuitCarrier(
+                            carrier="Gulf Coast Bell",
+                            role="local_exchange",
+                            side="z",
+                            carrier_circuit_id="31/KQGS/558120",
+                        ),
+                    ],
+                    "service": "e-line",
+                    "technology": "802.1Q-in-Q",
+                }
             )
         g.links.append(
             Link(
@@ -575,9 +614,6 @@ def generate_layers(seed: int) -> Topology:
                 kind="wan",
                 circuit=circuit,
                 medium="microwave" if a == "DAL" else None,
-                enterprise_cid=Sides(a="AUS-SAT-01", z="SAT-AUS-01")
-                if a == "AUS"
-                else None,
                 neighbors=["provider", "far-end"] if a == "AUS" else [],
             )
         )
@@ -735,7 +771,7 @@ def generate_layers(seed: int) -> Topology:
                 b=TransportEnd(transport=REN),
                 speed_mbps=10_000,
                 kind="wan",
-                circuit=g.circuit(REN_PROVIDER, shared=True),
+                circuit=g.circuit(REN_PROVIDER),
                 edges=edges,
                 neighbors="provider",
             )
@@ -764,10 +800,27 @@ def generate_layers(seed: int) -> Topology:
         g.service(dc[code]["wan2"], ETREE, INTERNET[3], role="root")
     for code in ETREE_LEAVES:
         g.service(branches[code]["mpls"] or branches[code]["inet"], ETREE, INTERNET[3])
+    # The new branch: one router on the Internet, with no tunnels yet. Its
+    # carrier's NTU shows, so discovery's choices elsewhere stay as they were.
+    g.sites[NEW_BRANCH.code] = NEW_BRANCH
+    g.into(g.device(NEW_BRANCH.code, "wan"), INET, 500, INTERNET[3], ["transit"])
 
+    # The data centers' WAN routers give the host and DNS names they are
+    # configured with; discovery knows a neighbor by either.
+    devices = [
+        d.model_copy(
+            update={
+                "hostname": d.name.upper(),
+                "fqdn": f"{d.name}.{d.site.lower()}.example.net",
+            }
+        )
+        if d.site in HUBS and "-wan-" in d.name
+        else d
+        for d in g.devices
+    ]
     topology = Topology(
         sites=list(g.sites.values()),
-        devices=g.devices,
+        devices=devices,
         links=g.links,
         networks=[
             NamedNetwork(
@@ -825,21 +878,21 @@ def generate_layers(seed: int) -> Topology:
                 name=MPLS,
                 kind="private-wan",
                 network="black",
-                provider=MPLS_PROVIDER,
+                carrier=MPLS_PROVIDER,
                 description="Carrier MPLS VPN",
             ),
             Transport(
                 name=REN,
                 kind="research",
                 network="black",
-                provider=REN_PROVIDER,
+                carrier=REN_PROVIDER,
                 description="Research and education network",
             ),
             Transport(
                 name=ELAN,
                 kind="private-wan",
                 network="metro",
-                provider=MPLS_PROVIDER,
+                carrier=MPLS_PROVIDER,
                 service="e-lan",
                 technology="VPLS",
                 description="Metro Ethernet across North and Central Texas",
@@ -848,7 +901,7 @@ def generate_layers(seed: int) -> Topology:
                 name=ETREE,
                 kind="private-wan",
                 network="metro",
-                provider=INTERNET[3],
+                carrier=INTERNET[3],
                 service="e-tree",
                 technology="MPLS EVPN",
                 description="Rooted at the data centers",
@@ -862,7 +915,9 @@ def generate_layers(seed: int) -> Topology:
         tunnels=g.tunnels,
         fabrics=fabrics,
     )
-    return _with_resources(labeled(_cross_connected(with_groups(topology), "IAD")))
+    return _with_resources(
+        _rated(labeled(_cross_connected(with_groups(topology), "IAD")))
+    )
 
 
 # The data center interconnect, and the ways out at the TIC gateways,
@@ -883,7 +938,7 @@ def _with_resources(topology: Topology) -> Topology:
     resources, once every link has its CID."""
     links = [
         link.model_copy(update={"priority": "high"})
-        if link.enterprise_cid and link.enterprise_cid.a in HIGH
+        if link.circuit and link.circuit.enterprise_circuit_id in HIGH
         else link
         for link in topology.links
     ]
@@ -925,6 +980,36 @@ def _with_resources(topology: Topology) -> Topology:
     return topology.model_copy(update={"links": links, "resources": resources})
 
 
+# Circuits held to rates below their port's speed: each one's type, then
+# its rate toward the A side (down) and away from it (up), in Mb/s.
+RATED = {
+    "JAX-INET-01": ("internet", 500, 100),
+    "MIA-INET-01": ("internet", 300, 300),
+    "MCO-MPLS-01": ("mpls", 200, 200),
+}
+
+
+def _rated(topology: Topology) -> Topology:
+    """Give the circuits ``RATED`` names their type and rates, once every
+    link has its CID; the port's speed is the link's."""
+    links = []
+    for link in topology.links:
+        circuit = link.circuit
+        if circuit and (rated := RATED.get(circuit.enterprise_circuit_id or "")):
+            kind, down, up = rated
+            circuit = circuit.model_copy(
+                update={
+                    "circuit_type": kind,
+                    "port_mbps": link.speed_mbps,
+                    "down_mbps": down,
+                    "up_mbps": up,
+                }
+            )
+            link = link.model_copy(update={"circuit": circuit})
+        links.append(link)
+    return topology.model_copy(update={"links": links})
+
+
 def _cross_connected(topology: Topology, code: str) -> Topology:
     """Make the links between a site's halls the co-location provider's
     cross-connects, each with the provider's order number."""
@@ -940,11 +1025,11 @@ def _cross_connected(topology: Topology, code: str) -> Topology:
             and hall[ln.a.device] != hall[b.device]
         ):
             n += 1
-            order = Sides(a=f"XC-{40_000 + n * 17}")
+            order = f"XC-{40_000 + n * 17}"
             ln = ln.model_copy(
                 update={
                     "circuit": Circuit(
-                        provider=COLO, circuit_id=order, type="cross-connect"
+                        carrier=COLO, carrier_circuit_id=order, type="cross-connect"
                     )
                 }
             )

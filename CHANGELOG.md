@@ -7,6 +7,232 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## 0.15.0
+
+Sunstone now uses the same field names as hirdir and vakr for sites,
+devices, and circuits, and compares port names by their one shared rule. The
+old names are gone, and nothing saved is converted: read Additional Notes
+before you upgrade. A site no longer needs coordinates: Sunstone places a US
+site by its address, and can look a position up online.
+
+### New
+
+- A site takes its address, in hirdir's fields: `address1`, `address2`,
+  `city`, `state`, `postal_code`, and `country`. Quote a ZIP code in YAML
+  (`'02134'`): the loader refuses a number.
+- A site's coordinates are optional. A US site without them gets an
+  approximate position from its ZIP code, else its city and state, else its
+  state. The data are the US Census Bureau's 2025 gazetteer files, which the
+  package carries, so no service is asked. In the API, each site has a
+  `position`: `latitude`, `longitude`, `source` (`coordinates`,
+  `postal_code`, `city`, or `state`), and `detail`, such as `75201`,
+  `Austin, TX`, or `TX`.
+- The map puts a site with no position on a small ring in the middle of the
+  others, with a dashed ring holding a question mark, as large as the
+  largest site's marker, in a color no status uses, and the label "Needs
+  location". The legend counts them. A site's details say where
+  its position came from ("Approximate: from ZIP 75201", "Approximate: from
+  Austin, TX"), or "Needs location".
+- In the layered sample, four branches give an address in place of
+  coordinates: Baton Rouge a ZIP code, New Orleans a city and state, Little
+  Rock a state, and Tulsa a street address. A new branch, Annex, gives
+  neither, so the map shows it as needing a location.
+- **Find position…**, in a site's details, looks the site's address up
+  online. **Use** on a match locks the site's latitude and longitude to it,
+  as two overrides made in one request, with a note that names the service,
+  so a site with no coordinates takes both. Two services can do it,
+  both off by default: the US Census Bureau's geocoder, for US addresses
+  with a street (`census = true`), and a Nominatim server, for any country
+  (`nominatim = "https://..."`, a `/` at its end dropped), under
+  `[geocoding]` in `/etc/sunstone/config.toml`. Sunstone's server asks them, never the
+  browser, through self-update's proxy and trusted CAs. Matches from
+  Nominatim show OpenStreetMap's credit. `GET /api/geocoding` says which
+  services are on, and `POST /api/geocoding` finds positions for an address.
+- A device takes `hostname` and `fqdn`. Discovery matches a neighbor's name
+  against each device's name, host name, and FQDN, ignoring case. Then it
+  matches the name's short form (no domain, no NX-OS serial) against those,
+  and against the short form of each device's host name and FQDN. A short
+  form that two devices share matches neither. Search finds a device by either. The discovery
+  simulator sends a device's FQDN where it adds a domain. In the layered
+  sample, the data centers' WAN routers have both.
+- A circuit takes hirdir's other fields: `circuit_type`, such as `internet`
+  or `mpls`; `carriers`, the carriers besides the primary one, each with its
+  `carrier`, `role` (`local_exchange`, `cross_connect`, `last_mile`, or
+  `other`), `side` (`a` or `z`), and `carrier_circuit_id`; and its
+  rates in Mb/s, `port_mbps`, `down_mbps` (toward the A side), and `up_mbps`
+  (toward the Z side). A link's details show them as Circuit type, Other
+  carriers, and Rates. In the layered sample, JAX-INET-01, MIA-INET-01, and
+  MCO-MPLS-01 have a type and rates.
+- A carrier failing, in a "what if" or a shared risk, takes every circuit
+  it is on: as the primary carrier, or in a circuit's `carriers`. A
+  circuit's details offer "What if X fails?" for each of its carriers. In
+  the layered sample, Pecos Bell now takes Mesa's branch circuits, and is
+  a shared risk of corp, grey, and blue2 beside Mesa. On-call routes and
+  carriers' contacts stay on the primary carrier.
+- `POST /api/overrides` also takes a list of overrides of one target. It
+  checks them together and makes all of them or none.
+- A city the Census Bureau names with "City" after it, such as Boise City,
+  is found by its plain name too (Boise), unless a place in its state has
+  that name.
+- Search finds a link by each of its IDs: its cable ID, its circuit's CID
+  and the carrier's, and the IDs of its other carriers. It also finds a link
+  by any of its carriers.
+
+### Changed
+
+- The fields below have new names. The loader refuses each old name as an
+  unknown key, and `sunstone check` names it. Old to new:
+  - Site: `lat` to `latitude`, and `lon` to `longitude`. A site gives both
+    or neither.
+  - Circuit: `provider` to `carrier`, and `circuit_id` to
+    `carrier_circuit_id`.
+  - Link: `enterprise_cid` to `enterprise_circuit_id` in its `circuit`, or
+    to `cable_id` on our own cable.
+  - Port channel, tunnel, and fabric: `enterprise_cid` to `enterprise_id`.
+  - Transport: `provider` to `carrier`.
+  - On-call directory: `carriers[].provider` to `carriers[].carrier`, and a
+    route's `providers` to `carriers`.
+  - Saved handovers: `oncall.carriers[].provider` to
+    `oncall.carriers[].carrier`.
+  - Saved fixes, in `changes.json` and in each saved handover's `changes`:
+    the fields of each link in `fix.before` and `fix.after`, as above.
+  - A lock, in an override or a rule: a site's `lat` and `lon` to `latitude`
+    and `longitude`; a cable's `enterprise_cid` to `cable_id`; a port
+    channel's, tunnel's, or fabric's `enterprise_cid` to `enterprise_id`; a
+    transport's `provider` to `carrier`. A circuit's `enterprise_cid` has
+    no lock now.
+  - API: a failure `{kind: provider}` in `POST /api/impact` to
+    `{kind: carrier}`, and the item kind `provider` in `GET /api/risks` to
+    `carrier`.
+  - The page's address: `fail=provider:NAME` to `fail=carrier:NAME`.
+- Each ID is one value. The `{a: ..., z: ...}` form is gone, and so is the
+  rule that kept a single value into a shared transport for the A side
+  alone. An ID for one side goes in the circuit's `carriers`, with its
+  `side`. In the layered sample, AUS-SAT-01 now has
+  `carrier_circuit_id: ME-502327`, with Pecos Bell at side `a` and Gulf
+  Coast Bell at side `z` in `carriers`, each with its own ID. Its Z side's
+  ID, SAT-AUS-01, is gone.
+- In the layered sample, Mesa's branch circuits list Pecos Bell, the local
+  exchange carrier, in `carriers` at side `a`, with its own ID. Before, its
+  ID was written into Mesa's: `ME-940775 / Pecos Bell 12/KXFU/965547` is
+  now `carrier_circuit_id: ME-940775`, with Pecos Bell's `12/KXFU/965547`.
+  The simulated network is the same.
+- A resource's `circuits` names each circuit by its `enterprise_circuit_id`.
+  A cable's ID no longer names a member.
+- The loader refuses two devices that share a name, host name, or FQDN,
+  ignoring case. One device may repeat its own.
+- Ports are compared by one rule, the one hirdir and vakr use: spaces taken
+  out, lower case, and a short form written in full from netops-contract's
+  table. The package carries the table, `interface-names.json`, with
+  netops-contract's licence beside it. Discovery, fixes, overrides, and
+  the server's live state (problems and status) use the rule, so a problem
+  now matches a reading for `Gi1/0/1` to a link end written
+  `GigabitEthernet1/0/1`. So does the loader: one port written two ways on
+  a device is an error, as two links on one port are. Some forms match for
+  the first time, such as `Tu1` and `Tunnel1`. A form the table marks as
+  proposed is not used yet (netops-contract's D-08), so `Et1/1` and
+  `Ethernet1/1`, and `HundredGigabitEthernet` and `HundredGigE`, still do
+  not compare equal.
+- Every component and dependency is at its newest release, but TypeScript:
+  Python 3.15.3, FastAPI 0.168.1, Uvicorn 0.58.0, PyYAML 6.0.5, Svelte
+  5.61.1, SvelteKit 3.5.3, and Vite 8.4.4; ty 1.4.0; and in the package
+  build, uv 0.13.16 and nfpm 2.49.2.
+
+### Fixed
+
+- After an override or a rule changes, a finding seen earlier in the day
+  comes back to the Discovery list within seconds. Before, it dropped off
+  while the server worked out discovery's history again, and came back only
+  when the page next read discovery, up to 5 minutes later. Now the page
+  reads discovery again while `GET /api/discovery` gives
+  `history_complete: false`.
+- The browser test of how networks stand with live state passes at any hour.
+  Before, it expected some network to need attention, and failed at quiet
+  moments of the simulated day, when every network is operational.
+- The browser test of what fixing a problem brings back counts only the lost
+  links the topology has, as the page does. Before, it could choose a
+  problem whose list showed other networks, and fail at some hours.
+
+### Additional Notes
+
+- Updating from 0.14.0 takes steps by hand. 0.15.0 refuses the old names,
+  and 0.14.0 the new ones, so `sunstone self-update` and the daily timer
+  install 0.15.0, fail its check, and roll back; the timer then leaves
+  0.15.0 out until a newer release comes. Instead:
+  - Copy `/etc/sunstone` and `/var/lib/sunstone/state` somewhere safe, and
+    stop the service: `sudo systemctl stop sunstone`.
+  - Download, check, and install the package as Installing says. The service
+    stays stopped.
+  - Rename the fields above in `/etc/sunstone/topology.yaml` and
+    `oncall.yaml`. If they still hold the small sample, copy the new one
+    over them:
+    `sudo cp /opt/sunstone/share/samples/small.yaml /etc/sunstone/topology.yaml`,
+    and `small.oncall.yaml` to `oncall.yaml`.
+  - In `/var/lib/sunstone/state`, rename the old fields in `changes.json`,
+    the fixes accepted, and in `handovers.json`: each saved handover's
+    `oncall.carriers`, and the links of the fixes it lists. Both files keep
+    those links in `fix.before` and `fix.after`. 0.14.0 saved each ID there
+    as `{"a": ..., "z": ...}`: write it as one value, as in the topology. Or
+    move a file aside to start it again empty.
+  - Run `sudo sunstone check` until it says `ok`, then
+    `sudo systemctl start sunstone`.
+  - In the Overrides tab, an override or a rule that locks an old field
+    shows as not applied, with the reason "No field lat", say. Withdraw it,
+    and make it again under the new name. A lock of a circuit's
+    `enterprise_cid` has no new field: withdraw it, and change the ID in the
+    topology.
+- netops-contract's D-05 says that Sunstone reads the old names for one
+  release. This release reads none: the names change at once.
+- The approximate positions come from the US Census Bureau's 2025 gazetteer
+  files, which are public domain. The port-name table is netops-contract's,
+  under the MIT License.
+- TypeScript is held at 6.0.3. SvelteKit 3.5.3 and svelte-check 4.8.1 take
+  TypeScript 6, or 7.1 and later, and 7.1 is only a release candidate. The
+  newest release, 7.0.2, failed in 0.14.0 and was not tried again.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 39 | 12,161 | 4,709 | 2,736 |
+| Backend tests | 29 | 8,017 | 383 | 1,253 |
+| Web UI tests | 38 | 5,340 | 101 | 502 |
+| Browser tests and benchmarks | 23 | 2,297 | 178 | 248 |
+| Web UI | 105 | 21,371 | 4,492 | 1,243 |
+| Packaging and CI | 15 | 758 | 236 | 93 |
+| Tools | 36 | 2,901 | 2,624 | 1,332 |
+| Documentation | 9 | 1,853 | 0 | 305 |
+| **Total** | **294** | **54,698** | **12,723** | **7,712** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
+
+### Versions
+
+| Component | Old (0.14.0) | New (0.15.0) |
+|---|---|---|
+| Sunstone | 0.14.0 | **0.15.0** |
+| Python | 3.15.2 | **3.15.3** |
+| FastAPI | 0.167.0 | **0.168.1** |
+| Starlette | 1.10.0 | 1.10.0 |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.56.0 | **0.58.0** |
+| PyYAML | 6.0.4 | **6.0.5** |
+| Node.js (builds the web UI) | 26.15.0 | 26.15.0 |
+| Svelte | 5.60.2 | **5.61.1** |
+| SvelteKit | 3.5.2 | **3.5.3** |
+| Vite | 8.4.2 | **8.4.4** |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.22.0 | 6.22.0 |
+| Cytoscape.js | 3.35.1 | 3.35.1 |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.7 | 0.17.7 |
+| ty | 1.3.0 | **1.4.0** |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.66.0 | 1.66.0 |
+| uv (package build) | 0.13.14 | **0.13.16** |
+| nfpm (package build) | 2.49.1 | **2.49.2** |
+| Ubuntu (package target) | 26.04 | 26.04 |
+
 ## 0.14.0
 
 Every time Sunstone shows is now in one master time zone, the same for
@@ -174,17 +400,16 @@ published as a site and installed with the package.
 
 ### Fixed
 
-- The backend's tests no longer fail at some hours of the day. The
-  simulated network takes devices down by the hour, and their discovery
-  findings with them, and five tests named findings that were not always
-  there. `create_app` takes a clock now, and those tests start it at a
-  quiet moment. The browser test of an alias waits for the findings it
-  began with. Four more browser tests failed at some hours or by chance.
-  The test of what fixing a problem brings back picks a problem whose
-  list shows a lost tunnel or site. The discovery test replays the moment
-  it chose. The two discovery tests wait for the page to load before they
-  press a key. The test under a path drops requests still on their way
-  when it ends.
+- The backend's tests and the browser tests no longer fail at some hours of
+  the day. The simulated network takes devices down by the hour, and their
+  discovery findings with them, and five tests named findings that were not
+  always there. `create_app` takes a clock now, and those tests start it at
+  a quiet moment. The browser test of an alias waits for the findings it
+  began with. Four more browser tests failed at some hours or by chance. The
+  test of what fixing a problem brings back picks a problem whose list shows
+  a lost tunnel or site. The discovery test replays the moment it chose. The
+  two discovery tests wait for the page to load before they press a key. The
+  test under a path drops requests still on their way when it ends.
 
 ### Additional Notes
 

@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from test_overrides import device, made
+from test_resources import AB, at, changed
 from test_status import NOW, topology
 
 from sunstone.api import Files, create_app
@@ -145,6 +146,37 @@ def test_links_match_by_role_at_the_edge_and_priority(topology: Topology) -> Non
     # Circuits into the Internet, which no one has given roles yet.
     assert len(unknown.matches) == 3
     assert len(rated.matches) == 10
+
+
+def test_links_match_by_name_on_any_of_their_ids(topology: Topology) -> None:
+    def edit(d: dict) -> None:
+        at(d, AB)["cable_id"] = "C-AB"
+        at(d, "a-wan-01:i1")["circuit"].update(
+            enterprise_circuit_id="A-INET",
+            carriers=[{"carrier": "Pecos Bell", "carrier_circuit_id": "12/KXFU/1"}],
+        )
+
+    t = changed(topology, edit)
+    found = apply(
+        t,
+        [],
+        NOW,
+        [
+            rule(name, {"of": "link", "name": [pattern]}, "tag", value="x")
+            for name, pattern in (
+                ("Cable", "c-ab"),
+                ("Ours", "A-INET"),
+                ("Carrier", "NO-D1"),
+                ("Local", "12/KXFU/*"),
+            )
+        ],
+    ).ruled
+    assert [[m.target.id.split("--")[0] for m in r.matches] for r in found] == [
+        ["a-wan-01:p2"],
+        ["a-wan-01:i1"],
+        ["d-wan-01:i1"],
+        ["a-wan-01:i1"],
+    ]
 
 
 def test_rules_see_overrides_on_single_objects_but_not_other_rules(

@@ -66,7 +66,7 @@ the local time there.
 	import { term } from './terms.ts';
 	import DiscoveryFor from './DiscoveryFor.svelte';
 	import ConnectionFacts from './ConnectionFacts.svelte';
-	import { cidOf, lagMembers, lagOf, sidesText } from './connections.ts';
+	import { carriersOf, circuitsOf, idsOf, lagMembers, lagOf } from './connections.ts';
 	import { linkRating, PRIORITY_LABEL, ratingText } from './priorities.ts';
 	import OnCallFor from './OnCallFor.svelte';
 	import OverridesFor, {
@@ -78,11 +78,13 @@ the local time there.
 	} from './OverridesFor.svelte';
 	import { lagId, named, shown, target, targetOf } from './overrides.svelte.ts';
 	import Routing from './Routing.svelte';
+	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
 	import { HEALTH_COLOR, HEALTH_GLYPH, ROLE_COLOR, SERIES_COLOR, utilColor } from './theme.ts';
 	import TimeChart from './TimeChart.svelte';
 	import { clock, zoneLabel, zoneName } from './time.svelte.ts';
 	import {
+		cidOf,
 		compareNatural,
 		deviceEnds,
 		endLetters,
@@ -320,8 +322,8 @@ the local time there.
 	function itemName(item: Failure): string {
 		if (item.kind === 'device') return shown(item.id);
 		if (item.kind === 'site') return `${item.id} (whole site)`;
-		if (item.kind === 'provider') {
-			const n = index.topology.links.filter((l) => l.circuit?.provider === item.id).length;
+		if (item.kind === 'carrier') {
+			const n = circuitsOf(index.topology, item.id).length;
 			return `${item.id} (${plural(n, 'circuit')})`;
 		}
 		const links = item.ids.flatMap((id) => index.links.get(id) ?? []);
@@ -680,7 +682,7 @@ the local time there.
 					<ul class="failures">
 						{#each ui.whatIf as item, i (JSON.stringify(item))}
 							<li>
-								{#if item.kind === 'provider'}
+								{#if item.kind === 'carrier'}
 									{itemName(item)}
 								{:else}
 									<button class="link" onclick={(e) => follow(e, $state.snapshot(item))}>
@@ -876,6 +878,10 @@ the local time there.
 							{/if}
 						{/if}
 						<dl>
+							{#if device.hostname}<dt>Hostname</dt>
+								<dd class="mono">{device.hostname}</dd>{/if}
+							{#if device.fqdn}<dt>FQDN</dt>
+								<dd class="mono">{device.fqdn}</dd>{/if}
 							{#if device.platform}<dt>Platform</dt>
 								<dd>{device.platform} {@render locked(of, 'platform')}</dd>{/if}
 							{#if device.mgmt_ip}<dt>Management</dt>
@@ -978,12 +984,7 @@ the local time there.
 						{@const of = target('site', site.code)}
 						<h2>{site.code} · {site.name}</h2>
 						{@render overridden(of)}
-						<p class="muted">
-							{site.region ?? 'No region'} · {site.lat.toFixed(4)}, {site.lon.toFixed(4)}
-							{@render locked(of, 'region', 'Region')}
-							{@render locked(of, 'lat', 'Latitude')}
-							{@render locked(of, 'lon', 'Longitude')}
-						</p>
+						<SitePosition {site} />
 						{#if local}<dl>{@render localTime(local.zone)}</dl>{/if}
 						{@render facts(of)}
 						<p class="roles">
@@ -1046,7 +1047,7 @@ the local time there.
 										</td>
 										<td>{formatSpeed(n.link.speed_mbps)}</td>
 										<td class="muted">
-											{n.link.circuit ? `${n.link.circuit.provider} ${cidOf(n.link) ?? ''}` : ''}
+											{n.link.circuit ? `${n.link.circuit.carrier} ${cidOf(n.link) ?? ''}` : ''}
 										</td>
 									</tr>
 								{/each}
@@ -1080,19 +1081,19 @@ the local time there.
 						{/if}
 					</p>
 					{#if of}{@render facts(of)}{/if}
-					{@const provider = links.length === 1 ? links[0]?.circuit?.provider : undefined}
+					{@const carriers = links.length === 1 ? carriersOf(links[0]?.circuit) : []}
 					<p class="actions">
 						{@render whatIf(
 							selection,
 							links.length === 1 ? 'What if it fails?' : 'What if they fail?'
 						)}
-						{#if provider}
+						{#each carriers as carrier (carrier)}
 							{@render whatIf(
-								{ kind: 'provider', id: provider },
-								`What if ${provider} fails?`,
-								`Add ${provider} to what if`
+								{ kind: 'carrier', id: carrier },
+								`What if ${carrier} fails?`,
+								`Add ${carrier} to what if`
 							)}
-						{/if}
+						{/each}
 						{@render planButton(selection)}
 					</p>
 					<OnCallFor {index} {oncall} {ownership} item={selection} />
@@ -1127,7 +1128,7 @@ the local time there.
 								{#if link.circuit && links.length > 1}
 									<tr class="sub">
 										<td colspan={live ? 4 : 3}>
-											{named(linkName(link))} · {link.circuit.provider}
+											{named(linkName(link))} · {link.circuit.carrier}
 										</td>
 									</tr>
 								{/if}
@@ -1147,13 +1148,11 @@ the local time there.
 								{shortInterface(channel.a.interface)} – {shown(channel.b.device)}
 								{shortInterface(channel.b.interface)}
 							</dd>
-							{#if channel.enterprise_cid}<dt>CID</dt>
+							{#each idsOf(channel) as id (id.label)}<dt>{id.label}</dt>
 								<dd>
-									<span class="mono">{sidesText(channel.enterprise_cid)}</span>
-									{@render locked(lag, 'enterprise_cid')}
-								</dd>{/if}
-							{#if channel.circuit}<dt>Carrier CID</dt>
-								<dd class="mono">{sidesText(channel.circuit.circuit_id)}</dd>{/if}
+									<span class="mono">{id.value}</span>
+									{#if id.field}{@render locked(lag, id.field)}{/if}
+								</dd>{/each}
 						</dl>
 						<table class="members">
 							<thead>
@@ -1164,8 +1163,8 @@ the local time there.
 									{@const rating = linkRating(index.topology, m)}
 									<tr onclick={() => select({ kind: 'links', ids: [m.id] }, true)}>
 										<td class="mono">{shortInterface(m.a.interface)}</td>
-										<td class="mono">{m.enterprise_cid ? sidesText(m.enterprise_cid) : ''}</td>
-										<td class="mono">{m.circuit ? sidesText(m.circuit.circuit_id) : ''}</td>
+										<td class="mono">{m.circuit?.enterprise_circuit_id ?? m.cable_id ?? ''}</td>
+										<td class="mono">{m.circuit?.carrier_circuit_id ?? ''}</td>
 										<td
 											title={linkHidden(index, m)
 												? 'Ignored · hidden from status here'

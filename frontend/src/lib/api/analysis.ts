@@ -1,7 +1,7 @@
 /**
  * Problems and "what if" answers, worked out on the server: the problems in
  * one moment's live state from `GET /api/problems`, shared by every viewer,
- * and what failing some devices, sites, links, or providers' circuits would
+ * and what failing some devices, sites, links, or carriers' circuits would
  * do from `POST /api/impact`, physically and to each named network.
  *
  * The API sends impacts as lists; the views want sets to look things up in,
@@ -60,7 +60,7 @@ export async function fetchProblems(at: string): Promise<Problem[]> {
  * Ask what failing some items would do.
  *
  * @param failures - Devices, sites (all their devices), links, and
- *   providers (all their circuits).
+ *   carriers (all their circuits).
  * @param at - The `generated_at` of the live state to start from, or null
  *   for the healthy network.
  * @returns The impact, with the tunnels lost; whether everything named was

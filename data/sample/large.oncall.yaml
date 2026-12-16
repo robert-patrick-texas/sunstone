@@ -125,11 +125,11 @@ routes:
     regions: [West, Mountain]
 - {team: noc}
 carriers:
-- {provider: Bluebonnet Telecom, phone: +1 800 555 0100, portal: 'https://noc.bluebonnet.example'}
-- {provider: Crestline Networks, phone: +1 800 555 0101, portal: 'https://noc.crestline.example'}
-- {provider: Harbor Transit, phone: +1 800 555 0102, portal: 'https://noc.harbor.example'}
-- {provider: Mesa Carrier, phone: +1 800 555 0103, portal: 'https://noc.mesa.example'}
-- {provider: Northwind Fiber, phone: +1 800 555 0104, portal: 'https://noc.northwind.example'}
+- {carrier: Bluebonnet Telecom, phone: +1 800 555 0100, portal: 'https://noc.bluebonnet.example'}
+- {carrier: Crestline Networks, phone: +1 800 555 0101, portal: 'https://noc.crestline.example'}
+- {carrier: Harbor Transit, phone: +1 800 555 0102, portal: 'https://noc.harbor.example'}
+- {carrier: Mesa Carrier, phone: +1 800 555 0103, portal: 'https://noc.mesa.example'}
+- {carrier: Northwind Fiber, phone: +1 800 555 0104, portal: 'https://noc.northwind.example'}
 urgency: {outage: high, link-down: high, congested: high, loss: low, busy: low, nodata: low}
 handovers:
   at: ['07:00', '19:00']

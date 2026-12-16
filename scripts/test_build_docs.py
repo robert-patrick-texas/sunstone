@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -84,6 +84,13 @@ def test_a_bad_argument_prints_the_usage_and_a_reason_to_stderr_exits_2_and_buil
     assert said.out == ""
     assert said.err.splitlines() == [USAGE, f"build_docs.py: error: {reason}"]
     assert list(tmp_path.iterdir()) == []
+
+
+def test_the_license_copied_with_the_port_names_is_no_page() -> None:
+    license_md = "backend/src/sunstone/netops-contract/LICENSE.md"
+    assert (build_docs.ROOT / license_md).is_file()
+    # md2html matches each --exclude pattern against the whole path.
+    assert any(PurePosixPath(license_md).full_match(p) for p in build_docs.EXCLUDE)
 
 
 def test_out_dir_is_site_with_no_folder_named_and_the_named_folder_with_one(tmp_path: Path) -> None:

@@ -43,7 +43,7 @@ async function discovered(request: APIRequestContext, title: RegExp): Promise<nu
 test.beforeEach(async ({ page, request }) => {
 	await withdrawAll(request);
 	await page.goto('/');
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await expect(page.getByText(/^23 sites · 117 devices/)).toBeVisible();
 });
 
 test.afterEach(async ({ request }) => {
@@ -73,14 +73,11 @@ test("an alias from discovery settles a switch's old hostname at every port", as
 	await item.getByRole('button', { name: /^Withdraw/ }).click();
 	await expect(tab(page).getByText(/^No overrides/)).toBeVisible();
 	// The findings the test began with come back. One on a switch that is down
-	// now is seen earlier in the day, and the server works that history out
-	// again a moment after an override changes, when the page has read
-	// discovery already: wait for the server, then have the page read again.
-	await expect.poll(() => discovered(request, uplinks), { timeout: 15_000 }).toBe(before);
-	await page.reload();
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
-	await page.keyboard.press('d');
-	await expect(findings.filter({ hasText: uplinks })).toHaveCount(before);
+	// now is seen earlier in the day. The server works that history out again
+	// after an override changes, and the page reads discovery again by itself
+	// until it has.
+	await page.getByRole('tab', { name: /^Discovery/ }).click();
+	await expect(findings.filter({ hasText: uplinks })).toHaveCount(before, { timeout: 15_000 });
 });
 
 test('a customer-managed device renamed shows its new name and is found by it', async ({

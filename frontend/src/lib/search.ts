@@ -1,6 +1,7 @@
 /**
- * One search over everything Sunstone knows by name: sites, devices, links
- * (by either CID, carrier, or the device and interface at either end, and
+ * One search over everything Sunstone knows by name: sites, devices (by
+ * name, hostname, or FQDN), links (by every ID they go by, each carrier's
+ * included, by carrier, or by the device and interface at either end, and
  * by role at the edge, "TBD" included, or medium), named
  * networks, transports, external nodes, tunnels, fabrics, and tenants (by
  * name, tag, or technology, and by the organization's own word for what
@@ -25,9 +26,10 @@ import type { Problem } from './api/analysis.ts';
 import type { OnCall } from './api/oncall.ts';
 import type { Window } from './api/operations.ts';
 import type { Target as OverrideTarget } from './api/overrides.ts';
-import type { Priority } from './api/topology.ts';
+import type { Circuit, Priority } from './api/topology.ts';
 import type { Command, CommandId } from './commands.ts';
 import {
+	carriersOf,
 	edgeLabel,
 	fabricRoles,
 	idWords,
@@ -178,8 +180,21 @@ const priorityFields = (priority: Priority | null | undefined): Field[] =>
 	field(priority ? `${PRIORITY_LABEL[priority]} priority` : null, CONTEXT, 'words');
 
 /** Every value of the IDs a connection goes by, to find it by. */
-function idFields(...ids: Parameters<typeof idWords>[0][]): Field[] {
-	return ids.flatMap((sides) => idWords(sides).flatMap((w) => field(w, NAME)));
+function idFields(...ids: (string | null | undefined)[]): Field[] {
+	return ids.flatMap((id) => idWords(id).flatMap((w) => field(w, NAME)));
+}
+
+/** A circuit by its IDs, its other carriers' included, and by each of its carriers. */
+function circuitFields(circuit: Circuit | null | undefined): Field[] {
+	if (!circuit) return [];
+	return [
+		...idFields(
+			circuit.enterprise_circuit_id,
+			circuit.carrier_circuit_id,
+			...circuit.carriers.map((c) => c.carrier_circuit_id)
+		),
+		...carriersOf(circuit).flatMap((c) => field(c, ALIAS))
+	];
 }
 
 /** A device or external node by its name in the topology, and by its new name here. */
@@ -302,10 +317,10 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const t = index.transports.get(item.id);
 		if (!t) return null;
 		const circuits = index.linksByNode.get(`transport:${t.name}`)?.length ?? 0;
-		const detail = [t.description, t.provider, `${circuits} circuits`];
+		const detail = [t.description, t.carrier, `${circuits} circuits`];
 		return entry(head(t.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(t.name, NAME),
-			...field(t.provider, ALIAS),
+			...field(t.carrier, ALIAS),
 			...field(t.description, CONTEXT, 'words'),
 			...field(TRANSPORT_KIND[t.kind], CONTEXT, 'words'),
 			...field(transportService(t), CONTEXT, 'words'),
@@ -340,13 +355,13 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 			t.technology,
 			`${shown(t.a.device)} – ${shown(far)}`,
 			`over ${t.rides}`,
-			t.enterprise_cid?.a,
+			t.enterprise_id,
 			rolesText(roles)
 		];
 		return entry(head(t.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(t.name, NAME),
-			...idFields(t.enterprise_cid, t.circuit?.circuit_id),
-			...field(t.circuit?.provider, ALIAS),
+			...idFields(t.enterprise_id),
+			...circuitFields(t.circuit),
 			...field(t.network, ALIAS),
 			...field(t.technology, PART),
 			...field(t.kind === 'macsec' ? 'MACsec' : null, CONTEXT, 'words'),
@@ -366,8 +381,8 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const detail = [f.network, f.technology, `${f.members.length} members`, `${tunnels} tunnels`];
 		return entry(head(f.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(f.name, NAME),
-			...idFields(f.enterprise_cid, f.circuit?.circuit_id),
-			...field(f.circuit?.provider, ALIAS),
+			...idFields(f.enterprise_id),
+			...circuitFields(f.circuit),
 			...field(f.network, ALIAS),
 			...field(f.technology, PART),
 			...roleFields(fabricRoles(f)),
@@ -447,6 +462,8 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 			target,
 			[
 				...field(device.name, NAME),
+				...field(device.hostname, NAME),
+				...field(device.fqdn, NAME),
 				...field(device.mgmt_ip, NAME, 'start'),
 				...field(device.platform, PART),
 				...field(ROLE_LABEL[device.role], CONTEXT, 'words'),
@@ -483,7 +500,7 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 			);
 		}
 		// A port channel: found by its own CID, its channel interfaces, and its ends.
-		const cid = channel.enterprise_cid?.a;
+		const cid = channel.enterprise_id;
 		return entry(
 			{
 				kind: 'link',
@@ -497,8 +514,8 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 			},
 			target,
 			[
-				...idFields(channel.enterprise_cid, channel.circuit?.circuit_id),
-				...field(channel.circuit?.provider, ALIAS),
+				...idFields(channel.enterprise_id),
+				...circuitFields(channel.circuit),
 				...field('port channel', CONTEXT, 'words'),
 				...field('lag', CONTEXT),
 				...nameFields(channel.a.device, PART),
@@ -526,16 +543,16 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 			key,
 			label: named(link.circuit ? linkName(link) : ends),
 			detail: link.circuit
-				? [link.circuit.provider, named(`${link.a.device} – ${endName(link.b)}`), speed, edges]
+				? [link.circuit.carrier, named(`${link.a.device} – ${endName(link.b)}`), speed, edges]
 						.filter(Boolean)
 						.join(' · ')
-				: [speed, lag, link.enterprise_cid?.a, edges].filter(Boolean).join(' · ')
+				: [speed, lag, link.cable_id, edges].filter(Boolean).join(' · ')
 		},
 		target,
 		[
-			...idFields(link.enterprise_cid, link.circuit?.circuit_id),
-			...idFields(alone?.enterprise_cid, alone?.circuit?.circuit_id),
-			...field(link.circuit?.provider, ALIAS),
+			...idFields(link.cable_id, alone?.enterprise_id),
+			...circuitFields(link.circuit),
+			...circuitFields(alone?.circuit),
 			...field(link.circuit?.type === 'cross-connect' ? 'cross-connect' : null, CONTEXT, 'words'),
 			...field(link.medium ? MEDIUM_LABEL[link.medium] : null, CONTEXT, 'words'),
 			...field(serviceText(index.topology, link), CONTEXT, 'words'),
@@ -593,8 +610,9 @@ function namesOf(index: TopologyIndex, item: Selection): string[] {
 		const link = index.links.get(id);
 		return link
 			? [
-					link.enterprise_cid?.a ?? '',
-					link.circuit?.circuit_id.a ?? '',
+					link.cable_id ?? '',
+					link.circuit?.enterprise_circuit_id ?? '',
+					link.circuit?.carrier_circuit_id ?? '',
 					link.a.device,
 					shown(link.a.device),
 					endName(link.b),

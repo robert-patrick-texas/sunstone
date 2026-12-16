@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -84,6 +85,39 @@ def test_serve_hands_the_zone_to_the_server(
         monkeypatch.setattr(sys, "argv", argv)
         main()
     assert zones == ["America/Chicago", "Asia/Tokyo"]
+
+
+def test_serve_hands_the_geocoding_and_proxy_settings_to_the_server(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(
+        f'topology = "{SAMPLE / "small.yaml"}"\n'
+        '[geocoding]\ncensus = true\nnominatim = "https://nominatim.example.org"\n'
+        '[update]\nhttps_proxy = "http://proxy.example.com:3128"\n',
+        encoding="utf-8",
+    )
+    # Serve sets these; the test puts them back as they were.
+    monkeypatch.delenv("SUNSTONE_TOPOLOGY", raising=False)
+    monkeypatch.delenv("SUNSTONE_TIME_ZONE", raising=False)
+    monkeypatch.delenv("SUNSTONE_GEOCODING", raising=False)
+    monkeypatch.delenv("SUNSTONE_UPDATE", raising=False)
+    monkeypatch.delenv("SUNSTONE_CA_DIR", raising=False)
+    given = []
+    names = ("SUNSTONE_GEOCODING", "SUNSTONE_UPDATE", "SUNSTONE_CA_DIR")
+    monkeypatch.setattr(
+        uvicorn, "run", lambda *_, **__: given.append([os.environ[n] for n in names])
+    )
+    monkeypatch.setattr(sys, "argv", ["sunstone", "serve", "--config", str(config)])
+    main()
+    [(geocoding, update, ca_dir)] = given
+    assert json.loads(geocoding) == {
+        "census": True,
+        "nominatim": "https://nominatim.example.org",
+    }
+    # They go out as self-update does: through its proxy, trusting ca.d.
+    assert json.loads(update)["https_proxy"] == "http://proxy.example.com:3128"
+    assert ca_dir == str(tmp_path.resolve() / "ca.d")
 
 
 def test_check_names_what_is_wrong(tmp_path: Path) -> None:

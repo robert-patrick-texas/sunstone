@@ -55,12 +55,12 @@ describe('seenFeatures', () => {
 		const { features } = seenFeatures(index, SEEN, positions);
 		expect(features.map((f) => f.geometry.type)).toEqual(['LineString', 'Point', 'LineString']);
 		expect(features[1]?.properties).toMatchObject({ device: 'c-acc-01', label: 'lab-sw-01' });
-		const site = index.sites.get('C')!;
+		const { longitude, latitude } = index.sites.get('C')!.position!;
 		const [x, y] = (features[1]?.geometry as GeoJSON.Point).coordinates as [number, number];
 		const [dx, dy] = positions.get('c-acc-01')!;
 		// Further from the middle of the site than its device.
-		expect(Math.hypot(x - site.lon, y - site.lat)).toBeGreaterThan(
-			Math.hypot(dx - site.lon, dy - site.lat)
+		expect(Math.hypot(x - longitude, y - latitude)).toBeGreaterThan(
+			Math.hypot(dx - longitude, dy - latitude)
 		);
 	});
 });

@@ -1,8 +1,9 @@
 <!--
 @component
-What carries a connection and what it is for: its IDs (the enterprise's
-CID, a cable ID on our own cable, and the carrier's, each side's where they
-differ), who provides its path and the layer-2 service it is part of, its
+What carries a connection and what it is for: its IDs (our own cable's ID,
+or a port channel's, tunnel's, or fabric's own CID; its circuit's CID and
+the carrier's), who provides its path, the circuit's type, other carriers,
+and rates, and the layer-2 service it is part of, its
 medium, the port channel it is a member of, the MACsec on its ports, what
 LLDP and CDP should show on our port, and its roles at the edge, each with
 what it does to the security boundary. Roles not documented say whether they
@@ -15,9 +16,11 @@ say so, with what the topology says.
 <script lang="ts">
 	import type { Fabric, Link, Tunnel } from './api/topology.ts';
 	import {
+		carrierText,
 		edgeBoundary,
 		edgeLabel,
 		fabricRoles,
+		idsOf,
 		lagMembers,
 		lagOf,
 		linkRoles,
@@ -25,10 +28,10 @@ say so, with what the topology says.
 		macsecOn,
 		MEDIUM_LABEL,
 		pathText,
+		ratesText,
 		serviceText,
 		showsOf,
 		showsText,
-		sidesText,
 		tunnelRoles,
 		type Roles
 	} from './connections.ts';
@@ -59,9 +62,9 @@ say so, with what the topology says.
 			const rating = linkRating(topology, link);
 			return {
 				of: target('link', link.id),
-				cidLabel: link.circuit ? 'CID' : 'Cable ID',
-				cid: link.enterprise_cid,
+				ids: idsOf(link),
 				circuit: link.circuit,
+				rates: ratesText(link.circuit),
 				path: pathText(link),
 				service: serviceText(topology, link),
 				medium: link.medium ? MEDIUM_LABEL[link.medium] : null,
@@ -84,11 +87,11 @@ say so, with what the topology says.
 		const macsec = item.kind === 'tunnel' && item.tunnel.kind === 'macsec';
 		return {
 			of: target(item.kind, it.name),
-			cidLabel: 'CID',
-			cid: it.enterprise_cid,
+			ids: idsOf(it),
 			circuit: it.circuit,
+			rates: ratesText(it.circuit),
 			path: it.circuit
-				? `Service · ${it.circuit.provider}`
+				? `Service · ${it.circuit.carrier}`
 				: macsec
 					? 'MACsec, on the physical ports'
 					: null,
@@ -152,20 +155,30 @@ say so, with what the topology says.
 
 <h3>Connection</h3>
 <dl>
-	{#if facts.cid}
-		<dt>{facts.cidLabel}</dt>
+	{#each facts.ids as id (id.label)}
+		<dt>{id.label}</dt>
 		<dd>
-			<span class="mono">{sidesText(facts.cid)}</span>
-			{@render locked(facts.of, 'enterprise_cid')}
+			<span class="mono">{id.value}</span>
+			{#if id.field}{@render locked(facts.of, id.field)}{/if}
 		</dd>
-	{/if}
-	{#if facts.circuit}
-		<dt>Carrier CID</dt>
-		<dd class="mono">{sidesText(facts.circuit.circuit_id)}</dd>
-	{/if}
+	{/each}
 	{#if facts.path}
 		<dt>Path</dt>
 		<dd>{facts.path}</dd>
+	{/if}
+	{#if facts.circuit?.circuit_type}
+		<dt>Circuit type</dt>
+		<dd>{facts.circuit.circuit_type}</dd>
+	{/if}
+	{#if facts.circuit?.carriers.length}
+		<dt>Other carriers</dt>
+		<dd>
+			{#each facts.circuit.carriers as c, i (i)}{#if i}<br />{/if}{carrierText(c)}{/each}
+		</dd>
+	{/if}
+	{#if facts.rates}
+		<dt>Rates</dt>
+		<dd>{facts.rates}</dd>
 	{/if}
 	{#if facts.service}
 		<dt>Service</dt>
@@ -195,10 +208,10 @@ say so, with what the topology says.
 			>
 				{shortInterface(facts.lag.a.interface)} – {shortInterface(facts.lag.b.interface)}
 			</button>
-			{#if facts.lag.enterprise_cid}<span class="mono">
-					· {sidesText(facts.lag.enterprise_cid)}
+			{#if facts.lag.enterprise_id}<span class="mono">
+					· {facts.lag.enterprise_id}
 				</span>
-				{@render locked(target('lag', lagId(facts.lag)), 'enterprise_cid')}{/if}
+				{@render locked(target('lag', lagId(facts.lag)), 'enterprise_id')}{/if}
 			<span class="muted">
 				· {facts.members.length} member{facts.members.length === 1 ? '' : 's'}
 			</span>

@@ -54,7 +54,8 @@ const COMPARISON: Comparison = {
 		finding('wrong', { kind: 'wrong-port', link: second, devices: ['a-core-01', 'a-acc-01'] }),
 		finding('missing', { link: first, devices: ['a-wan-01', 'a-core-01'] }),
 		finding('silent', { kind: 'no-neighbors', devices: ['c-acc-01'] })
-	]
+	],
+	history_complete: true
 };
 
 describe('groupFindings', () => {

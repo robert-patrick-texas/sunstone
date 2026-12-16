@@ -10,8 +10,8 @@ export type View = 'geo' | 'hierarchy' | 'topology' | 'logical';
 export type Selection =
 	{ kind: 'device'; id: string } | { kind: 'site'; id: string } | { kind: 'links'; ids: string[] };
 
-/** What a "what if" can fail: something physical, or every circuit of one provider. */
-export type Failure = Selection | { kind: 'provider'; id: string };
+/** What a "what if" can fail: something physical, or every circuit of one carrier. */
+export type Failure = Selection | { kind: 'carrier'; id: string };
 
 /** What else can be selected: things beyond the devices, and the layers over them. */
 export type LayerKind =
@@ -123,7 +123,7 @@ export const ui = $state({
 	at: null as string | null,
 	/** The problem whose impact is shown, by id. */
 	problem: null as string | null,
-	/** Devices, sites, links, and providers supposed to fail, to see what that would do. */
+	/** Devices, sites, links, and carriers supposed to fail, to see what that would do. */
 	whatIf: [] as Failure[],
 	/** Show where discovery and the documentation disagree, on the map. */
 	discovery: false,
@@ -199,7 +199,7 @@ export function clearPath(): void {
 /**
  * Add something to the "what if" failures, unless it is already there.
  *
- * @param item - Device, site, links, or provider to suppose failed.
+ * @param item - Device, site, links, or carrier to suppose failed.
  */
 export function addFailure(item: Failure): void {
 	clearPath();
@@ -233,7 +233,7 @@ export function planMaintenance(targets: Selection[]): void {
 /**
  * Show what failing some items would do, in place of any path or problem.
  *
- * @param targets - Devices, sites, links, and providers.
+ * @param targets - Devices, sites, links, and carriers.
  */
 export function checkImpact(targets: Failure[]): void {
 	clearPath();

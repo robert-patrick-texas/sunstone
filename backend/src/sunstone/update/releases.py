@@ -92,15 +92,22 @@ def tls_context(ca_dir: Path | None = None, strict: bool = True) -> ssl.SSLConte
 
 
 def https_getter(
-    ca_dir: Path | None = None, strict: bool = True, proxy: str | None = None
+    ca_dir: Path | None = None,
+    strict: bool = True,
+    proxy: str | None = None,
+    user_agent: str = "sunstone-self-update",
+    timeout: float = 60,
 ) -> Getter:
     """A way to fetch URLs over HTTPS.
 
     Args:
         ca_dir: CA certificates trusted besides the host's bundle.
         strict: Check certificates against the strict X.509 profile.
-        proxy: ``http://HOST:PORT`` to go through, or None for
-            ``HTTPS_PROXY`` from the environment, if set.
+        proxy: ``http://HOST:PORT`` to go through, for an http URL too, as
+            a Nominatim server's can be; or None for ``HTTPS_PROXY`` and
+            ``HTTP_PROXY`` from the environment, if set.
+        user_agent: The User-Agent header it sends.
+        timeout: Seconds to wait for the server to connect or answer.
 
     Returns:
         Fetches a URL and returns the body. It raises ``ReleaseError`` if
@@ -117,7 +124,7 @@ def https_getter(
         urllib.request.HTTPSHandler(context=tls_context(ca_dir, strict))
     ]
     if proxy:
-        handlers.append(urllib.request.ProxyHandler({"https": proxy}))
+        handlers.append(urllib.request.ProxyHandler({"https": proxy, "http": proxy}))
     opener = urllib.request.build_opener(*handlers)
     if not extra:
         hint = f"behind a proxy that inspects TLS, put its CA certificate in {ca_dir}"
@@ -133,10 +140,10 @@ def https_getter(
     def get(url: str) -> bytes:
         request = urllib.request.Request(
             url,
-            headers={"User-Agent": "sunstone-self-update", "Accept": "*/*"},
+            headers={"User-Agent": user_agent, "Accept": "*/*"},
         )
         try:
-            with opener.open(request, timeout=60) as answer:
+            with opener.open(request, timeout=timeout) as answer:
                 body = answer.read(MAX_BYTES + 1)
         except urllib.error.HTTPError as e:
             remaining = e.headers.get("X-RateLimit-Remaining")

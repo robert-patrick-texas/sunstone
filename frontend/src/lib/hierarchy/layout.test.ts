@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixture, fixtureIndex, link } from '../test-fixture.ts';
+import { fixture, fixtureIndex, link, site } from '../test-fixture.ts';
 import { indexTopology } from '../topology.ts';
 import { siteNodeId } from '../graph/model.ts';
 import { buildHierarchy, siteLevels, type HNode } from './layout.ts';
@@ -80,7 +80,7 @@ describe('buildHierarchy, many sites expanded', () => {
 		const topology = structuredClone(fixture);
 		for (let i = 0; i < 40; i++) {
 			const code = `S${i}`;
-			topology.sites.push({ code, name: code, lat: 30, lon: -90 });
+			topology.sites.push(site(code, code, 30, -90));
 			topology.devices.push({ name: `${code}-wan`, site: code, role: 'wan-edge' });
 			for (let n = 1; n <= 14; n++) {
 				topology.devices.push({ name: `${code}-acc-${n}`, site: code, role: 'access' });

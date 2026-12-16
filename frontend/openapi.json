@@ -46,7 +46,7 @@
   "/api/topology": {
    "get": {
     "summary": "Get Topology",
-    "description": "Return the whole topology, as documented with the changes accepted.",
+    "description": "Return the whole topology, as documented with the changes accepted,\nwith each site's position on the map.",
     "operationId": "get_topology_api_topology_get",
     "responses": {
      "200": {
@@ -55,6 +55,62 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Topology"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/geocoding": {
+   "get": {
+    "summary": "Get Geocoding",
+    "description": "Return which services find a site's position online.",
+    "operationId": "get_geocoding_api_geocoding_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GeocodingServices"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Post Geocoding",
+    "description": "Find positions for an address with the service for it: the Census\nBureau's for a US address, when it is on; else Nominatim.\n\nAnswers 409 when no service is on for the address, and 502 when the\nservice fails or does not answer in time.",
+    "operationId": "post_geocoding_api_geocoding_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Address"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Geocoded"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -209,7 +265,7 @@
   "/api/impact": {
    "post": {
     "summary": "Post Impact",
-    "description": "Return what failing some devices, sites, links, and providers'\ncircuits would do: which devices they would cut off from the core or\nleave without redundancy, and what they would do to the whole\nnetwork and each named network.",
+    "description": "Return what failing some devices, sites, links, and carriers'\ncircuits would do: which devices they would cut off from the core or\nleave without redundancy, and what they would do to the whole\nnetwork and each named network.",
     "operationId": "post_impact_api_impact_post",
     "requestBody": {
      "content": {
@@ -248,7 +304,7 @@
   "/api/risks": {
    "get": {
     "summary": "Get Risks",
-    "description": "Return each named network's shared risks: the devices, links, and\nproviders beneath it whose failure alone would take two or more of\nits tunnels, worked out on the network as documented; or, with\n``at``, on top of what is down at that moment, where a risk only\nthen is new.",
+    "description": "Return each named network's shared risks: the devices, links, and\ncarriers beneath it whose failure alone would take two or more of\nits tunnels, worked out on the network as documented; or, with\n``at``, on top of what is down at that moment, where a risk only\nthen is new.",
     "operationId": "get_risks_api_risks_get",
     "parameters": [
      {
@@ -1449,13 +1505,25 @@
    },
    "post": {
     "summary": "Make Override",
-    "description": "Make an override, in place of one of its kind an object has one\nof at a time (a rename, a lock of the field, a label of the key);\neverything follows it.",
+    "description": "Make an override, or a list of overrides of one target, made\ntogether or not at all and checked together, as a site's latitude\nand longitude are. Each takes the place of one of its kind an object\nhas one of at a time (a rename, a lock of the field, a label of the\nkey); everything follows them.",
     "operationId": "make_override_api_overrides_post",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/OverrideIn"
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/OverrideIn"
+         },
+         {
+          "items": {
+           "$ref": "#/components/schemas/OverrideIn"
+          },
+          "type": "array",
+          "minItems": 1
+         }
+        ],
+        "title": "Made"
        }
       }
      },
@@ -1467,7 +1535,18 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Override"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Override"
+          },
+          {
+           "items": {
+            "$ref": "#/components/schemas/Override"
+           },
+           "type": "array"
+          }
+         ],
+         "title": "Response Make Override Api Overrides Post"
         }
        }
       }
@@ -2089,6 +2168,80 @@
     "title": "AckIn",
     "description": "Someone taking on a problem."
    },
+   "Address": {
+    "properties": {
+     "address1": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address1"
+     },
+     "address2": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address2"
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "City"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "postal_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Postal Code"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Address",
+    "description": "An address to find a position for, with a site's address fields."
+   },
    "Carried": {
     "properties": {
      "network": {
@@ -2176,11 +2329,11 @@
    },
    "Carrier": {
     "properties": {
-     "provider": {
+     "carrier": {
       "type": "string",
       "maxLength": 120,
       "minLength": 1,
-      "title": "Provider"
+      "title": "Carrier"
      },
      "phone": {
       "type": "string",
@@ -2204,11 +2357,32 @@
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "provider",
+     "carrier",
      "phone"
     ],
     "title": "Carrier",
     "description": "How to reach a carrier's NOC about its circuits."
+   },
+   "CarrierTarget": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "carrier",
+      "title": "Kind"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "id"
+    ],
+    "title": "CarrierTarget",
+    "description": "Every circuit one carrier is on, as the primary carrier or another,\nfailing together."
    },
    "Change": {
     "properties": {
@@ -2308,12 +2482,86 @@
    },
    "Circuit": {
     "properties": {
-     "provider": {
+     "carrier": {
       "type": "string",
-      "title": "Provider"
+      "title": "Carrier"
      },
-     "circuit_id": {
-      "$ref": "#/components/schemas/Sides"
+     "carrier_circuit_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Carrier Circuit Id"
+     },
+     "enterprise_circuit_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enterprise Circuit Id"
+     },
+     "circuit_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Circuit Type"
+     },
+     "carriers": {
+      "items": {
+       "$ref": "#/components/schemas/CircuitCarrier"
+      },
+      "type": "array",
+      "title": "Carriers",
+      "default": []
+     },
+     "port_mbps": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Port Mbps"
+     },
+     "down_mbps": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Down Mbps"
+     },
+     "up_mbps": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Up Mbps"
      },
      "type": {
       "type": "string",
@@ -2354,11 +2602,68 @@
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "provider",
-     "circuit_id"
+     "carrier"
     ],
     "title": "Circuit",
-    "description": "What a provider supplies for a connection: a carrier's circuit, or a\nprovider's cable such as a co-location cross-connect."
+    "description": "What a carrier supplies for a connection: a communications service,\nor its cable, such as a co-location cross-connect. Its fields are the\nones hirdir and vakr use."
+   },
+   "CircuitCarrier": {
+    "properties": {
+     "carrier": {
+      "type": "string",
+      "title": "Carrier"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "local_exchange",
+         "cross_connect",
+         "last_mile",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "a",
+         "z"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "carrier_circuit_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Carrier Circuit Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "carrier"
+    ],
+    "title": "CircuitCarrier",
+    "description": "A carrier on a circuit besides the primary one, with its own ID for it."
    },
    "CloseIn": {
     "properties": {
@@ -2521,6 +2826,11 @@
        }
       ],
       "title": "History From"
+     },
+     "history_complete": {
+      "type": "boolean",
+      "title": "History Complete",
+      "default": true
      }
     },
     "additionalProperties": false,
@@ -2647,6 +2957,28 @@
      "name": {
       "type": "string",
       "title": "Name"
+     },
+     "hostname": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hostname"
+     },
+     "fqdn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fqdn"
      },
      "site": {
       "type": "string",
@@ -3239,15 +3571,16 @@
       "title": "Tags",
       "default": []
      },
-     "enterprise_cid": {
+     "enterprise_id": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Sides"
+        "type": "string"
        },
        {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Enterprise Id"
      },
      "circuit": {
       "anyOf": [
@@ -3534,6 +3867,87 @@
     ],
     "title": "Fix",
     "description": "A change to the documentation that makes it say what discovery sees,\nor for ``expect``, that records a finding as expected."
+   },
+   "GeocodeMatch": {
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude"
+     },
+     "address": {
+      "type": "string",
+      "title": "Address"
+     }
+    },
+    "type": "object",
+    "required": [
+     "latitude",
+     "longitude",
+     "address"
+    ],
+    "title": "GeocodeMatch",
+    "description": "A place a service found for an address."
+   },
+   "Geocoded": {
+    "properties": {
+     "service": {
+      "type": "string",
+      "enum": [
+       "census",
+       "nominatim"
+      ],
+      "title": "Service"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/GeocodeMatch"
+      },
+      "type": "array",
+      "title": "Matches"
+     },
+     "credit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "service",
+     "matches",
+     "credit"
+    ],
+    "title": "Geocoded",
+    "description": "What a service found for an address, best match first."
+   },
+   "GeocodingServices": {
+    "properties": {
+     "census": {
+      "type": "boolean",
+      "title": "Census"
+     },
+     "nominatim": {
+      "type": "boolean",
+      "title": "Nominatim"
+     }
+    },
+    "type": "object",
+    "required": [
+     "census",
+     "nominatim"
+    ],
+    "title": "GeocodingServices",
+    "description": "Which services find a site's position online."
    },
    "GroupStatus": {
     "properties": {
@@ -4461,15 +4875,16 @@
      "b": {
       "$ref": "#/components/schemas/LagEnd"
      },
-     "enterprise_cid": {
+     "enterprise_id": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Sides"
+        "type": "string"
        },
        {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Enterprise Id"
      },
      "circuit": {
       "anyOf": [
@@ -4496,7 +4911,7 @@
      "id"
     ],
     "title": "Lag",
-    "description": "A link aggregation between two of the network's devices: one or more\nmember links, each with its own cable or circuit ID, bundled into one\nchannel with a CID of its own. Members name it with ``lag`` on their\nends."
+    "description": "A link aggregation between two of the network's devices: one or more\nmember links, each with its own cable or circuit IDs, bundled into one\nchannel with an ID of its own. Members name it with ``lag`` on their\nends."
    },
    "LagEnd": {
     "properties": {
@@ -4766,15 +5181,16 @@
       ],
       "title": "Medium"
      },
-     "enterprise_cid": {
+     "cable_id": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Sides"
+        "type": "string"
        },
        {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Cable Id"
      },
      "edges": {
       "items": {
@@ -6455,27 +6871,6 @@
     "title": "Position",
     "description": "Where a node was drawn."
    },
-   "ProviderTarget": {
-    "properties": {
-     "kind": {
-      "type": "string",
-      "const": "provider",
-      "title": "Kind"
-     },
-     "id": {
-      "type": "string",
-      "title": "Id"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kind",
-     "id"
-    ],
-    "title": "ProviderTarget",
-    "description": "Every circuit from one provider, failing together."
-   },
    "Reachability": {
     "properties": {
      "position": {
@@ -6634,7 +7029,7 @@
      "name"
     ],
     "title": "Resource",
-    "description": "Something the enterprise depends on, with a status of its own from\nits members': a way out to the world, a cloud, a partner. Its members\nare circuits (any link, by its enterprise CID at either side), tunnels,\nfabrics, and other resources, each listed by name."
+    "description": "Something the enterprise depends on, with a status of its own from\nits members': a way out to the world, a cloud, a partner. Its members\nare circuits (links, by their circuit's ``enterprise_circuit_id``),\ntunnels, fabrics, and other resources, each listed by name."
    },
    "ResourceImpact": {
     "properties": {
@@ -6833,7 +7228,7 @@
       "enum": [
        "device",
        "link",
-       "provider"
+       "carrier"
       ],
       "title": "Kind"
      },
@@ -6849,7 +7244,7 @@
      "id"
     ],
     "title": "RiskItem",
-    "description": "A device, a link, or a provider's circuits, failing alone."
+    "description": "A device, a link, or a carrier's circuits, failing alone."
    },
    "RiskReport": {
     "properties": {
@@ -7789,33 +8184,6 @@
     "title": "ShiftNoteIn",
     "description": "Something the outgoing shift wants the next one to know."
    },
-   "Sides": {
-    "properties": {
-     "a": {
-      "type": "string",
-      "minLength": 1,
-      "title": "A"
-     },
-     "z": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Z"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "a"
-    ],
-    "title": "Sides",
-    "description": "An ID as each side of a connection knows it: the same at both sides\nunless the Z side has its own, or none.\n\nWritten as a plain value for both sides, or as ``{a: ..., z: ...}``;\n``z`` left out is the same as ``a``, and ``z: ''`` (or null) leaves the\nZ side blank. Into a shared transport, a plain value is the A side's\nonly, since the Z side is the provider's network."
-   },
    "SignOff": {
     "properties": {
      "by": {
@@ -7889,17 +8257,97 @@
       ],
       "title": "Region"
      },
-     "lat": {
-      "type": "number",
-      "maximum": 90.0,
-      "minimum": -90.0,
-      "title": "Lat"
+     "latitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latitude"
      },
-     "lon": {
-      "type": "number",
-      "maximum": 180.0,
-      "minimum": -180.0,
-      "title": "Lon"
+     "longitude": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Longitude"
+     },
+     "address1": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address1"
+     },
+     "address2": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address2"
+     },
+     "city": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "City"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "postal_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Postal Code"
+     },
+     "country": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country"
      },
      "time_zone": {
       "anyOf": [
@@ -7911,6 +8359,18 @@
        }
       ],
       "title": "Time Zone"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SitePosition"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Where the site goes on the map.\n\nReturns:\n    Its own coordinates, else an approximate position from its\n    address; None when nothing gives one: it needs a location.",
+      "readOnly": true
      }
     },
     "additionalProperties": false,
@@ -7918,11 +8378,10 @@
     "required": [
      "code",
      "name",
-     "lat",
-     "lon"
+     "position"
     ],
     "title": "Site",
-    "description": "A physical location with map coordinates."
+    "description": "A physical location: its address, and its map coordinates if known."
    },
    "SiteCenter": {
     "properties": {
@@ -7944,6 +8403,49 @@
     ],
     "title": "SiteCenter",
     "description": "A neighborhood built around every device of a site."
+   },
+   "SitePosition": {
+    "properties": {
+     "latitude": {
+      "type": "number",
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "coordinates",
+       "postal_code",
+       "city",
+       "state"
+      ],
+      "title": "Source"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "latitude",
+     "longitude",
+     "source",
+     "detail"
+    ],
+    "title": "SitePosition",
+    "description": "Where a site goes on the map, and what that comes from."
    },
    "Stamp": {
     "properties": {
@@ -8464,7 +8966,7 @@
       ],
       "title": "Network"
      },
-     "provider": {
+     "carrier": {
       "anyOf": [
        {
         "type": "string"
@@ -8473,7 +8975,7 @@
         "type": "null"
        }
       ],
-      "title": "Provider"
+      "title": "Carrier"
      },
      "service": {
       "anyOf": [
@@ -8632,15 +9134,16 @@
       "title": "Tags",
       "default": []
      },
-     "enterprise_cid": {
+     "enterprise_id": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Sides"
+        "type": "string"
        },
        {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Enterprise Id"
      },
      "circuit": {
       "anyOf": [
@@ -8842,15 +9345,15 @@
          "$ref": "#/components/schemas/LinksCenter"
         },
         {
-         "$ref": "#/components/schemas/ProviderTarget"
+         "$ref": "#/components/schemas/CarrierTarget"
         }
        ],
        "discriminator": {
         "propertyName": "kind",
         "mapping": {
+         "carrier": "#/components/schemas/CarrierTarget",
          "device": "#/components/schemas/DeviceCenter",
          "links": "#/components/schemas/LinksCenter",
-         "provider": "#/components/schemas/ProviderTarget",
          "site": "#/components/schemas/SiteCenter"
         }
        }
@@ -8877,7 +9380,7 @@
      "failures"
     ],
     "title": "WhatIfQuestion",
-    "description": "Devices, sites, links, and providers to suppose failed, and the moment\nwhose live state to start from (none for the healthy network)."
+    "description": "Devices, sites, links, and carriers to suppose failed, and the moment\nwhose live state to start from (none for the healthy network)."
    },
    "Window": {
     "properties": {

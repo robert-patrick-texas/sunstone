@@ -11,9 +11,10 @@ circuits degrades black there, and blue, riding black over the other two,
 stays up with a caveat.
 
 Tunnels look like independent paths in their own network, but two of them
-can ride one circuit, one switch, or one provider's circuits. A network's
+can ride one circuit, one switch, or one carrier's circuits. A network's
 shared risks are the devices and links beneath it, other than its own, and
-the providers of the circuits beneath it, that would each take two or more
+every carrier on the circuits beneath it (the primary one and the
+others), that would each take two or more
 of its tunnels down at once on their own, with the sites of it they would
 cut off. They are worked out on the network as documented with
 everything up, and, with live state, on top of what is down at a moment:
@@ -43,7 +44,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sunstone.impact import Failures, Impact, Network, WhatIf
 from sunstone.layouts import DeviceCenter, LinksCenter, SiteCenter
 from sunstone.live import TunnelState
-from sunstone.model import device_ends
+from sunstone.model import Link, device_ends
 from sunstone.problems import Problem
 from sunstone.status import NetworkStatus, ResourceStatus, Status, Statuses
 
@@ -54,7 +55,7 @@ MAX_RISKS = 40
 KEPT_MOMENTS = 16
 KEPT_ANSWERS = 256
 
-RiskKind = Literal["device", "link", "provider"]
+RiskKind = Literal["device", "link", "carrier"]
 
 
 class _Record(BaseModel):
@@ -99,11 +100,11 @@ class LayeredWhatIf(WhatIf):
 
 
 class RiskItem(_Record):
-    """A device, a link, or a provider's circuits, failing alone."""
+    """A device, a link, or a carrier's circuits, failing alone."""
 
     kind: RiskKind
     id: str
-    """A device's name, a link's id, or a provider's name."""
+    """A device's name, a link's id, or a carrier's name."""
 
 
 class Risk(_Record):
@@ -111,7 +112,7 @@ class Risk(_Record):
     some items failing alone takes them all down."""
 
     items: list[RiskItem]
-    """Providers first, then devices, then links."""
+    """Carriers first, then devices, then links."""
     tunnels: list[str]
     """The network's tunnels each item would take down."""
     sites: list[str]
@@ -143,15 +144,16 @@ class RiskReport(_Record):
     networks: list[NetworkRisks]
 
 
-class ProviderTarget(_Record):
-    """Every circuit from one provider, failing together."""
+class CarrierTarget(_Record):
+    """Every circuit one carrier is on, as the primary carrier or another,
+    failing together."""
 
-    kind: Literal["provider"]
+    kind: Literal["carrier"]
     id: str
 
 
 Failing = Annotated[
-    DeviceCenter | SiteCenter | LinksCenter | ProviderTarget,
+    DeviceCenter | SiteCenter | LinksCenter | CarrierTarget,
     Field(discriminator="kind"),
 ]
 
@@ -205,16 +207,17 @@ class Across:
         self._fixed: OrderedDict[tuple, list[NetworkImpact]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def providers(self) -> dict[str, list[str]]:
-        """Each provider's circuits.
+    def carriers(self) -> dict[str, list[str]]:
+        """Each carrier's circuits: those it is the primary carrier of, and
+        those it is one of the other carriers on.
 
         Returns:
-            Provider name to the ids of its links, in topology order.
+            Carrier name to the ids of its links, in topology order.
         """
         found: dict[str, list[str]] = {}
         for link in self.network.topology.links:
-            if link.circuit:
-                found.setdefault(link.circuit.provider, []).append(link.id)
+            for name in _carriers(link):
+                found.setdefault(name, []).append(link.id)
         return found
 
     def failures_of(self, targets: Iterable[Failing]) -> Failures:
@@ -222,7 +225,7 @@ class Across:
 
         Args:
             targets: Devices, sites (all their devices), links, and
-                providers (all their circuits).
+                carriers (all their circuits).
 
         Returns:
             Everything they include.
@@ -230,11 +233,11 @@ class Across:
         Raises:
             None
         """
-        providers = self.providers()
+        carriers = self.carriers()
         found = Failures()
         for t in targets:
-            if isinstance(t, ProviderTarget):
-                found |= Failures(links=frozenset(providers.get(t.id, [])))
+            if isinstance(t, CarrierTarget):
+                found |= Failures(links=frozenset(carriers.get(t.id, [])))
             else:
                 found |= self.network.failures_of([t])
         return found
@@ -475,7 +478,7 @@ class Across:
 
         Returns:
             Each network with tunnels, bottom up, with the devices, links,
-            and providers beneath it that would take two or more of its
+            and carriers beneath it that would take two or more of its
             tunnels at once: those cutting off most of its sites first,
             then those taking most of its tunnels. On top of what is down,
             only what is still up counts, and a risk only with it is new
@@ -517,7 +520,7 @@ class Across:
         keep those taking two or more tunnels up of a network they are
         beneath; with every item that is a risk, by network."""
         layers = self.layers
-        providers = self.providers()
+        carriers = self.carriers()
         tunnels = layers.all_tunnels()
         down_now, cut_now = set(was.devices), set(was.links)
         # What each candidate stands for, and which networks it is beneath.
@@ -541,11 +544,10 @@ class Across:
                         continue
                     found.add(("link", link.id))
                     candidates[("link", link.id)] = Failures(links=frozenset([link.id]))
-                    if link.circuit:
-                        p = link.circuit.provider
-                        found.add(("provider", p))
-                        candidates[("provider", p)] = Failures(
-                            links=frozenset(providers[p])
+                    for c in _carriers(link):
+                        found.add(("carrier", c))
+                        candidates[("carrier", c)] = Failures(
+                            links=frozenset(carriers[c])
                         )
             beneath[name] = found
         up_now = layers.tunnels_up(down_now, cut_now, failing, built)
@@ -555,7 +557,7 @@ class Across:
         }
         # Items with the same consequence for a network are one risk, and
         # those that are risks only with what is down now another.
-        rank = {"provider": 0, "device": 1, "link": 2}
+        rank = {"carrier": 0, "device": 1, "link": 2}
         Key = tuple[RiskKind, str]
         Consequence = tuple[tuple[str, ...], tuple[str, ...], bool]
         found_risks: dict[str, dict[Consequence, list[Key]]] = {n: {} for n in beneath}
@@ -601,6 +603,21 @@ class Across:
             for name in beneath
         }
         return RiskReport(networks=networks), items
+
+
+def _carriers(link: Link) -> list[str]:
+    """Every carrier on a link's circuit: the primary one, then the others.
+
+    Args:
+        link: A link.
+
+    Returns:
+        Their names, each once; none for a link without a circuit.
+    """
+    if link.circuit is None:
+        return []
+    others = (c.carrier for c in link.circuit.carriers)
+    return list(dict.fromkeys([link.circuit.carrier, *others]))
 
 
 def _keep(kept: OrderedDict, key: object, value: object, most: int) -> None:

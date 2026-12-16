@@ -5,7 +5,7 @@ import { layeredFixture } from './test-fixture.ts';
 
 const find = (t: Topology, pred: (l: Link) => boolean): Link => t.links.find(pred)!;
 const encryptor = (l: Link) => 'external' in l.b;
-const circuit = (l: Link) => l.circuit?.circuit_id.a === 'NO-1';
+const circuit = (l: Link) => l.circuit?.carrier_circuit_id === 'NO-1';
 const cable = (l: Link) => !l.circuit && 'device' in l.b;
 
 describe('linkRating', () => {
@@ -70,11 +70,11 @@ describe('responsibleText', () => {
 		expect(said(t, find(t, encryptor))).toBe('T1 (customer)');
 	});
 
-	it("names a transport's provider, or the transport", () => {
+	it("names a transport's carrier, or the transport", () => {
 		const t = structuredClone(layeredFixture);
 		const link = { ...find(t, circuit), edges: ['interconnect'] } as Link;
 		expect(said(t, link)).toBe('INET (transport)');
-		t.transports = t.transports.map((x) => ({ ...x, provider: 'Mesa Carrier' }));
-		expect(said(t, link)).toBe('Mesa Carrier (provider of INET)');
+		t.transports = t.transports.map((x) => ({ ...x, carrier: 'Mesa Carrier' }));
+		expect(said(t, link)).toBe('Mesa Carrier (carrier of INET)');
 	});
 });

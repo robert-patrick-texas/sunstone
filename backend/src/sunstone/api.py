@@ -1,10 +1,12 @@
 """HTTP API, plus the built web UI served from the same origin."""
 
+import gzip
 import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated
@@ -13,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi import Path as PathParam
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from sunstone.across import Across, Before, Failing, LayeredWhatIf, RiskReport
 from sunstone.cabling import Beyond, Cabling
@@ -42,6 +44,15 @@ from sunstone.discovery import (
     expecting,
 )
 from sunstone.discovery_log import DiscoveryLog
+from sunstone.geocoding import (
+    Address,
+    Geocoded,
+    Geocoder,
+    GeocodingError,
+    GeocodingServices,
+    NoService,
+    web_getter,
+)
 from sunstone.handover import (
     Handover,
     HandoverList,
@@ -148,9 +159,12 @@ from sunstone.overrides import (
     same,
     same_rule,
 )
+from sunstone.ports import name_key
 from sunstone.problems import Ack, AckIn, Problem
+from sunstone.settings import GeocodingSettings, UpdateSettings
 from sunstone.simulate import SimulatedState, monitored
 from sunstone.status import StatusReport, needing, resources_needing
+from sunstone.update.releases import Getter
 from sunstone.zones import DEFAULT_TIME_ZONE, known_zone
 
 NameParam = Annotated[str, PathParam(min_length=1, max_length=MAX_NAME)]
@@ -159,6 +173,17 @@ HANDOVER_GRACE = timedelta(minutes=1)
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def _ready(request: Request, body: bytes, gzipped: bytes) -> Response:
+    """JSON made ahead, sent compressed when the client takes gzip."""
+    if "gzip" in request.headers.get("accept-encoding", ""):
+        return Response(
+            gzipped,
+            media_type="application/json",
+            headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
+        )
+    return Response(body, media_type="application/json")
 
 
 class VersionInfo(BaseModel):
@@ -175,7 +200,7 @@ class TimeZoneInfo(BaseModel):
 
 
 class WhatIfQuestion(BaseModel):
-    """Devices, sites, links, and providers to suppose failed, and the moment
+    """Devices, sites, links, and carriers to suppose failed, and the moment
     whose live state to start from (none for the healthy network)."""
 
     model_config = ConfigDict(extra="forbid")
@@ -255,6 +280,16 @@ class _Documented:
     ruled: list[RuleNow]
     """Every rule not withdrawn, oldest first, as it stood then."""
 
+    @cached_property
+    def topology_json(self) -> bytes:
+        """The topology as JSON, made once: it runs to megabytes."""
+        return self.topology.model_dump_json().encode()
+
+    @cached_property
+    def topology_gzipped(self) -> bytes:
+        """The same, compressed."""
+        return gzip.compress(self.topology_json, compresslevel=6)
+
     def expiring(self) -> datetime | None:
         """When the first override or rule that applies expires.
 
@@ -282,6 +317,8 @@ def create_app(
     warm: bool = True,
     now: Callable[[], datetime] = _now,
     time_zone: str = DEFAULT_TIME_ZONE,
+    geocoding: GeocodingSettings | None = None,
+    fetch: Getter | None = None,
 ) -> FastAPI:
     """Build the app around one topology file, loaded once at startup.
 
@@ -313,6 +350,11 @@ def create_app(
             time in it, and the handover and incident messages are written
             in it. On-call rotations and shift changes that name no zone of
             their own change in it.
+        geocoding: Which services find a site's position online, or None
+            for none.
+        fetch: How the server fetches their answers, or None for HTTPS
+            with the host's CA bundle and ``HTTPS_PROXY``. A test gives a
+            fake, so no test reaches the network.
 
     Returns:
         The FastAPI application.
@@ -329,6 +371,7 @@ def create_app(
         ValueError: If ``time_zone`` is not a known zone.
     """
     known_zone(time_zone)
+    geocoder = Geocoder(geocoding or GeocodingSettings(), fetch or web_getter())
     # Handlers below call the moment they read ``now``, so the clock itself
     # goes by another name.
     clock = now
@@ -480,6 +523,8 @@ def create_app(
             return docs
 
     app = FastAPI(title="Sunstone")
+    # The topology file as read, which sunstone check reports on.
+    app.state.topology = base
     # Topology and state run to megabytes for large networks and compress well.
     app.add_middleware(GZipMiddleware, minimum_size=1000)
 
@@ -493,10 +538,32 @@ def create_app(
         """Return the master zone, which the browser shows every time in."""
         return TimeZoneInfo(time_zone=time_zone)
 
-    @app.get("/api/topology")
-    def get_topology() -> Topology:
-        """Return the whole topology, as documented with the changes accepted."""
-        return documented().topology
+    @app.get("/api/topology", response_model=Topology)
+    def get_topology(request: Request) -> Response:
+        """Return the whole topology, as documented with the changes accepted,
+        with each site's position on the map."""
+        d = documented()
+        return _ready(request, d.topology_json, d.topology_gzipped)
+
+    @app.get("/api/geocoding")
+    def get_geocoding() -> GeocodingServices:
+        """Return which services find a site's position online."""
+        return geocoder.services()
+
+    @app.post("/api/geocoding")
+    def post_geocoding(address: Address) -> Geocoded:
+        """Find positions for an address with the service for it: the Census
+        Bureau's for a US address, when it is on; else Nominatim.
+
+        Answers 409 when no service is on for the address, and 502 when the
+        service fails or does not answer in time.
+        """
+        try:
+            return geocoder.find(address)
+        except NoService as e:
+            raise HTTPException(409, str(e)) from e
+        except GeocodingError as e:
+            raise HTTPException(502, str(e)) from e
 
     def in_history(at: datetime, now: datetime) -> datetime:
         """Check that a requested moment is one the source keeps, and give
@@ -529,13 +596,7 @@ def create_app(
         moment = d.monitor.moment(when)
         if at is None:
             clear(d, {p.id for p in moment.problems.problems}, when)
-        if "gzip" in request.headers.get("accept-encoding", ""):
-            return Response(
-                moment.gzipped,
-                media_type="application/json",
-                headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"},
-            )
-        return Response(moment.body, media_type="application/json")
+        return _ready(request, moment.body, moment.gzipped)
 
     @app.get("/api/problems")
     def get_problems(at: datetime | None = None) -> RoutedProblemList:
@@ -599,7 +660,7 @@ def create_app(
 
     @app.post("/api/impact")
     def post_impact(question: WhatIfQuestion) -> LayeredWhatIf:
-        """Return what failing some devices, sites, links, and providers'
+        """Return what failing some devices, sites, links, and carriers'
         circuits would do: which devices they would cut off from the core or
         leave without redundancy, and what they would do to the whole
         network and each named network."""
@@ -614,7 +675,7 @@ def create_app(
     @app.get("/api/risks")
     def get_risks(at: datetime | None = None) -> RiskReport:
         """Return each named network's shared risks: the devices, links, and
-        providers beneath it whose failure alone would take two or more of
+        carriers beneath it whose failure alone would take two or more of
         its tunnels, worked out on the network as documented; or, with
         ``at``, on top of what is down at that moment, where a risk only
         then is new."""
@@ -1130,9 +1191,18 @@ def create_app(
         d = documented()
         found, fix = offered(d, finding, expect)
         now = d.monitor.now()
+        # Keyed by port name in one form: discovery gives ports as the
+        # devices spell them.
         readings = {
-            (i.device, i.interface): i for i in d.state.snapshot(now).interfaces
+            (i.device, name_key(i.interface)): i
+            for i in d.state.snapshot(now).interfaces
         }
+
+        def port_now(device: str, interface: str) -> PortNow:
+            """A port, with what Live reads on it now."""
+            reading = readings.get((device, name_key(interface)))
+            return PortNow(device=device, interface=interface, reading=reading)
+
         if expect:
             about = [(p.device, p.interface) for p in [*found.documented, *found.seen]]
             if found.kind == "no-neighbors":
@@ -1153,11 +1223,7 @@ def create_app(
                 cleared=[],
                 raised=[],
                 involved=[
-                    PortNow(
-                        device=dev,
-                        interface=ifname,
-                        reading=readings.get((dev, ifname)),
-                    )
+                    port_now(dev, ifname)
                     for dev, ifname in dict.fromkeys(about)
                     if dev in d.network.number
                 ],
@@ -1175,20 +1241,8 @@ def create_app(
         after = {p.title for p in would.monitor.moment(now).problems.problems}
         return Review(
             finding=found,
-            removes=[
-                PortNow(
-                    device=dev, interface=ifname, reading=readings.get((dev, ifname))
-                )
-                for dev, ifname in old
-                if (dev, ifname) not in new
-            ],
-            adds=[
-                PortNow(
-                    device=dev, interface=ifname, reading=readings.get((dev, ifname))
-                )
-                for dev, ifname in new
-                if (dev, ifname) not in old
-            ],
+            removes=[port_now(*p) for p in old if p not in new],
+            adds=[port_now(*p) for p in new if p not in old],
             exposed={
                 k: list(v)
                 for k, v in sorted(will.fragile.items())
@@ -1198,12 +1252,7 @@ def create_app(
             cut_off=sorted(was.reached - will.reached),
             cleared=sorted(before - after),
             raised=sorted(after - before),
-            involved=[
-                PortNow(
-                    device=dev, interface=ifname, reading=readings.get((dev, ifname))
-                )
-                for dev, ifname in shown
-            ],
+            involved=[port_now(*p) for p in shown],
         )
 
     @app.post("/api/changes", status_code=201)
@@ -1270,33 +1319,46 @@ def create_app(
         document(made=kept, ruled=ruled)
 
     @app.post("/api/overrides", status_code=201)
-    def make_override(made: OverrideIn) -> Override:
-        """Make an override, in place of one of its kind an object has one
-        of at a time (a rename, a lock of the field, a label of the key);
-        everything follows it."""
+    def make_override(
+        made: OverrideIn | Annotated[list[OverrideIn], Field(min_length=1)],
+    ) -> Override | list[Override]:
+        """Make an override, or a list of overrides of one target, made
+        together or not at all and checked together, as a site's latitude
+        and longitude are. Each takes the place of one of its kind an object
+        has one of at a time (a rename, a lock of the field, a label of the
+        key); everything follows them."""
+        many = made if isinstance(made, list) else [made]
         with changes.lock:
             d = documented()
             now = clock()
-            if made.expires is not None and made.expires <= now:
+            if any(m.target != many[0].target for m in many):
+                raise HTTPException(422, "Overrides made together have one target")
+            if any(m.expires is not None and m.expires <= now for m in many):
                 raise HTTPException(422, "It would have expired already")
             try:
-                check(d.topology, made)
+                check(d.topology, many)
             except OverrideRefused as e:
                 raise HTTPException(409, str(e)) from e
             every = overrides.overrides()
-            standing = [o for o in every if o.withdrawn is None and same(o, made)]
-            if standing and made.kind not in SINGLE:
-                raise HTTPException(409, f"{made.value!r} is already there")
-            new = new_override(made, now)
-            gone = {o.id for o in standing}
+            new: list[Override] = []
+            # Those each new one takes the place of, and who replaces them.
+            gone: dict[str, str] = {}
+            for m in many:
+                if any(same(n, m) for n in new):
+                    raise HTTPException(422, "The list has the same override twice")
+                standing = [o for o in every if o.withdrawn is None and same(o, m)]
+                if standing and m.kind not in SINGLE:
+                    raise HTTPException(409, f"{m.value!r} is already there")
+                gone |= dict.fromkeys((o.id for o in standing), m.by)
+                new.append(new_override(m, now))
             kept = [
-                o.model_copy(update={"withdrawn": Stamp(by=made.by, at=now)})
+                o.model_copy(update={"withdrawn": Stamp(by=gone[o.id], at=now)})
                 if o.id in gone
                 else o
                 for o in every
             ]
-            follow(d, [*kept, new], {made.kind})
-            return new
+            follow(d, [*kept, *new], {m.kind for m in many})
+            return new if isinstance(made, list) else new[0]
 
     def an_override(override_id: str) -> tuple[list[Override], int]:
         """Every override, and where one not withdrawn is among them."""
@@ -1525,7 +1587,11 @@ def app_from_env() -> FastAPI:
     travel in ``SUNSTONE_TOPOLOGY``, ``SUNSTONE_WEB_DIR``,
     ``SUNSTONE_LAYOUTS``, ``SUNSTONE_OPERATIONS``, ``SUNSTONE_CHANGES``,
     ``SUNSTONE_OVERRIDES``, ``SUNSTONE_HANDOVERS``, ``SUNSTONE_INCIDENTS``,
-    ``SUNSTONE_ONCALL``, and ``SUNSTONE_TIME_ZONE`` rather than as arguments.
+    ``SUNSTONE_ONCALL``, ``SUNSTONE_TIME_ZONE``, ``SUNSTONE_GEOCODING`` (the
+    geocoding settings as JSON), ``SUNSTONE_UPDATE`` (the update settings as
+    JSON, whose proxy and TLS choices the geocoding services are reached
+    with too), and ``SUNSTONE_CA_DIR`` (the CA certificates trusted besides
+    the host's) rather than as arguments.
 
     Returns:
         The FastAPI application.
@@ -1539,6 +1605,8 @@ def app_from_env() -> FastAPI:
         IncidentError: If the incidents file cannot be read.
         DirectoryError: If the on-call directory is invalid, or was named
             and is missing.
+        ValidationError: If ``SUNSTONE_GEOCODING`` or ``SUNSTONE_UPDATE`` is
+            not valid settings.
     """
     web_dir = os.environ.get("SUNSTONE_WEB_DIR")
     layouts = os.environ.get("SUNSTONE_LAYOUTS")
@@ -1549,6 +1617,11 @@ def app_from_env() -> FastAPI:
     incidents = os.environ.get("SUNSTONE_INCIDENTS")
     oncall = os.environ.get("SUNSTONE_ONCALL")
     time_zone = os.environ.get("SUNSTONE_TIME_ZONE") or DEFAULT_TIME_ZONE
+    geocoding = os.environ.get("SUNSTONE_GEOCODING") or "{}"
+    update = UpdateSettings.model_validate_json(
+        os.environ.get("SUNSTONE_UPDATE") or "{}"
+    )
+    ca_dir = os.environ.get("SUNSTONE_CA_DIR")
     return create_app(
         Path(os.environ["SUNSTONE_TOPOLOGY"]),
         Path(web_dir) if web_dir else None,
@@ -1562,4 +1635,10 @@ def app_from_env() -> FastAPI:
             oncall=Path(oncall) if oncall else None,
         ),
         time_zone=time_zone,
+        geocoding=GeocodingSettings.model_validate_json(geocoding),
+        fetch=web_getter(
+            Path(ca_dir) if ca_dir else None,
+            update.tls_strict_x509,
+            update.https_proxy,
+        ),
     )

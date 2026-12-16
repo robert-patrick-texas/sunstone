@@ -53,11 +53,40 @@ export interface paths {
         };
         /**
          * Get Topology
-         * @description Return the whole topology, as documented with the changes accepted.
+         * @description Return the whole topology, as documented with the changes accepted,
+         *     with each site's position on the map.
          */
         get: operations["get_topology_api_topology_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/geocoding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Geocoding
+         * @description Return which services find a site's position online.
+         */
+        get: operations["get_geocoding_api_geocoding_get"];
+        put?: never;
+        /**
+         * Post Geocoding
+         * @description Find positions for an address with the service for it: the Census
+         *     Bureau's for a US address, when it is on; else Nominatim.
+         *
+         *     Answers 409 when no service is on for the address, and 502 when the
+         *     service fails or does not answer in time.
+         */
+        post: operations["post_geocoding_api_geocoding_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -146,7 +175,7 @@ export interface paths {
         put?: never;
         /**
          * Post Impact
-         * @description Return what failing some devices, sites, links, and providers'
+         * @description Return what failing some devices, sites, links, and carriers'
          *     circuits would do: which devices they would cut off from the core or
          *     leave without redundancy, and what they would do to the whole
          *     network and each named network.
@@ -168,7 +197,7 @@ export interface paths {
         /**
          * Get Risks
          * @description Return each named network's shared risks: the devices, links, and
-         *     providers beneath it whose failure alone would take two or more of
+         *     carriers beneath it whose failure alone would take two or more of
          *     its tunnels, worked out on the network as documented; or, with
          *     ``at``, on top of what is down at that moment, where a risk only
          *     then is new.
@@ -741,9 +770,11 @@ export interface paths {
         put?: never;
         /**
          * Make Override
-         * @description Make an override, in place of one of its kind an object has one
-         *     of at a time (a rename, a lock of the field, a label of the key);
-         *     everything follows it.
+         * @description Make an override, or a list of overrides of one target, made
+         *     together or not at all and checked together, as a site's latitude
+         *     and longitude are. Each takes the place of one of its kind an object
+         *     has one of at a time (a rename, a lock of the field, a label of the
+         *     key); everything follows them.
          */
         post: operations["make_override_api_overrides_post"];
         delete?: never;
@@ -1008,6 +1039,24 @@ export interface components {
             by: string;
         };
         /**
+         * Address
+         * @description An address to find a position for, with a site's address fields.
+         */
+        Address: {
+            /** Address1 */
+            address1?: string | null;
+            /** Address2 */
+            address2?: string | null;
+            /** City */
+            city?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Country */
+            country?: string | null;
+        };
+        /**
          * Carried
          * @description A network a link carries.
          *
@@ -1033,12 +1082,26 @@ export interface components {
          * @description How to reach a carrier's NOC about its circuits.
          */
         Carrier: {
-            /** Provider */
-            provider: string;
+            /** Carrier */
+            carrier: string;
             /** Phone */
             phone: string;
             /** Portal */
             portal?: string | null;
+        };
+        /**
+         * CarrierTarget
+         * @description Every circuit one carrier is on, as the primary carrier or another,
+         *     failing together.
+         */
+        CarrierTarget: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "carrier";
+            /** Id */
+            id: string;
         };
         /**
          * Change
@@ -1092,13 +1155,30 @@ export interface components {
         };
         /**
          * Circuit
-         * @description What a provider supplies for a connection: a carrier's circuit, or a
-         *     provider's cable such as a co-location cross-connect.
+         * @description What a carrier supplies for a connection: a communications service,
+         *     or its cable, such as a co-location cross-connect. Its fields are the
+         *     ones hirdir and vakr use.
          */
         Circuit: {
-            /** Provider */
-            provider: string;
-            circuit_id: components["schemas"]["Sides"];
+            /** Carrier */
+            carrier: string;
+            /** Carrier Circuit Id */
+            carrier_circuit_id?: string | null;
+            /** Enterprise Circuit Id */
+            enterprise_circuit_id?: string | null;
+            /** Circuit Type */
+            circuit_type?: string | null;
+            /**
+             * Carriers
+             * @default []
+             */
+            carriers: components["schemas"]["CircuitCarrier"][];
+            /** Port Mbps */
+            port_mbps?: number | null;
+            /** Down Mbps */
+            down_mbps?: number | null;
+            /** Up Mbps */
+            up_mbps?: number | null;
             /**
              * Type
              * @default carrier
@@ -1109,6 +1189,20 @@ export interface components {
             service?: ("e-line" | "e-access") | null;
             /** Technology */
             technology?: string | null;
+        };
+        /**
+         * CircuitCarrier
+         * @description A carrier on a circuit besides the primary one, with its own ID for it.
+         */
+        CircuitCarrier: {
+            /** Carrier */
+            carrier: string;
+            /** Role */
+            role?: ("local_exchange" | "cross_connect" | "last_mile" | "other") | null;
+            /** Side */
+            side?: ("a" | "z") | null;
+            /** Carrier Circuit Id */
+            carrier_circuit_id?: string | null;
         };
         /**
          * CloseIn
@@ -1185,6 +1279,11 @@ export interface components {
             expected: components["schemas"]["Finding"][];
             /** History From */
             history_from?: string | null;
+            /**
+             * History Complete
+             * @default true
+             */
+            history_complete: boolean;
         };
         /**
          * Cover
@@ -1254,6 +1353,10 @@ export interface components {
         Device: {
             /** Name */
             name: string;
+            /** Hostname */
+            hostname?: string | null;
+            /** Fqdn */
+            fqdn?: string | null;
             /** Site */
             site: string;
             /**
@@ -1485,7 +1588,8 @@ export interface components {
              * @default []
              */
             tags: string[];
-            enterprise_cid?: components["schemas"]["Sides"] | null;
+            /** Enterprise Id */
+            enterprise_id?: string | null;
             circuit?: components["schemas"]["Circuit"] | null;
             /**
              * Edges
@@ -1575,6 +1679,43 @@ export interface components {
             summary: string;
             before?: components["schemas"]["Link"] | null;
             after?: components["schemas"]["Link"] | null;
+        };
+        /**
+         * GeocodeMatch
+         * @description A place a service found for an address.
+         */
+        GeocodeMatch: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Address */
+            address: string;
+        };
+        /**
+         * Geocoded
+         * @description What a service found for an address, best match first.
+         */
+        Geocoded: {
+            /**
+             * Service
+             * @enum {string}
+             */
+            service: "census" | "nominatim";
+            /** Matches */
+            matches: components["schemas"]["GeocodeMatch"][];
+            /** Credit */
+            credit: string | null;
+        };
+        /**
+         * GeocodingServices
+         * @description Which services find a site's position online.
+         */
+        GeocodingServices: {
+            /** Census */
+            census: boolean;
+            /** Nominatim */
+            nominatim: boolean;
         };
         /**
          * GroupStatus
@@ -1948,14 +2089,15 @@ export interface components {
         /**
          * Lag
          * @description A link aggregation between two of the network's devices: one or more
-         *     member links, each with its own cable or circuit ID, bundled into one
-         *     channel with a CID of its own. Members name it with ``lag`` on their
+         *     member links, each with its own cable or circuit IDs, bundled into one
+         *     channel with an ID of its own. Members name it with ``lag`` on their
          *     ends.
          */
         Lag: {
             a: components["schemas"]["LagEnd"];
             b: components["schemas"]["LagEnd"];
-            enterprise_cid?: components["schemas"]["Sides"] | null;
+            /** Enterprise Id */
+            enterprise_id?: string | null;
             circuit?: components["schemas"]["Circuit"] | null;
             /**
              * Id
@@ -2070,7 +2212,8 @@ export interface components {
             carries: components["schemas"]["Carried"][];
             /** Medium */
             medium?: ("fiber" | "copper" | "twinax" | "radio" | "microwave" | "cellular" | "satellite") | null;
-            enterprise_cid?: components["schemas"]["Sides"] | null;
+            /** Cable Id */
+            cable_id?: string | null;
             /**
              * Edges
              * @default []
@@ -2724,19 +2867,6 @@ export interface components {
             y: number;
         };
         /**
-         * ProviderTarget
-         * @description Every circuit from one provider, failing together.
-         */
-        ProviderTarget: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "provider";
-            /** Id */
-            id: string;
-        };
-        /**
          * Reachability
          * @description Round-trip time and loss to a device from one monitoring position.
          */
@@ -2772,8 +2902,8 @@ export interface components {
          * Resource
          * @description Something the enterprise depends on, with a status of its own from
          *     its members': a way out to the world, a cloud, a partner. Its members
-         *     are circuits (any link, by its enterprise CID at either side), tunnels,
-         *     fabrics, and other resources, each listed by name.
+         *     are circuits (links, by their circuit's ``enterprise_circuit_id``),
+         *     tunnels, fabrics, and other resources, each listed by name.
          */
         Resource: {
             /** Name */
@@ -2885,14 +3015,14 @@ export interface components {
         };
         /**
          * RiskItem
-         * @description A device, a link, or a provider's circuits, failing alone.
+         * @description A device, a link, or a carrier's circuits, failing alone.
          */
         RiskItem: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "device" | "link" | "provider";
+            kind: "device" | "link" | "carrier";
             /** Id */
             id: string;
         };
@@ -3244,22 +3374,6 @@ export interface components {
             by: string;
         };
         /**
-         * Sides
-         * @description An ID as each side of a connection knows it: the same at both sides
-         *     unless the Z side has its own, or none.
-         *
-         *     Written as a plain value for both sides, or as ``{a: ..., z: ...}``;
-         *     ``z`` left out is the same as ``a``, and ``z: ''`` (or null) leaves the
-         *     Z side blank. Into a shared transport, a plain value is the A side's
-         *     only, since the Z side is the provider's network.
-         */
-        Sides: {
-            /** A */
-            a: string;
-            /** Z */
-            z?: string | null;
-        };
-        /**
          * SignOff
          * @description Who took over with a handover, and when.
          */
@@ -3292,7 +3406,7 @@ export interface components {
         };
         /**
          * Site
-         * @description A physical location with map coordinates.
+         * @description A physical location: its address, and its map coordinates if known.
          */
         Site: {
             /** Code */
@@ -3301,12 +3415,32 @@ export interface components {
             name: string;
             /** Region */
             region?: string | null;
-            /** Lat */
-            lat: number;
-            /** Lon */
-            lon: number;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Address1 */
+            address1?: string | null;
+            /** Address2 */
+            address2?: string | null;
+            /** City */
+            city?: string | null;
+            /** State */
+            state?: string | null;
+            /** Postal Code */
+            postal_code?: string | null;
+            /** Country */
+            country?: string | null;
             /** Time Zone */
             time_zone?: string | null;
+            /**
+             * @description Where the site goes on the map.
+             *
+             *     Returns:
+             *         Its own coordinates, else an approximate position from its
+             *         address; None when nothing gives one: it needs a location.
+             */
+            readonly position: components["schemas"]["SitePosition"] | null;
         };
         /**
          * SiteCenter
@@ -3320,6 +3454,23 @@ export interface components {
             kind: "site";
             /** Id */
             id: string;
+        };
+        /**
+         * SitePosition
+         * @description Where a site goes on the map, and what that comes from.
+         */
+        SitePosition: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "coordinates" | "postal_code" | "city" | "state";
+            /** Detail */
+            detail: string | null;
         };
         /**
          * Stamp
@@ -3544,8 +3695,8 @@ export interface components {
             kind: "internet" | "private-wan" | "research";
             /** Network */
             network?: string | null;
-            /** Provider */
-            provider?: string | null;
+            /** Carrier */
+            carrier?: string | null;
             /** Service */
             service?: ("e-lan" | "e-tree") | null;
             /** Technology */
@@ -3604,7 +3755,8 @@ export interface components {
              * @default []
              */
             tags: string[];
-            enterprise_cid?: components["schemas"]["Sides"] | null;
+            /** Enterprise Id */
+            enterprise_id?: string | null;
             circuit?: components["schemas"]["Circuit"] | null;
             /**
              * Edges
@@ -3678,12 +3830,12 @@ export interface components {
         };
         /**
          * WhatIfQuestion
-         * @description Devices, sites, links, and providers to suppose failed, and the moment
+         * @description Devices, sites, links, and carriers to suppose failed, and the moment
          *     whose live state to start from (none for the healthy network).
          */
         WhatIfQuestion: {
             /** Failures */
-            failures: (components["schemas"]["DeviceCenter"] | components["schemas"]["SiteCenter"] | components["schemas"]["LinksCenter"] | components["schemas"]["ProviderTarget"])[];
+            failures: (components["schemas"]["DeviceCenter"] | components["schemas"]["SiteCenter"] | components["schemas"]["LinksCenter"] | components["schemas"]["CarrierTarget"])[];
             /** At */
             at?: string | null;
         };
@@ -3821,6 +3973,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Topology"];
+                };
+            };
+        };
+    };
+    get_geocoding_api_geocoding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeocodingServices"];
+                };
+            };
+        };
+    };
+    post_geocoding_api_geocoding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Address"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Geocoded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4929,7 +5134,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OverrideIn"];
+                "application/json": components["schemas"]["OverrideIn"] | components["schemas"]["OverrideIn"][];
             };
         };
         responses: {
@@ -4939,7 +5144,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Override"];
+                    "application/json": components["schemas"]["Override"] | components["schemas"]["Override"][];
                 };
             };
             /** @description Validation Error */

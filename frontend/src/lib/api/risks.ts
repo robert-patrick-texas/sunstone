@@ -1,6 +1,6 @@
 /**
  * Shared risk, from `GET /api/risks`: for each named network with tunnels,
- * the devices, links, and providers beneath it whose failure alone would take
+ * the devices, links, and carriers beneath it whose failure alone would take
  * two or more of its tunnels, worked out on the server for the network as
  * documented, or on top of what is down at a moment.
  */

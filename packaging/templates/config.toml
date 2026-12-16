@@ -25,6 +25,18 @@ port = 8000
 # The zone every time is shown in, an IANA name; match hirdir's time_zone.
 #time_zone = "America/New_York"
 
+[geocoding]
+# Services that find a site's position from its address, online, for the
+# "Find position" form in a site's details. The server asks them, never the
+# browser, as `sunstone self-update` asks GitHub: through the proxy and TLS
+# settings in [update] below, trusting the CA certificates in
+# /etc/sunstone/ca.d/. Both are off.
+# The US Census Bureau's geocoder, for US addresses with a street; no key.
+#census = true
+# A Nominatim server, for any address. Sunstone asks it no more than once a
+# second, as OpenStreetMap's own server asks.
+#nominatim = "https://nominatim.openstreetmap.org"
+
 [update]
 # The GitHub repository `sunstone self-update` takes releases from.
 repository = "robert-patrick-texas/sunstone"

@@ -41,7 +41,13 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'chromium',
-			testIgnore: ['fixes.spec.ts', 'layers.spec.ts', 'overrides.spec.ts', 'rules.spec.ts'],
+			testIgnore: [
+				'fixes.spec.ts',
+				'layers.spec.ts',
+				'overrides.spec.ts',
+				'rules.spec.ts',
+				'position.spec.ts'
+			],
 			use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } }
 		},
 		{
@@ -69,6 +75,17 @@ export default defineConfig({
 			name: 'rules',
 			testMatch: 'rules.spec.ts',
 			dependencies: ['overrides'],
+			use: {
+				...devices['Desktop Chrome'],
+				viewport: { width: 1400, height: 900 },
+				baseURL: `http://127.0.0.1:${LAYERS_PORT}`
+			}
+		},
+		// Finding a position locks a site's coordinates, so after the rules.
+		{
+			name: 'position',
+			testMatch: 'position.spec.ts',
+			dependencies: ['rules'],
 			use: {
 				...devices['Desktop Chrome'],
 				viewport: { width: 1400, height: 900 },

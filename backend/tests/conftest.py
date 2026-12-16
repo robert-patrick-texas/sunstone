@@ -29,7 +29,9 @@ def clock() -> Callable[[], datetime]:
 def topology_data() -> dict:
     """A minimal valid topology: one site, two devices, one link."""
     return {
-        "sites": [{"code": "DAL", "name": "Dallas", "lat": 32.8, "lon": -96.8}],
+        "sites": [
+            {"code": "DAL", "name": "Dallas", "latitude": 32.8, "longitude": -96.8}
+        ],
         "devices": [
             {"name": "r1", "site": "DAL", "role": "core"},
             {"name": "r2", "site": "DAL", "role": "access"},

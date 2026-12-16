@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from sunstone.api import app_from_env, create_app
 from sunstone.loader import TopologyError, load_topology
+from sunstone.settings import GeocodingSettings, SettingsError, load_settings
 
 
 def test_load_topology(topology_file: Path) -> None:
@@ -39,7 +40,23 @@ def test_api_serves_topology(topology_file: Path) -> None:
     assert response.status_code == 200
     body = response.json()
     assert [s["code"] for s in body["sites"]] == ["DAL"]
+    assert body["sites"][0]["position"] == {
+        "latitude": 32.8,
+        "longitude": -96.8,
+        "source": "coordinates",
+        "detail": None,
+    }
     assert body["links"][0]["id"] == "r1:Te1/0/1--r2:Te1/0/49"
+
+
+def test_api_gives_no_position_to_a_site_without_one(
+    tmp_path: Path, topology_data: dict
+) -> None:
+    del topology_data["sites"][0]["latitude"], topology_data["sites"][0]["longitude"]
+    path = tmp_path / "unplaced.yaml"
+    path.write_text(yaml.safe_dump(topology_data), encoding="utf-8")
+    body = TestClient(create_app(path, warm=False)).get("/api/topology").json()
+    assert body["sites"][0]["position"] is None
 
 
 def test_api_serves_web_dir(topology_file: Path, tmp_path: Path) -> None:
@@ -66,3 +83,55 @@ def test_api_serves_the_master_zone(
     monkeypatch.setenv("SUNSTONE_TIME_ZONE", "America/Denver")
     client = TestClient(app_from_env())
     assert client.get("/api/time-zone").json() == {"time_zone": "America/Denver"}
+
+
+def test_geocoding_is_off_by_default(topology_file: Path) -> None:
+    client = TestClient(create_app(topology_file, warm=False))
+    assert client.get("/api/geocoding").json() == {"census": False, "nominatim": False}
+    address = {"city": "Dallas", "state": "TX", "country": "US"}
+    response = client.post("/api/geocoding", json=address)
+    assert response.status_code == 409
+    response = client.post("/api/geocoding", json={"lat": 32.8})
+    assert response.status_code == 422
+
+
+def test_geocoding_follows_the_settings_file(
+    topology_file: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(
+        '[geocoding]\ncensus = true\nnominatim = "https://nominatim.example.net"\n',
+        encoding="utf-8",
+    )
+    geocoding = load_settings(config).geocoding
+    client = TestClient(create_app(topology_file, warm=False, geocoding=geocoding))
+    assert client.get("/api/geocoding").json() == {"census": True, "nominatim": True}
+
+    # As ``sunstone serve`` hands it over.
+    monkeypatch.setenv("SUNSTONE_TOPOLOGY", str(topology_file))
+    monkeypatch.setenv("SUNSTONE_GEOCODING", geocoding.model_dump_json())
+    client = TestClient(app_from_env())
+    assert client.get("/api/geocoding").json() == {"census": True, "nominatim": True}
+
+
+@pytest.mark.parametrize(
+    "nominatim", ["nominatim.example.net", "ftp://nominatim.example.net", "https://"]
+)
+def test_nominatim_is_a_web_address(tmp_path: Path, nominatim: str) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(f'[geocoding]\nnominatim = "{nominatim}"\n', encoding="utf-8")
+    with pytest.raises(SettingsError, match="nominatim"):
+        load_settings(config)
+    assert GeocodingSettings().nominatim == ""
+
+
+@pytest.mark.parametrize(
+    ("given", "kept"),
+    [
+        ("https://nominatim.example.net/", "https://nominatim.example.net"),
+        ("https://example.net/nominatim/", "https://example.net/nominatim"),
+        ("https://nominatim.example.net", "https://nominatim.example.net"),
+    ],
+)
+def test_a_slash_at_the_end_of_nominatim_is_dropped(given: str, kept: str) -> None:
+    assert GeocodingSettings(nominatim=given).nominatim == kept

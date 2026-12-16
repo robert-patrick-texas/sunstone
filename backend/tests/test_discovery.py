@@ -1,5 +1,5 @@
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from sunstone.discovery import (
     Fix,
     Neighbor,
     NeighborTable,
+    PortRule,
     SimulatedDiscovery,
     Visibility,
     compare,
@@ -23,7 +24,7 @@ from sunstone.discovery import (
 from sunstone.discovery_log import DiscoveryLog
 from sunstone.live import DeviceHistory, DeviceState, InterfaceState, NetworkState
 from sunstone.mockgen import PRESETS, generate, to_yaml
-from sunstone.model import Link, Topology, device_b, device_ends
+from sunstone.model import Device, Link, Topology, device_b, device_ends
 from sunstone.problems import short_interface
 
 AT = datetime(2026, 10, 27, 15, 0, tzinfo=UTC)
@@ -106,6 +107,24 @@ def run(found: dict[str, list[Neighbor]]) -> Discovery:
         source="test",
         at=AT,
         tables=[NeighborTable(device=d, neighbors=n) for d, n in found.items()],
+    )
+
+
+def known_as(topology: Topology) -> Topology:
+    """The topology with each device given a host name and a DNS name, both
+    unlike its name."""
+    return topology.model_copy(
+        update={
+            "devices": [
+                d.model_copy(
+                    update={
+                        "hostname": f"h-{d.name}",
+                        "fqdn": f"f-{d.name}.corp.example",
+                    }
+                )
+                for d in topology.devices
+            ]
+        }
     )
 
 
@@ -234,6 +253,239 @@ class TestCompare:
         }
         assert result.links == dict.fromkeys(sorted(theirs), "not-seen")
 
+    def test_a_neighbor_is_known_by_its_host_name_or_dns_name_in_any_case(
+        self, topology: Topology
+    ) -> None:
+        named = known_as(topology)
+        devices = {d.name: d for d in named.devices}
+
+        def given(d: Device, i: int) -> str:
+            return [
+                f"{d.fqdn}".upper(),
+                f"{d.hostname}".upper(),
+                # Its host name with a domain, or with the serial NX-OS adds.
+                f"{d.hostname}.lab.example",
+                f"{d.hostname}(FDO2112X)",
+            ][i % 4]
+
+        found = {
+            device: [
+                n.model_copy(
+                    update={
+                        "remote": given(
+                            devices[n.remote.removesuffix(".net.example").lower()], i
+                        )
+                    }
+                )
+                for i, n in enumerate(rows)
+            ]
+            for device, rows in tables(topology).items()
+        }
+        result = compare(named, run(found))
+        assert (result.confirmed, result.findings) == (len(topology.links), [])
+        # By their names alone, none of them is known.
+        assert compare(topology, run(found)).confirmed == 0
+
+    def test_a_neighbor_is_known_by_the_short_form_of_its_host_or_dns_name(
+        self, topology: Topology
+    ) -> None:
+        # Neither is the device's name, and the host name has a domain.
+        named = topology.model_copy(
+            update={
+                "devices": [
+                    d.model_copy(
+                        update={
+                            "hostname": f"h-{d.name}.lab",
+                            "fqdn": f"f-{d.name}.corp.example",
+                        }
+                    )
+                    for d in topology.devices
+                ]
+            }
+        )
+
+        def given(name: str, i: int) -> str:
+            # Short, with another domain, or with the serial NX-OS adds.
+            return [f"H-{name}", f"f-{name}.other.example", f"F-{name}(FDO2112X)"][
+                i % 3
+            ]
+
+        found = {
+            device: [
+                n.model_copy(
+                    update={
+                        "remote": given(
+                            n.remote.removesuffix(".net.example").lower(), i
+                        )
+                    }
+                )
+                for i, n in enumerate(rows)
+            ]
+            for device, rows in tables(topology).items()
+        }
+        result = compare(named, run(found))
+        assert (result.confirmed, result.findings) == (len(topology.links), [])
+        assert compare(topology, run(found)).confirmed == 0
+
+    def test_a_short_form_two_devices_share_names_neither(self) -> None:
+        topology = Topology.model_validate(
+            {
+                "sites": [{"code": "DAL", "name": "Dallas"}],
+                "devices": [
+                    {
+                        "name": "r1",
+                        "fqdn": "core.dal.example",
+                        "site": "DAL",
+                        "role": "core",
+                    },
+                    {
+                        "name": "r2",
+                        "fqdn": "core.iad.example",
+                        "site": "DAL",
+                        "role": "core",
+                    },
+                ],
+                "links": [
+                    {
+                        "a": {"device": "r1", "interface": "Gi0/1"},
+                        "b": {"device": "r2", "interface": "Gi0/1"},
+                        "speed_mbps": 1000,
+                    }
+                ],
+            }
+        )
+
+        def seen(r1_sees: str, r2_sees: str) -> int:
+            def row(remote: str) -> Neighbor:
+                return Neighbor(
+                    interface="Gi0/1",
+                    remote=remote,
+                    remote_port="Gi0/1",
+                    protocol="lldp",
+                )
+
+            found = {"r1": [row(r1_sees)], "r2": [row(r2_sees)]}
+            return compare(topology, run(found)).confirmed
+
+        assert seen("CORE.IAD.example", "core.dal.example") == 1
+        assert seen("core", "core(FDO2112X)") == 0
+
+    def test_a_name_is_a_short_form_another_device_can_share(self) -> None:
+        # One device is named core, and the other's DNS name is core's too
+        # once its domain is off.
+        topology = Topology.model_validate(
+            {
+                "sites": [{"code": "DAL", "name": "Dallas"}],
+                "devices": [
+                    {"name": "core", "site": "DAL", "role": "core"},
+                    {
+                        "name": "r2",
+                        "fqdn": "core.iad.example",
+                        "site": "DAL",
+                        "role": "core",
+                    },
+                ],
+                "links": [
+                    {
+                        "a": {"device": "core", "interface": "Gi0/1"},
+                        "b": {"device": "r2", "interface": "Gi0/1"},
+                        "speed_mbps": 1000,
+                    }
+                ],
+            }
+        )
+
+        def seen(core_sees: str, r2_sees: str) -> int:
+            def row(remote: str) -> Neighbor:
+                return Neighbor(
+                    interface="Gi0/1",
+                    remote=remote,
+                    remote_port="Gi0/1",
+                    protocol="lldp",
+                )
+
+            found = {"core": [row(core_sees)], "r2": [row(r2_sees)]}
+            return compare(topology, run(found)).confirmed
+
+        # The whole name or DNS name still finds each.
+        assert seen("CORE.IAD.example", "Core") == 1
+        assert seen("core.dal.example", "core(FDO2112X)") == 0
+
+    def test_ports_match_however_they_are_written(self) -> None:
+        topology = Topology.model_validate(
+            {
+                "sites": [{"code": "DAL", "name": "Dallas"}],
+                "devices": [
+                    {"name": "r1", "site": "DAL", "role": "core"},
+                    {"name": "r2", "site": "DAL", "role": "access"},
+                ],
+                "links": [
+                    {
+                        "a": {"device": "r1", "interface": "TwoGigabitEthernet1/0/5"},
+                        "b": {"device": "r2", "interface": "Tw1/0/49"},
+                        "speed_mbps": 2500,
+                    },
+                    {
+                        "a": {"device": "r1", "interface": "FiveGigabitEthernet1/0/2"},
+                        "b": {
+                            "device": "r2",
+                            "interface": "fivegigabitethernet 1/0/50",
+                        },
+                        "speed_mbps": 5000,
+                    },
+                ],
+            }
+        )
+
+        def row(interface: str, remote: str, port: str) -> Neighbor:
+            return Neighbor(
+                interface=interface, remote=remote, remote_port=port, protocol="cdp"
+            )
+
+        found = {
+            "r1": [
+                row("Tw1/0/5", "r2", "twogigabitethernet 1/0/49"),
+                row("Fi1/0/2", "r2", "Fi1/0/50"),
+            ],
+            "r2": [
+                row("TwoGigabitEthernet1/0/49", "r1", "Tw1/0/5"),
+                row("FiveGigabitEthernet1/0/50", "r1", "fivegigabitethernet 1/0/2"),
+            ],
+        }
+        result = compare(topology, run(found))
+        assert (result.confirmed, result.findings) == (2, [])
+
+    def test_a_port_down_in_live_state_is_known_however_it_is_written(
+        self, topology: Topology
+    ) -> None:
+        link = uplink(topology)
+        found = run(tables(topology, skip={link.id}))
+        state = Visibility(
+            up=frozenset(d.name for d in topology.devices),
+            down_devices=frozenset(),
+            down_ports=frozenset(
+                {(link.a.device, short_interface(link.a.interface).upper())}
+            ),
+        )
+        result = compare(topology, found, state)
+        assert result.links == {link.id: "down"}
+        assert result.findings == []
+
+
+def test_a_rule_matches_a_port_written_any_way() -> None:
+    rule = PortRule(
+        devices=frozenset({"r1"}), interfaces=("Tw1/0/*", "Gi1/0/48"), kind="one-device"
+    )
+    assert rule.on("r1", "TwoGigabitEthernet1/0/5")
+    assert rule.on("r1", "GigabitEthernet 1/0/48")
+    assert not rule.on("r1", "GigabitEthernet1/0/47")
+    assert not rule.on("r2", "Tw1/0/5")
+    # A short form not yet agreed is not read: Et is not Ethernet.
+    proposed = PortRule(
+        devices=frozenset({"r1"}), interfaces=("Et1/1",), kind="one-device"
+    )
+    assert not proposed.on("r1", "Ethernet1/1")
+
 
 def drifted(topology: Topology) -> Cabling:
     """The topology cabled with drift, every device watched."""
@@ -305,6 +557,27 @@ class TestSimulated:
         )
         assert first.tables == again.tables
 
+    def test_a_device_with_a_dns_name_gives_it_over_lldp(
+        self, topology: Topology
+    ) -> None:
+        named = known_as(topology)
+        state = AllUp(named)
+        found = SimulatedDiscovery(named, drifted(named), state).discover(AT)
+        domains = {
+            n.remote.partition(".")[2]
+            for t in found.tables
+            for n in t.neighbors
+            if n.remote.endswith(".example")
+        }
+        assert domains == {"corp.example"}
+        # Known by it: the same findings as without it.
+        plain = SimulatedDiscovery(topology, drifted(topology), AllUp(topology))
+        seen = Visibility.of(state.snapshot(AT))
+        assert (
+            compare(named, found, seen).findings
+            == compare(topology, plain.discover(AT), seen).findings
+        )
+
     def test_down_links_and_devices_are_not_reported(self, topology: Topology) -> None:
         link = uplink(topology, 5)
         state = AllUp(topology, frozenset({link.id}))
@@ -324,6 +597,11 @@ def log(topology: Topology) -> DiscoveryLog:
     return log
 
 
+def day(log: DiscoveryLog, now: datetime) -> list[datetime]:
+    """The day's runs, latest first."""
+    return [log.run_of(now) - log.source.interval * k for k in range(96)]
+
+
 class TestLog:
     def test_a_finding_seen_all_day_was_seen_before_history_and_still_is(
         self, log: DiscoveryLog
@@ -334,6 +612,7 @@ class TestLog:
         assert (wrong.first_seen, wrong.last_seen) == (None, None)
         assert result.history_from is not None
         assert now - result.history_from >= timedelta(hours=23, minutes=45)
+        assert result.history_complete
 
     def test_a_lab_switch_is_seen_for_a_while_then_gone(
         self, log: DiscoveryLog
@@ -374,8 +653,31 @@ class TestLog:
             f.first_seen is None and f.last_seen is None for f in result.findings
         )
         assert result.gone == []
+        assert not result.history_complete
         log.forget()
         assert log.comparison(now).history_from == log.run_of(now)
+
+    def test_a_comparison_says_when_its_history_is_not_complete(
+        self, topology: Topology, clock: Callable[[], datetime]
+    ) -> None:
+        state = AllUp(topology)
+        log = DiscoveryLog(
+            topology,
+            SimulatedDiscovery(topology, drifted(topology), state),
+            state,
+            now=clock,
+        )
+        log.warm()
+        run = next(r for r in day(log, clock()) if log.comparison(r).gone)
+        whole = log.comparison(run)
+        assert whole.history_complete
+        # Planned work changed: the day is compared again, the latest run first.
+        log.forget()
+        assert log.comparison(clock()).history_complete is False
+        partial = log.comparison(run)
+        assert (partial.history_complete, partial.gone) == (False, [])
+        log.warm()
+        assert log.comparison(run) == whole
 
 
 def test_the_api_compares_the_latest_run_once(
@@ -395,6 +697,54 @@ def test_the_api_compares_the_latest_run_once(
     assert earlier["at"] < first["at"]
     too_old = (datetime.now(UTC) - timedelta(days=2)).isoformat()
     assert client.get("/api/discovery", params={"at": too_old}).status_code == 422
+
+
+def test_after_a_change_the_api_says_its_history_is_not_complete(
+    topology: Topology, tmp_path: Path, clock: Callable[[], datetime]
+) -> None:
+    path = tmp_path / "small.yaml"
+    path.write_text(to_yaml(topology, "test"), encoding="utf-8")
+    files = Files(
+        operations=tmp_path / "ops.json",
+        layouts=tmp_path / "l.json",
+        changes=tmp_path / "changes.json",
+        overrides=tmp_path / "overrides.json",
+    )
+    app = create_app(
+        path, files=files, state_source=AllUp(topology), warm=False, now=clock
+    )
+    client = TestClient(app)
+    device = topology.devices[0].name
+
+    def complete() -> bool:
+        return client.get("/api/discovery").json()["history_complete"]
+
+    def every_run() -> None:
+        """Ask for each run of the day, so the server compares them all."""
+        for k in range(96):
+            at = clock() - timedelta(minutes=15 * k)
+            client.get("/api/discovery", params={"at": at.isoformat()})
+
+    every_run()
+    assert complete()
+    later = clock() + timedelta(days=1)
+    window = {
+        "title": "Replace line card",
+        "start": later.isoformat(),
+        "end": (later + timedelta(hours=1)).isoformat(),
+        "targets": [{"kind": "device", "id": device}],
+        "by": "Pat",
+    }
+    assert client.post("/api/maintenance", json=window).status_code == 201
+    assert complete() is False
+    every_run()
+    assert complete()
+    target = {"kind": "device", "id": device}
+    alias = {"target": target, "kind": "alias", "value": "old-name", "by": "Pat"}
+    assert client.post("/api/overrides", json=alias).status_code == 201
+    assert complete() is False
+    every_run()
+    assert complete()
 
 
 def fixable(topology: Topology) -> tuple[Cabling, list[Finding]]:
@@ -554,6 +904,31 @@ class TestChangesApi:
         )
         assert refused.status_code == 409
         assert "so fix it" in refused.json()["detail"]
+
+    def test_a_review_reads_ports_the_source_spells_otherwise(
+        self, topology: Topology, tmp_path: Path
+    ) -> None:
+        class Shouting(AllUp):
+            """Live state that writes every port name in capitals."""
+
+            def snapshot(self, now: datetime) -> NetworkState:
+                state = super().snapshot(now)
+                loud = [
+                    i.model_copy(update={"interface": i.interface.upper()})
+                    for i in state.interfaces
+                ]
+                return state.model_copy(update={"interfaces": loud})
+
+        client = changes_client(topology, tmp_path, Shouting(topology))
+        finding = next(
+            f
+            for f in client.get("/api/discovery").json()["findings"]
+            if f["kind"] == "not-seen"
+        )
+        review = client.get(
+            "/api/review", params={"finding": finding["id"], "expect": True}
+        ).json()
+        assert [p["reading"]["oper"] for p in review["involved"]] == ["up", "up"]
 
     def test_a_fix_is_reviewed_accepted_kept_and_reverted(
         self, topology: Topology, tmp_path: Path

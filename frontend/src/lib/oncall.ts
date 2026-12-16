@@ -4,7 +4,6 @@
  * which circuits. The server works out shifts and escalation; this only
  * looks things up in what it sends.
  */
-import { sidesText } from './connections.ts';
 import type { Carrier, Duty, OnCall, Ownership, Person, TeamNow } from './api/oncall.ts';
 import type { Selection } from './state.svelte.ts';
 import type { TopologyIndex } from './topology.ts';
@@ -69,12 +68,13 @@ export function wouldPage(oncall: OnCall, team: TeamNow): Step[] {
 /** A circuit to call its carrier about. */
 export interface CarrierCall {
 	link: string;
-	/** The carrier's CID, each side's where they differ, to quote on the call. */
-	circuit: string;
+	/** The carrier's CID, to quote on the call, if it has one. */
+	circuit: string | null;
 	/** The enterprise's own CID, if it has one. */
 	ours: string | null;
-	provider: string;
-	carrier: Carrier | null;
+	carrier: string;
+	/** How to reach the carrier's NOC, if the directory says. */
+	contact: Carrier | null;
 }
 
 /**
@@ -90,14 +90,13 @@ export function carriersFor(oncall: OnCall, index: TopologyIndex, ids: string[])
 		const link = index.links.get(id);
 		const circuit = link?.circuit;
 		if (!link || !circuit) return [];
-		const carrier = oncall.carriers.find((c) => c.provider === circuit.provider) ?? null;
 		return [
 			{
 				link: id,
-				circuit: sidesText(circuit.circuit_id),
-				ours: link.enterprise_cid ? sidesText(link.enterprise_cid) : null,
-				provider: circuit.provider,
-				carrier
+				circuit: circuit.carrier_circuit_id ?? null,
+				ours: circuit.enterprise_circuit_id ?? null,
+				carrier: circuit.carrier,
+				contact: oncall.carriers.find((c) => c.carrier === circuit.carrier) ?? null
 			}
 		];
 	});

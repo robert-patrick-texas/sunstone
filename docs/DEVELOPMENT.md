@@ -4,7 +4,7 @@
 
 | Path | What |
 |---|---|
-| `backend/` | Python, FastAPI, managed with uv. Model and validation (`model.py`), YAML loader, API, CLI, mock generators (`mockgen.py`, and `mocklayers.py` for the layered sample). |
+| `backend/` | Python, FastAPI, managed with uv. Model and validation (`model.py`), YAML loader, API, CLI, mock generators (`mockgen.py`, and `mocklayers.py` for the layered sample), where a site goes on the map (`places.py`), and the one rule for port names (`ports.py`, from netops-contract's table in `netops-contract/`). |
 | `frontend/` | SvelteKit single-page app (Svelte 5, TypeScript), built static and served by the backend. MapLibre GL for the map; Cytoscape.js with fcose for the graph views. `src/lib/graph/` is shared by the graph views, `hierarchy/`, `topo/`, and `logical/` are the three views; `layers.ts` works out each named network's slice. |
 | `data/sample/` | Mock topologies. |
 | `packaging/` | The Debian package: its spec (`nfpm.yaml`), the clean-container build, the service unit, account, directories, maintainer scripts, settings template, release keys, and the package tests. |
@@ -26,6 +26,13 @@ $ docker run --rm --network host --init mcr.microsoft.com/playwright:v1.66.0-nob
     /bin/sh -c "cd /tmp && npx -y playwright@1.66.0 run-server --port 3124 --host 127.0.0.1" &
 $ PW_WS_ENDPOINT=ws://127.0.0.1:3124/ make e2e
 ```
+
+## Shared data
+
+Two kinds of data in the backend package come from elsewhere. Neither changes by itself: copy it again when its source changes, then run `make test`.
+
+- **Port names.** `backend/src/sunstone/netops-contract/interface-names.json` is netops-contract's `contract/interface-names.json`, copied byte for byte, with netops-contract's `LICENSE.md` (MIT) beside it. `ports.py` reads it once. `backend/tests/test_ports.py` runs every test vector in it whose forms are not marked proposed.
+- **Place data.** A US site without coordinates is placed by its ZIP code, city, or state, from the US Census Bureau's 2025 gazetteer files, which the package carries, so no service is asked. `make places` downloads the gazetteer files from the Census Bureau again and rebuilds the table Sunstone reads. For a new year's files, change `YEAR` in `tools/gazetteer/gazetteer.py`, then run it.
 
 ## Documentation site
 

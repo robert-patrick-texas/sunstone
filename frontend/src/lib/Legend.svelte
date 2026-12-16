@@ -6,7 +6,8 @@ devices and links are affected, or while discovery is shown, what it sees
 that the documentation does not. Every color is named here, and the glyphs
 are shown, so color is never the only cue. With named networks shown, also
 what their colors and dashes mean; where resources are drawn, their hexagons.
-With anything hidden from the map, how many, and a switch to show them anyway.
+With sites on the map that need a location, how many. With anything hidden
+from the map, how many, and a switch to show them anyway.
 -->
 <script lang="ts">
 	import type { Status } from './api/status.ts';
@@ -24,6 +25,7 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 		IMPACT_GLYPH,
 		LINK_NODATA,
 		LINK_UNMONITORED,
+		NEEDS_LOCATION_COLOR,
 		DEPTH_COLOR,
 		ROLE_COLOR,
 		TUNNEL_COLOR,
@@ -37,7 +39,8 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 		discovery,
 		layers = false,
 		resources = false,
-		map = false
+		map = false,
+		needsLocation = 0
 	}: {
 		live: boolean;
 		impact: boolean;
@@ -48,6 +51,8 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 		resources?: boolean;
 		/** Over the geographic map, whose attribution takes the bottom right corner. */
 		map?: boolean;
+		/** Sites the map draws on a ring amid the others, as they have no position. */
+		needsLocation?: number;
 	} = $props();
 	const DEPTHS = ['Over circuits', 'Over another', 'Three deep'];
 
@@ -150,6 +155,14 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 				<span><i class="hex" style:--c={COLOR.muted}></i>Status colors in live state</span>
 			{/if}
 			<span><i class="line dotted" style:color={COLOR.muted}></i>To its members</span>
+		</div>
+	{/if}
+	{#if map && needsLocation > 0}
+		<div class="row">
+			<span>
+				<i class="dot unplaced" style:--c={NEEDS_LOCATION_COLOR}>?</i>{needsLocation}
+				{needsLocation === 1 ? 'needs' : 'need'} location
+			</span>
 		</div>
 	{/if}
 	{#if hidden > 0}
@@ -279,6 +292,12 @@ With anything hidden from the map, how many, and a switch to show them anyway.
 	.dot.cutoff {
 		box-sizing: border-box;
 		border: 2px solid var(--c);
+	}
+	.dot.unplaced {
+		box-sizing: border-box;
+		border: 1.5px dashed var(--c);
+		font-size: 9px;
+		color: var(--c);
 	}
 	.bands {
 		display: inline-flex;

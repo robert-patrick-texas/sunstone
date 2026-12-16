@@ -460,7 +460,7 @@ class Beyond:
 
     Like cabling, a little of it disagrees with the documentation, chosen
     with a seed so it stays put: a circuit between two of our devices whose
-    provider passes nothing, though it does not say so; a circuit into a
+    carrier passes nothing, though it does not say so; a circuit into a
     transport said to show nothing that shows its NTU; where two circuits
     into one routed transport are for something other than transit (two
     sites peering with a research network), a layer-2 path across it that
@@ -834,12 +834,13 @@ def _carrier(link: Link) -> bool:
 
 
 def _ntu(link: Link, side: str) -> str:
-    """The name a provider's NTU gives itself: the provider and the number
+    """The name a carrier's NTU gives itself: the carrier and the number
     of the circuit it terminates, and the side, for a circuit between two of
     our devices."""
     circuit = link.circuit
     if circuit is None:
         return f"ntu-{side}"
-    provider = circuit.provider.split()[0].lower()
-    digits = re.sub(r"\D", "", circuit.circuit_id.a.split()[0]) or "0"
-    return f"{provider}-ntu-{digits}{side}"
+    carrier = circuit.carrier.split()[0].lower()
+    words = (circuit.carrier_circuit_id or "").split() or ["0"]
+    digits = re.sub(r"\D", "", words[0]) or "0"
+    return f"{carrier}-ntu-{digits}{side}"

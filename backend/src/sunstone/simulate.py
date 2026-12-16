@@ -22,7 +22,8 @@ and tests can fix the clock:
 - Cut off: a device the monitoring positions cannot reach, over devices and
   links that are up, looks down to them, and its interfaces go unpolled.
 - Reachability: round-trip time from each monitoring position grows with
-  distance, about 1 ms per 100 km of fiber, plus jitter.
+  distance, about 1 ms per 100 km of fiber, plus jitter. A site with no
+  position on the map is taken to be in the middle of those with one.
 - History: events are what changed from one 5-minute step to the next, and
   load crossing 80% or 95% at those steps.
 - Cabling: given the network as really cabled (``cabling.py``), interfaces
@@ -65,6 +66,7 @@ from sunstone.model import (
     device_ends,
     transport_hops,
 )
+from sunstone.places import Point
 
 FAULT_WINDOW_S = 300
 LOAD_WINDOW_S = 900
@@ -79,6 +81,9 @@ HIGH_PCT, CRITICAL_PCT = 80, 95
 MAX_CACHED_WINDOWS = 1000
 # One pair of spokes in this many has a tunnel built on demand at a time.
 DYNAMIC_SHARE = 20
+# Where a site is taken to be when none of the network's has a position:
+# the middle of the contiguous US.
+MIDDLE: Point = (39.83, -98.58)
 
 
 def _unit(*parts: object) -> float:
@@ -91,10 +96,23 @@ def _unit(*parts: object) -> float:
 _fixed = functools.cache(_unit)
 
 
-def _km(a: Site, b: Site) -> float:
-    """Great-circle distance between two sites."""
-    la1, la2 = math.radians(a.lat), math.radians(b.lat)
-    dlat, dlon = la2 - la1, math.radians(b.lon - a.lon)
+def _where(sites: list[Site]) -> dict[str, Point]:
+    """Where each site is: its position, or the middle of those that have
+    one (``MIDDLE`` when none has), by site code."""
+    known = {s.code: (p.latitude, p.longitude) for s in sites if (p := s.position)}
+    middle = MIDDLE
+    if known:
+        middle = (
+            sum(lat for lat, _ in known.values()) / len(known),
+            sum(lon for _, lon in known.values()) / len(known),
+        )
+    return {s.code: known.get(s.code, middle) for s in sites}
+
+
+def _km(a: Point, b: Point) -> float:
+    """Great-circle distance between two points."""
+    la1, la2 = math.radians(a[0]), math.radians(b[0])
+    dlat, dlon = la2 - la1, math.radians(b[1] - a[1])
     h = (
         math.sin(dlat / 2) ** 2
         + math.cos(la1) * math.cos(la2) * math.sin(dlon / 2) ** 2
@@ -244,7 +262,7 @@ class SimulatedState:
         """
         self.topology = topology
         self.plans = plans
-        self.sites = {s.code: s for s in topology.sites}
+        self.where = _where(topology.sites)
         self.devices = {d.name: d for d in topology.devices}
         self.monitored = monitored(topology)
         self.watched = set(self.monitored)
@@ -334,7 +352,7 @@ class SimulatedState:
         cores = {d.site for d in self.topology.devices if d.role == "core"}
         hubs = [s for s in self.topology.sites if s.code in cores][:2]
         hubs = hubs or self.topology.sites[:1]
-        hubs.sort(key=lambda s: s.lon)
+        hubs.sort(key=lambda s: self.where[s.code][1])
         names = ["west", "east"] if len(hubs) == 2 else ["central"]
         return [
             MonitoringPosition(name=n, site=s.code)
@@ -630,7 +648,7 @@ class SimulatedState:
         down = name in faults.silent
         seen = faults.stale.get(name, now)
         t = seen.timestamp()
-        site = self.sites[self.devices[name].site]
+        here = self.where[self.devices[name].site]
         reachability = []
         for position in self.positions:
             if down:
@@ -638,7 +656,7 @@ class SimulatedState:
                     Reachability(position=position.name, rtt_ms=None, loss_pct=100)
                 )
                 continue
-            km = _km(site, self.sites[position.site])
+            km = _km(here, self.where[position.site])
             jitter = 0.3 * math.sin(t / 60 + 6 * _unit("phase", name)) + 0.2 * _unit(
                 name, int(t)
             )
@@ -733,8 +751,8 @@ class SimulatedState:
     def _load(self, link: Link, at: datetime, hot: bool) -> tuple[float, float]:
         """Percent load each way: A to B, then B to A."""
         t = at.timestamp()
-        site = self.sites[self.devices[link.a.device].site]
-        local_hour = (t / 3600 + site.lon / 15) % 24
+        longitude = self.where[self.devices[link.a.device].site][1]
+        local_hour = (t / 3600 + longitude / 15) % 24
         daily = 0.6 + 0.4 * math.cos(2 * math.pi * (local_hour - 14) / 24)
         drift = 1 + 0.15 * math.sin(t / 600 + 6 * _fixed("drift", link.id))
         level = 100 * _base(link) * daily * drift

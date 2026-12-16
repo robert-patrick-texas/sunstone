@@ -7,13 +7,21 @@
  * TBD, since only routing policy at the site can say what a circuit into a
  * transport is for.
  */
-import type { Fabric, Lag, Link, Topology, Transport, Tunnel } from './api/topology.ts';
+import type {
+	Circuit,
+	CircuitCarrier,
+	Fabric,
+	Lag,
+	Link,
+	Topology,
+	Transport,
+	Tunnel
+} from './api/topology.ts';
+import { formatSpeed } from './topology.ts';
 
 export type Edge = Link['edges'][number];
 export type Medium = NonNullable<Link['medium']>;
 export type Neighbors = Link['neighbors'][number];
-/** An ID as each side of a connection knows it. */
-export type Sides = NonNullable<Link['enterprise_cid']>;
 
 /** Each role, in the order the server lists them, with what it does to the boundary. */
 export const EDGES: { edge: Edge; label: string; boundary: string }[] = [
@@ -316,29 +324,106 @@ export function rolesText(roles: Roles): string {
 export function pathText(link: Link): string {
 	const c = link.circuit;
 	if (!c) return 'Our own cable';
-	return `${c.type === 'cross-connect' ? 'Cross-connect' : 'Carrier circuit'} · ${c.provider}`;
+	return `${c.type === 'cross-connect' ? 'Cross-connect' : 'Carrier circuit'} · ${c.carrier}`;
+}
+
+/** A carrier's part in a circuit, in words. */
+export const CARRIER_ROLE: Record<NonNullable<CircuitCarrier['role']>, string> = {
+	local_exchange: 'local exchange',
+	cross_connect: 'cross-connect',
+	last_mile: 'last mile',
+	other: 'other'
+};
+
+/**
+ * Another carrier on a circuit, in a line.
+ *
+ * @param carrier - The carrier.
+ * @returns For example "Pecos Bell · local exchange · A side · 12/KXFU/204411".
+ */
+export function carrierText(carrier: CircuitCarrier): string {
+	return [
+		carrier.carrier,
+		carrier.role && CARRIER_ROLE[carrier.role],
+		carrier.side && `${carrier.side.toUpperCase()} side`,
+		carrier.carrier_circuit_id
+	]
+		.filter(Boolean)
+		.join(' · ');
 }
 
 /**
- * An ID's sides in a line.
+ * Every carrier on a circuit: its main carrier, and the others it lists.
  *
- * @param sides - The ID.
- * @returns The value once when both sides have it; else each side's, or
- *   the A side's alone when the Z side has none (as into a shared transport).
+ * @param circuit - The circuit, if any.
+ * @returns Their names, the main carrier first, each once; none for no circuit.
  */
-export function sidesText(sides: Sides): string {
-	if (sides.z === sides.a) return sides.a;
-	return sides.z ? `${sides.a} (A) · ${sides.z} (Z)` : `${sides.a} (A)`;
+export function carriersOf(circuit: Circuit | null | undefined): string[] {
+	if (!circuit) return [];
+	return [...new Set([circuit.carrier, ...circuit.carriers.map((c) => c.carrier)])];
 }
 
 /**
- * The ID a connection is named by: the enterprise's CID, else the carrier's.
+ * Every circuit one carrier is on, as a carrier failing takes them all.
  *
- * @param link - The link.
- * @returns Its A side's, or null if it has neither.
+ * @param topology - The topology.
+ * @param carrier - The carrier's name.
+ * @returns The ids of the links its circuits are: as their main carrier or another.
  */
-export function cidOf(link: Link): string | null {
-	return link.enterprise_cid?.a ?? link.circuit?.circuit_id.a ?? null;
+export function circuitsOf(topology: Topology, carrier: string): string[] {
+	return topology.links.filter((l) => carriersOf(l.circuit).includes(carrier)).map((l) => l.id);
+}
+
+/**
+ * The rates a circuit is held to, and its port's speed, in a line.
+ *
+ * @param circuit - The circuit, if any.
+ * @returns For example "500M toward A, 100M toward Z · port 1G", or
+ *   "300M each way"; null when it gives none, or for no circuit.
+ */
+export function ratesText(circuit: Circuit | null | undefined): string | null {
+	if (!circuit) return null;
+	const { down_mbps: down, up_mbps: up, port_mbps: port } = circuit;
+	const rates =
+		down != null && down === up
+			? [`${formatSpeed(down)} each way`]
+			: [
+					down != null ? `${formatSpeed(down)} toward A` : null,
+					up != null ? `${formatSpeed(up)} toward Z` : null
+				].filter(Boolean);
+	const parts = [rates.join(', '), port != null ? `port ${formatSpeed(port)}` : null];
+	return parts.filter(Boolean).join(' · ') || null;
+}
+
+/** An ID a connection goes by, as the details show it. */
+export interface Id {
+	label: string;
+	value: string;
+	/** The field a lock keeps it by, where one can. */
+	field: string | null;
+}
+
+/**
+ * The IDs a connection goes by, as the details show them.
+ *
+ * @param item - A link, or a port channel, tunnel, or fabric.
+ * @returns A link's cable ID, or the other's own CID; then its circuit's
+ *   CID and the carrier's; each only where it has one.
+ */
+export function idsOf(item: Link | Lag | Tunnel | Fabric): Id[] {
+	const circuit = item.circuit;
+	const ids: [string, string | null | undefined, string | null][] =
+		'speed_mbps' in item
+			? [
+					['Cable ID', item.cable_id, 'cable_id'],
+					['CID', circuit?.enterprise_circuit_id, null]
+				]
+			: [
+					['CID', item.enterprise_id, 'enterprise_id'],
+					['Circuit CID', circuit?.enterprise_circuit_id, null]
+				];
+	ids.push(['Carrier CID', circuit?.carrier_circuit_id, null]);
+	return ids.flatMap(([label, value, field]) => (value ? [{ label, value, field }] : []));
 }
 
 /**
@@ -366,15 +451,13 @@ export function showsOf(link: Link): Neighbors[] {
 }
 
 /**
- * Every value an ID holds, for search: each side's, and each part of a
+ * Every value an ID holds, for search: the whole, and each part of a
  * carrier's free-form CID ("ME-1 / LEC 12/KXFU/204411" holds both).
  *
- * @param sides - The ID, if any.
+ * @param id - The ID, if any.
  * @returns The values, without repeats.
  */
-export function idWords(sides: Sides | null | undefined): string[] {
-	if (!sides) return [];
-	const whole = [sides.a, sides.z ?? ''].filter(Boolean);
-	const parts = whole.flatMap((s) => s.split(/\s*[;,]\s*|\s+\/\s+/));
-	return [...new Set([...whole, ...parts].filter(Boolean))];
+export function idWords(id: string | null | undefined): string[] {
+	if (!id) return [];
+	return [...new Set([id, ...id.split(/\s*[;,]\s*|\s+\/\s+/)].filter(Boolean))];
 }

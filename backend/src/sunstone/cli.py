@@ -15,7 +15,7 @@ from sunstone.changes import ChangesError
 from sunstone.handover import HandoverError
 from sunstone.incidents import IncidentError
 from sunstone.layouts import LayoutStoreError
-from sunstone.loader import TopologyError, load_topology
+from sunstone.loader import TopologyError
 from sunstone.oncall import DirectoryError, load_directory
 from sunstone.operations import OperationsError
 from sunstone.overrides import OverridesError
@@ -186,6 +186,11 @@ def _serve(args: argparse.Namespace) -> None:
         sys.exit(f"sunstone serve: {e}")
     os.environ["SUNSTONE_TOPOLOGY"] = str(topology.resolve())
     os.environ["SUNSTONE_TIME_ZONE"] = args.time_zone or settings.time_zone
+    # The geocoding services are reached as self-update reaches GitHub.
+    os.environ["SUNSTONE_GEOCODING"] = settings.geocoding.model_dump_json()
+    os.environ["SUNSTONE_UPDATE"] = settings.update.model_dump_json()
+    if args.config:
+        os.environ["SUNSTONE_CA_DIR"] = str((args.config.parent / "ca.d").resolve())
     if args.web_dir:
         os.environ["SUNSTONE_WEB_DIR"] = str(args.web_dir.resolve())
     for kind in (*KINDS, "oncall"):
@@ -210,8 +215,14 @@ def _check(args: argparse.Namespace) -> int:
     try:
         settings, topology, files = _site(args)
         time_zone = args.time_zone or settings.time_zone
-        create_app(topology, files=files, warm=False, time_zone=time_zone)
-        network = load_topology(topology)
+        app = create_app(
+            topology,
+            files=files,
+            warm=False,
+            time_zone=time_zone,
+            geocoding=settings.geocoding,
+        )
+        network = app.state.topology
         print(
             f"sunstone check: {topology}: {len(network.sites)} sites, "
             f"{len(network.devices)} devices, {len(network.links)} links"

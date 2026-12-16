@@ -8,7 +8,10 @@ soonest, and compares each new run as it comes. A finding's first and last
 seen times come from the unbroken stretch of runs around the moment that
 show it; a stretch reaching back to the earliest run the log has may have
 begun before it. Findings seen earlier in the day but not at the moment are
-listed as gone, with when they were seen.
+listed as gone, with when they were seen. Until every run of the day is
+compared, as at startup or just after the documentation or planned work
+changes, a comparison says its history is not complete, so the page reads
+it again soon rather than at its next check.
 
 A real discovery source would keep its own history, or the log would be
 kept on disk; the simulated one can work out any run again, so nothing is
@@ -16,7 +19,7 @@ stored.
 """
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime
 
 from sunstone.discovery import (
@@ -217,5 +220,18 @@ class DiscoveryLog:
                 "findings": findings,
                 "gone": list(gone.values()),
                 "history_from": earliest,
+                "history_complete": self._complete(runs),
             }
         )
+
+    def _complete(self, runs: Collection[datetime]) -> bool:
+        """Whether every run is compared, from the latest back as far as
+        history goes."""
+        step = self.source.interval
+        oldest = self._clock() - self.state.retention
+        run = max(runs)
+        while run >= oldest:
+            if run not in runs:
+                return False
+            run -= step
+        return True

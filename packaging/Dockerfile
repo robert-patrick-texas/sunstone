@@ -11,13 +11,13 @@
 
 ARG BASE_IMAGE=ubuntu:26.04
 
-# nfpm v2.49.1, built statically. `go install` verifies every module against
+# nfpm v2.49.2, built statically. `go install` verifies every module against
 # the Go checksum database, so a tampered module fails the build.
 FROM golang:1.27.5@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4 AS nfpm
-RUN CGO_ENABLED=0 GOBIN=/out go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+RUN CGO_ENABLED=0 GOBIN=/out go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 
-# uv 0.13.14, pinned by image digest.
-FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
+# uv 0.13.16, pinned by image digest.
+FROM ghcr.io/astral-sh/uv:0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09 AS uv
 
 # Node.js 26.15.0, frontend/.node-version, pinned by image digest. It only
 # builds the web UI; the package ships the built files and never Node.

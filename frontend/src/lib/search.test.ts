@@ -19,21 +19,23 @@ import {
 import { fixture, layeredFixture, link } from './test-fixture.ts';
 import { indexTopology } from './topology.ts';
 
-// The fixture with addresses, a platform, and a circuit of its own.
+// The fixture with addresses, a platform, host names, and a circuit of its own.
 const index = indexTopology({
 	...structuredClone(fixture),
 	devices: fixture.devices.map((d, i) => ({
 		...d,
 		mgmt_ip: `10.${d.site === 'C' ? 2 : 1}.0.${i + 1}`,
-		platform: d.role === 'core' ? 'N9K-C9364C' : 'C9300-48P'
+		platform: d.role === 'core' ? 'N9K-C9364C' : 'C9300-48P',
+		...(d.name === 'c-wan-01' ? { hostname: 'brc-rtr1', fqdn: 'brc-rtr1.example.net' } : {})
 	})),
 	links: fixture.links.map((l) =>
 		l.id === link('c-wan-01:Gi1/0/2', 'b-wan-01:Gi1/0/1').id
 			? {
 					...l,
 					circuit: {
-						provider: 'Granite Fiber',
-						circuit_id: { a: 'GF-20417', z: 'GF-20417' },
+						carrier: 'Granite Fiber',
+						carrier_circuit_id: 'GF-20417',
+						carriers: [],
 						type: 'carrier' as const
 					}
 				}
@@ -95,6 +97,11 @@ describe('search', () => {
 			'b-core-01'
 		]);
 		expect(find('a-core-01 nothing-like-this')).toEqual([]);
+	});
+
+	it('finds a device by its hostname or FQDN', () => {
+		expect(first('brc-rtr1')).toBe('c-wan-01');
+		expect(first('brc-rtr1.example.net')).toBe('c-wan-01');
 	});
 
 	it('finds a device by management address, but only from its start', () => {
@@ -221,6 +228,9 @@ describe('ipv4', () => {
 describe('networks and what is layered over the links', () => {
 	const layered = indexTopology({
 		...structuredClone(layeredFixture),
+		tunnels: layeredFixture.tunnels.map((t) =>
+			t.name === 'BLUE-A-C' ? { ...t, enterprise_id: 'TUN-0001' } : t
+		),
 		terms: { tenant: 'Customer' }
 	});
 	const entries = topologyEntries(layered);
@@ -236,6 +246,7 @@ describe('networks and what is layered over the links', () => {
 			item: { kind: 'tunnel', id: 'GREY-A-C' }
 		});
 		expect(look('dmvpn')[0]?.entries[0]?.detail).toBe('corp · 3 members · 2 tunnels');
+		expect(labels(look('TUN-0001'))).toEqual([['Tunnels', ['BLUE-A-C']]]);
 	});
 
 	it("finds tenants by Sunstone's word and the organization's, under its word", () => {
@@ -254,8 +265,12 @@ describe('networks and what is layered over the links', () => {
 describe('resources and priorities', () => {
 	const t = structuredClone(layeredFixture);
 	t.links = t.links.map((l) =>
-		l.circuit?.circuit_id.a === 'NO-1'
-			? { ...l, enterprise_cid: { a: 'A-INET-01', z: null }, priority: 'high' as const }
+		l.circuit?.carrier_circuit_id === 'NO-1'
+			? {
+					...l,
+					circuit: { ...l.circuit, enterprise_circuit_id: 'A-INET-01' },
+					priority: 'high' as const
+				}
 			: l.id === link('c-wan-01:Te1/0/1', 'c-acc-01:Te1/0/49').id
 				? { ...l, priority: 'medium' as const }
 				: l

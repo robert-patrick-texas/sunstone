@@ -16,7 +16,7 @@ async function searchFor(page: Page, text: string): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await expect(page.getByText(/^23 sites · 117 devices/)).toBeVisible();
 });
 
 test('a network found by search is shown in every view and in the link', async ({ page }) => {
@@ -47,11 +47,35 @@ test('the logical view shows a network over what it rides', async ({ page }) => 
 	await expect(page).toHaveURL(/network=red-alpha/);
 });
 
+test('a site without coordinates is placed by its address, or needs a location', async ({
+	page
+}) => {
+	await expect(page.getByText('1 needs location')).toBeVisible();
+	await searchFor(page, 'Annex');
+	await expect(heading(page)).toHaveText('ANX · Annex');
+	await expect(details(page).getByText('South · Needs location', { exact: true })).toBeVisible();
+	await searchFor(page, 'New Orleans');
+	await expect(heading(page)).toHaveText('MSY · New Orleans');
+	await expect(details(page).getByText(/Approximate: from New Orleans, LA/)).toBeVisible();
+	await searchFor(page, 'Tulsa');
+	await expect(heading(page)).toHaveText('TUL · Tulsa');
+	await expect(details(page).getByText(/Approximate: from ZIP 74103/)).toBeVisible();
+});
+
+test('a device is found by its host name and DNS name, and shows both', async ({ page }) => {
+	await searchFor(page, 'dal-wan-01.dal.example.net');
+	await expect(heading(page)).toHaveText('dal-wan-01');
+	await expect(details(page).getByText('DAL-WAN-01', { exact: true })).toBeVisible();
+	await expect(
+		details(page).getByText('dal-wan-01.dal.example.net', { exact: true })
+	).toBeVisible();
+});
+
 test('a transport lists its circuits, and a circuit names its transport', async ({ page }) => {
 	await searchFor(page, 'INET');
 	await expect(heading(page)).toHaveText('INET');
 	await expect(details(page).getByText('Outside the boundary')).toBeVisible();
-	await expect(details(page).getByText(/from 19 sites/)).toBeVisible();
+	await expect(details(page).getByText(/from 20 sites/)).toBeVisible();
 	await details(page).getByRole('row').filter({ hasText: 'hou-wsw-02 Gi0/0/1' }).click();
 	await expect(heading(page)).toHaveText('Link');
 	// A circuit's ends are its A and Z sides, as carriers name them.
@@ -93,11 +117,11 @@ test("a cable's ends are its A and B ends", async ({ page }) => {
 test('with live state, networks say whether they work, and why', async ({ page }) => {
 	await page.goto('/?live=1&network=grey&select=network:grey');
 	await expect(details(page).getByText(/\d+ of 10 sites reached/)).toBeVisible();
-	// Some network always has something down in the simulation, though not
-	// always the whole: a device down inside a site stays the site's.
+	// Each network says how it stands. At quiet moments of the simulated day
+	// every one can be operational, so any state counts here.
 	await expect(page.getByRole('heading', { name: /^Networks \(\d+\)$/ })).toBeVisible();
 	await expect(
-		page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*)/ }).first()
+		page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*?)/ }).first()
 	).toBeVisible();
 	await page.getByRole('button', { name: /^grey/ }).first().click();
 	const menu = page.getByRole('dialog', { name: 'Networks' });
@@ -124,10 +148,33 @@ test('a carrier failing takes all its circuits, and the tunnels over them', asyn
 		'32 of 62 tunnels · BNA, FTW, and MEM cut off'
 	);
 	await expect(networkRow(impact, 'blue2')).toContainText('Offline');
-	await expect(page).toHaveURL(/fail=provider:Mesa\+Carrier/);
+	await expect(page).toHaveURL(/fail=carrier:Mesa\+Carrier/);
 	// Showing the networks that lose tunnels draws them lost on the map.
 	await impact.getByRole('button', { name: 'Show their tunnels' }).click();
 	await expect(page).toHaveURL(/network=/);
+});
+
+test('a circuit offers what if for each of its carriers, the local ones too', async ({ page }) => {
+	// A carrier failing takes every circuit it is on, as the main carrier or another.
+	const topology = (await (await page.request.get('/api/topology')).json()) as {
+		links: { circuit?: { carrier: string; carriers: { carrier: string }[] } | null }[];
+	};
+	const onIt = topology.links.filter(({ circuit }) =>
+		[circuit?.carrier, ...(circuit?.carriers ?? []).map((c) => c.carrier)].includes('Pecos Bell')
+	);
+	await searchFor(page, 'AUS-SAT-01');
+	await expect(heading(page)).toHaveText('Link');
+	await expect(
+		details(page).getByRole('button', { name: 'What if Mesa Carrier fails?' })
+	).toBeVisible();
+	await expect(
+		details(page).getByRole('button', { name: 'What if Gulf Coast Bell fails?' })
+	).toBeVisible();
+	await details(page).getByRole('button', { name: 'What if Pecos Bell fails?' }).click();
+	const impact = details(page).getByRole('region', { name: 'Impact' });
+	const circuits = `${onIt.length} circuit${onIt.length === 1 ? '' : 's'}`;
+	await expect(impact.getByText(`Pecos Bell (${circuits})`)).toBeVisible();
+	await expect(page).toHaveURL(/fail=carrier:Pecos\+Bell/);
 });
 
 test("a network's shared risks, and what one of them failing does", async ({ page }) => {
@@ -170,6 +217,11 @@ interface Lost {
 }
 
 test('a problem says what fixing it would bring back to each network', async ({ page }) => {
+	// The page counts only the links lost that the topology has.
+	const topology = (await (await page.request.get('/api/topology')).json()) as {
+		links: { id: string }[];
+	};
+	const links = new Set(topology.links.map((l) => l.id));
 	const { at, found } = await momentWith(
 		page,
 		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
@@ -180,7 +232,9 @@ test('a problem says what fixing it would bring back to each network', async ({ 
 					.filter(
 						(n) =>
 							n.network !== null &&
-							(n.tunnels_lost.length || n.links_lost.length || n.sites_lost.length)
+							(n.tunnels_lost.length ||
+								n.links_lost.some((id) => links.has(id)) ||
+								n.sites_lost.length)
 					)
 					.slice(0, 3)
 					.some((n) => n.tunnels_lost.length || n.sites_lost.length)
@@ -318,12 +372,14 @@ test("a network's details say what kind of place is not working", async ({ page 
 });
 
 test('a circuit says what it is for at the edge, and the IDs it goes by', async ({ page }) => {
-	// A circuit each of whose sides has its own IDs, the carrier's with the LEC's.
+	// A circuit with our CID, the carrier's, and a local carrier's at each side.
 	await searchFor(page, 'AUS-SAT-01');
 	await expect(heading(page)).toHaveText('Link');
 	const facts = details(page).locator('dd');
-	await expect(facts.filter({ hasText: 'AUS-SAT-01 (A) · SAT-AUS-01 (Z)' })).toBeVisible();
-	await expect(facts.filter({ hasText: /Pecos Bell 12\/KXFU\/204411 \(A\)/ })).toBeVisible();
+	await expect(facts.filter({ hasText: 'AUS-SAT-01' })).toBeVisible();
+	await expect(facts.filter({ hasText: 'ME-502327' })).toBeVisible();
+	const others = facts.filter({ hasText: 'Pecos Bell · local exchange · A side · 12/KXFU/204411' });
+	await expect(others).toContainText('Gulf Coast Bell · local exchange · Z side · 31/KQGS/558120');
 	await expect(details(page).getByText('Carrier circuit · Mesa Carrier')).toBeVisible();
 	await expect(details(page).getByText('implied by the far end')).toBeVisible();
 	// The research network: peering at IAD, with what that does to the boundary.
@@ -339,6 +395,10 @@ test('a circuit says what it is for at the edge, and the IDs it goes by', async 
 	// Cross-connects join IAD's halls, each with its cable ID.
 	await searchFor(page, 'IAD-C0006');
 	await expect(details(page).getByText('Cross-connect · Granite Colo')).toBeVisible();
+	// A circuit's type and the rates it is held to.
+	await searchFor(page, 'JAX-INET-01');
+	await expect(facts.filter({ hasText: /^internet$/ })).toBeVisible();
+	await expect(facts.filter({ hasText: '500M toward A, 100M toward Z · port 1G' })).toBeVisible();
 });
 
 interface Comparison {
@@ -355,7 +415,7 @@ test('discovery finds our own devices seeing each other across a peering edge', 
 			answer.findings.filter((f) => f.kind === 'boundary').length === 2 ? true : undefined
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await expect(page.getByText(/^23 sites · 117 devices/)).toBeVisible();
 	await page.keyboard.press('d');
 	const list = page.getByRole('region', { name: 'Discovery' });
 	await expect(
@@ -448,7 +508,7 @@ test('discovery finds E-Tree leaves that see each other, and a tunnel on another
 	);
 	// Replayed, so the run in effect then is the one shown.
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await expect(page.getByText(/^23 sites · 117 devices/)).toBeVisible();
 	await page.keyboard.press('d');
 	const list = page.getByRole('region', { name: 'Discovery' });
 	await expect(

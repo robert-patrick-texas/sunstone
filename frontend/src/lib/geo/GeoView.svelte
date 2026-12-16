@@ -1,6 +1,9 @@
 <!--
 @component
-Geographic view: sites and site-to-site links on a map. Zooming in past
+Geographic view: sites and site-to-site links on a map. A site with no
+position sits on a small ring amid the others: as large as the largest
+site, a dashed ring with a question mark in it, in a color of its own, and
+always labeled Needs location. Zooming in past
 `DEVICE_ZOOM` opens each site into its devices and their links. Clicking a
 site selects it and zooms in to its devices. A path, when shown, is drawn in
 its own color with everything else faded. With live state, sites and
@@ -48,6 +51,7 @@ a link's camera, if any, is where the map opens.
 		IMPACT_COLOR,
 		LINK_NODATA,
 		LINK_UNMONITORED,
+		NEEDS_LOCATION_COLOR,
 		ROLE_COLOR,
 		UTIL_BANDS
 	} from '../theme.ts';
@@ -65,6 +69,7 @@ a link's camera, if any, is where the map opens.
 		siteFeatures,
 		sitePairFeatures,
 		sitePairs,
+		sitePositions,
 		type LonLat
 	} from './geojson.ts';
 
@@ -117,6 +122,8 @@ a link's camera, if any, is where the map opens.
 	const FONT = ['Noto Sans Regular'];
 	/** A resource's hexagon, center to corner, in pixels. */
 	const HEX_RADIUS = 8;
+	/** The ring a site that needs a location is drawn with, at size 1 (the largest a site gets), in pixels. */
+	const NEEDS_LOCATION_RADIUS = 16;
 
 	let container: HTMLDivElement;
 	let map = $state.raw<MapLibre | null>(null);
@@ -126,6 +133,11 @@ a link's camera, if any, is where the map opens.
 	let lastPath = untrack(() => path);
 
 	// The topology never changes while the view is open, so these are computed once.
+	const places = untrack(() => sitePositions(index));
+	/** The most devices a site has: a site that needs a location is drawn that large, to stand out. */
+	const largest = untrack(() =>
+		Math.max(1, ...[...index.devicesBySite.values()].map((d) => d.length))
+	);
 	const positions = untrack(() => devicePositions(index));
 	const resourceAt = untrack(() => resourcePositions(index));
 	// Which links each pair of sites has drawn changes with what is hidden.
@@ -148,6 +160,20 @@ a link's camera, if any, is where the map opens.
 		COLOR.muted
 	];
 	const isSelected: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false];
+	const needsLocation: ExpressionSpecification = ['has', 'needsLocation'];
+	/**
+	 * A site's size, by the square root of its devices: `least` at 1 device,
+	 * `most` at 225. One that needs a location is as large as the largest site.
+	 */
+	const siteSize = (least: number, most: number): ExpressionSpecification => [
+		'interpolate',
+		['linear'],
+		['sqrt', ['case', needsLocation, largest, ['get', 'devices']]],
+		1,
+		least,
+		15,
+		most
+	];
 	const onPath: ExpressionSpecification = ['boolean', ['feature-state', 'path'], false];
 	const onDrift: ExpressionSpecification = ['boolean', ['feature-state', 'drift'], false];
 	/** Part of a named network shown. */
@@ -427,8 +453,18 @@ a link's camera, if any, is where the map opens.
 			source: 'sites',
 			maxzoom: DEVICE_ZOOM,
 			paint: {
-				'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'devices']], 1, 5, 15, 16],
-				'circle-color': ['case', hasImpact, impactFill, hasLive, healthFill, COLOR.site],
+				'circle-radius': siteSize(5, 16),
+				// One that needs a location is clear: its own mark is drawn over it.
+				'circle-color': [
+					'case',
+					needsLocation,
+					'rgba(0, 0, 0, 0)',
+					hasImpact,
+					impactFill,
+					hasLive,
+					healthFill,
+					COLOR.site
+				],
 				'circle-opacity': 0.9,
 				'circle-stroke-color': ring,
 				'circle-stroke-width': [
@@ -441,6 +477,8 @@ a link's camera, if any, is where the map opens.
 					3,
 					impactIs('cutoff'),
 					2.5,
+					needsLocation,
+					0,
 					1.5
 				]
 			}
@@ -569,6 +607,44 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.muted,
+				'text-halo-color': COLOR.background,
+				'text-halo-width': 1.5
+			}
+		});
+		// A site that needs a location, over the other sites' labels: its mark
+		// and its label are always shown, and labels they meet give way.
+		m.addImage(
+			'needs-location',
+			unplacedMark(NEEDS_LOCATION_COLOR, COLOR.background, NEEDS_LOCATION_RADIUS),
+			{ pixelRatio: 2 }
+		);
+		m.addLayer({
+			id: 'site-needs-location',
+			type: 'symbol',
+			source: 'sites',
+			maxzoom: DEVICE_ZOOM,
+			filter: needsLocation,
+			layout: {
+				'icon-image': 'needs-location',
+				'icon-size': siteSize(5 / NEEDS_LOCATION_RADIUS, 16 / NEEDS_LOCATION_RADIUS),
+				'icon-allow-overlap': true
+			}
+		});
+		m.addLayer({
+			id: 'site-needs-location-labels',
+			type: 'symbol',
+			source: 'sites',
+			filter: needsLocation,
+			layout: {
+				'text-field': 'Needs location',
+				'text-font': FONT,
+				'text-size': 11,
+				'text-offset': [0, -1.8],
+				'text-anchor': 'bottom',
+				'text-allow-overlap': true
+			},
+			paint: {
+				'text-color': NEEDS_LOCATION_COLOR,
 				'text-halo-color': COLOR.background,
 				'text-halo-width': 1.5
 			}
@@ -892,6 +968,7 @@ a link's camera, if any, is where the map opens.
 		m.setPaintProperty('devices', 'circle-opacity', opacity(1));
 		// Outlines and glyphs fade with their circles.
 		m.setPaintProperty('sites', 'circle-stroke-opacity', opacity(1));
+		m.setPaintProperty('site-needs-location', 'icon-opacity', opacity(1));
 		m.setPaintProperty('devices', 'circle-stroke-opacity', opacity(1));
 		m.setPaintProperty('device-glyphs', 'text-opacity', opacity(1));
 		const back = (normal: number): ExpressionSpecification => [
@@ -934,12 +1011,42 @@ a link's camera, if any, is where the map opens.
 		return ctx.getImageData(0, 0, side, side);
 	}
 
+	/**
+	 * The mark of a site that needs a location: a dashed ring with a question
+	 * mark in it, over the map's own color so lines under it do not show
+	 * through, drawn at twice its size for sharp screens.
+	 *
+	 * @param color - Its color.
+	 * @param fill - What is inside the ring: the map's background.
+	 * @param radius - Center to the middle of its line, in pixels.
+	 * @returns The image, for `addImage` with a pixel ratio of 2.
+	 */
+	function unplacedMark(color: string, fill: string, radius: number): ImageData {
+		const side = 4 * (radius + 2);
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = side;
+		const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+		ctx.beginPath();
+		ctx.arc(side / 2, side / 2, 2 * radius, 0, 2 * Math.PI);
+		ctx.fillStyle = fill;
+		ctx.fill();
+		ctx.setLineDash([10, 6]);
+		ctx.lineWidth = 8;
+		ctx.strokeStyle = color;
+		ctx.stroke();
+		ctx.font = `bold ${2.6 * radius}px sans-serif`;
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillStyle = color;
+		ctx.fillText('?', side / 2, side / 2 + 0.1 * radius);
+		return ctx.getImageData(0, 0, side, side);
+	}
+
 	/** Fit devices in view: their ring positions within one site, else their sites. */
 	function fitDevices(m: MapLibre, devices: string[]): void {
 		const sameSite = new Set(devices.map((d) => siteOf(index, d))).size === 1;
 		const points: LonLat[] = devices.flatMap((d) => {
-			const site = index.sites.get(siteOf(index, d));
-			const at = sameSite ? positions.get(d) : site && ([site.lon, site.lat] as LonLat);
+			const at = sameSite ? positions.get(d) : places.get(siteOf(index, d));
 			return at ? [at] : [];
 		});
 		if (points.length) m.fitBounds(bounds(points), { padding: 120, maxZoom: 17 });
@@ -947,16 +1054,14 @@ a link's camera, if any, is where the map opens.
 
 	function focus(m: MapLibre, selection: AnySelection): void {
 		if (!isPhysical(selection)) {
-			const sites = [...footprint(index, selection).sites].flatMap(
-				(code) => index.sites.get(code) ?? []
-			);
+			const sites = [...footprint(index, selection).sites]
+				.map((code) => places.get(code))
+				.filter((p) => p !== undefined);
 			const [one] = sites;
 			if (sites.length === 1 && one) {
-				m.flyTo({ center: [one.lon, one.lat], zoom: Math.max(m.getZoom(), SITE_FOCUS_ZOOM) });
+				m.flyTo({ center: one, zoom: Math.max(m.getZoom(), SITE_FOCUS_ZOOM) });
 			} else if (one) {
-				m.fitBounds(bounds(sites.map((s) => [s.lon, s.lat] as LonLat)), {
-					padding: FIT_PADDING
-				});
+				m.fitBounds(bounds(sites), { padding: FIT_PADDING });
 			}
 			return;
 		}
@@ -964,10 +1069,8 @@ a link's camera, if any, is where the map opens.
 			const at = positions.get(selection.id);
 			if (at) m.flyTo({ center: at, zoom: Math.max(m.getZoom(), DEVICE_FOCUS_ZOOM) });
 		} else if (selection.kind === 'site') {
-			const site = index.sites.get(selection.id);
-			if (site) {
-				m.flyTo({ center: [site.lon, site.lat], zoom: Math.max(m.getZoom(), SITE_FOCUS_ZOOM) });
-			}
+			const at = places.get(selection.id);
+			if (at) m.flyTo({ center: at, zoom: Math.max(m.getZoom(), SITE_FOCUS_ZOOM) });
 		} else {
 			const ends = selection.ids.flatMap((id) => {
 				const link = index.links.get(id);
@@ -982,7 +1085,7 @@ a link's camera, if any, is where the map opens.
 	}
 
 	function allSitesBounds(): LngLatBounds {
-		return bounds(index.topology.sites.map((s) => [s.lon, s.lat] as LonLat));
+		return bounds([...places.values()]);
 	}
 </script>
 

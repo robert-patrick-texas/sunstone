@@ -229,9 +229,9 @@ highlighted and brought into view.
 		{#if oncall.carriers.length}
 			<h3>Carriers ({oncall.carriers.length})</h3>
 			<ul>
-				{#each oncall.carriers as c (c.provider)}
+				{#each oncall.carriers as c (c.carrier)}
 					<li class="carrier">
-						{c.provider}
+						{c.carrier}
 						<a class="mono" href="tel:{c.phone.replaceAll(' ', '')}">{c.phone}</a>
 						{#if c.portal}· <a href={c.portal} target="_blank" rel="noreferrer">portal</a>{/if}
 					</li>

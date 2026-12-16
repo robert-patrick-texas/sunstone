@@ -1,21 +1,26 @@
-import { describe, expect, it } from 'vitest';
-import { fixtureIndex, layeredFixture, layeredIndex } from '../test-fixture.ts';
+import { afterEach, describe, expect, it } from 'vitest';
+import { fixture, fixtureIndex, layeredFixture, layeredIndex } from '../test-fixture.ts';
 import { DEPTH_COLOR, IMPACT_COLOR, TUNNEL_COLOR } from '../theme.ts';
 import type { NetworkState } from '../api/state.ts';
 import type { StatusReport } from '../api/status.ts';
-import type { Resource, Topology } from '../api/topology.ts';
+import type { Resource, Site, Topology } from '../api/topology.ts';
 import type { Impact } from '../impact.ts';
 import { indexState } from '../live.ts';
+import { overrides, target } from '../overrides.svelte.ts';
 import {
 	deviceFeatures,
 	devicePositions,
 	linkFeatures,
+	needingLocation,
 	networkArcs,
 	pairKey,
 	resourceFeatures,
 	resourcePositions,
 	siteFeatures,
-	sitePairs
+	sitePairFeatures,
+	sitePairs,
+	sitePositions,
+	type LonLat
 } from './geojson.ts';
 import { indexTopology } from '../topology.ts';
 
@@ -31,17 +36,117 @@ describe('sitePairs', () => {
 	});
 });
 
+/**
+ * The tiny topology with sites that have no position: those named lose
+ * their coordinates, and sites with no devices and no position are added.
+ */
+function unplaced(codes: string[], added: string[] = []) {
+	const t: Topology = structuredClone(fixture);
+	const none = (code: string): Site => ({ code, name: code, position: null });
+	t.sites = [
+		...t.sites.map((s) => (codes.includes(s.code) ? { ...none(s.code), region: s.region } : s)),
+		...added.map(none)
+	];
+	return indexTopology(t);
+}
+
+/** How far apart two points are, in degrees of latitude, east and west scaled at their latitude. */
+function apart([x1, y1]: LonLat, [x2, y2]: LonLat): number {
+	return Math.hypot((x2 - x1) * Math.cos((((y1 + y2) / 2) * Math.PI) / 180), y2 - y1);
+}
+
+describe('sitePositions', () => {
+	afterEach(() => {
+		overrides.list = [];
+	});
+
+	it('puts each site at its position', () => {
+		expect(sitePositions(fixtureIndex()).get('C')).toEqual([-95.4, 29.8]);
+	});
+
+	it('rings the sites with no position around the middle of the others, a step apart', () => {
+		const at = sitePositions(unplaced([], ['D', 'E', 'F', 'G']));
+		const middle: LonLat = [(-96.8 - 77.5 - 95.4) / 3, (32.8 + 39.0 + 29.8) / 3];
+		// A step is 6% of the span of the sites placed: 19.3 degrees, from A to B.
+		const step = 0.06 * (96.8 - 77.5);
+		const ring = ['D', 'E', 'F', 'G'].map((code): LonLat => at.get(code) ?? [NaN, NaN]);
+		for (const p of ring) expect(apart(p, middle)).toBeCloseTo(step, 2);
+		// The first goes north, the next east.
+		expect(ring[0]?.[0]).toBeCloseTo(middle[0], 6);
+		expect(ring[0]?.[1]).toBeCloseTo(middle[1] + step, 6);
+		expect(ring[1]?.[0]).toBeGreaterThan(middle[0]);
+		for (const [i, p] of ring.entries()) {
+			expect(apart(p, ring[(i + 1) % ring.length] ?? p)).toBeGreaterThanOrEqual(step);
+		}
+	});
+
+	it('widens the ring so many sites stay a step apart', () => {
+		const added = Array.from({ length: 12 }, (_, i) => `N${i}`);
+		const at = sitePositions(unplaced([], added));
+		const ring = added.map((code): LonLat => at.get(code) ?? [NaN, NaN]);
+		const step = 0.06 * (96.8 - 77.5);
+		for (const [i, p] of ring.entries()) {
+			expect(apart(p, ring[(i + 1) % ring.length] ?? p)).toBeCloseTo(step, 1);
+		}
+	});
+
+	it('rings them around the middle of the contiguous US when no site has a position', () => {
+		const at = [...sitePositions(unplaced(['A', 'B', 'C'])).values()];
+		expect(at).toHaveLength(3);
+		const lon = at.reduce((sum, [x]) => sum + x, 0) / at.length;
+		const lat = at.reduce((sum, [, y]) => sum + y, 0) / at.length;
+		expect(lon).toBeCloseTo(-98.58, 6);
+		expect(lat).toBeCloseTo(39.83, 6);
+	});
+
+	it('draws a site with no position, its devices, and its links there, marked', () => {
+		const index = unplaced(['C']);
+		const at = sitePositions(index).get('C') ?? [NaN, NaN];
+		const sites = siteFeatures(index).features;
+		const c = sites.find((f) => f.properties?.['code'] === 'C');
+		expect(c?.geometry.coordinates).toEqual(at);
+		expect(c?.properties).toMatchObject({ needsLocation: true });
+		expect(sites.find((f) => f.properties?.['code'] === 'A')?.properties).not.toHaveProperty(
+			'needsLocation'
+		);
+		expect(apart(devicePositions(index).get('c-acc-01') ?? [0, 0], at)).toBeLessThan(0.01);
+		const pair = sitePairFeatures(index, sitePairs(index)).features.find(
+			(f) => f.properties?.['key'] === 'A|C'
+		);
+		expect(pair?.geometry.coordinates).toContainEqual(at);
+	});
+
+	it('counts the sites that need a location, but those hidden from the map', () => {
+		const index = unplaced(['B', 'C']);
+		expect(needingLocation(index)).toBe(2);
+		overrides.list = [
+			{
+				id: 'o1',
+				target: target('site', 'B'),
+				kind: 'hide-map',
+				note: '',
+				by: 'Pat',
+				at: '2026-12-16T12:00:00Z',
+				state: 'active'
+			}
+		];
+		expect(needingLocation(index)).toBe(1);
+		expect(needingLocation(fixtureIndex())).toBe(0);
+	});
+});
+
 describe('devicePositions', () => {
 	it('places every device near its own site, each at a distinct point', () => {
 		const index = fixtureIndex();
 		const positions = devicePositions(index);
+		const sites = sitePositions(index);
 		expect(positions.size).toBe(index.topology.devices.length);
 		const seen = new Set<string>();
 		for (const device of index.topology.devices) {
 			const [lon, lat] = positions.get(device.name) ?? [NaN, NaN];
-			const site = index.sites.get(device.site);
-			expect(Math.abs(lon - (site?.lon ?? 0))).toBeLessThan(0.02);
-			expect(Math.abs(lat - (site?.lat ?? 0))).toBeLessThan(0.02);
+			const [x, y] = sites.get(device.site) ?? [0, 0];
+			expect(Math.abs(lon - x)).toBeLessThan(0.02);
+			expect(Math.abs(lat - y)).toBeLessThan(0.02);
 			seen.add(`${lon},${lat}`);
 		}
 		expect(seen.size).toBe(positions.size);
@@ -50,11 +155,8 @@ describe('devicePositions', () => {
 	it('puts upper tiers on inner rings', () => {
 		const index = fixtureIndex();
 		const positions = devicePositions(index);
-		const site = index.sites.get('A');
-		const distance = (name: string) => {
-			const [lon, lat] = positions.get(name) ?? [0, 0];
-			return Math.hypot(lon - (site?.lon ?? 0), lat - (site?.lat ?? 0));
-		};
+		const site = sitePositions(index).get('A') ?? [0, 0];
+		const distance = (name: string) => apart(positions.get(name) ?? [0, 0], site);
 		expect(distance('a-wan-01')).toBeLessThan(distance('a-core-01'));
 		expect(distance('a-core-01')).toBeLessThan(distance('a-acc-01'));
 	});
@@ -210,16 +312,14 @@ describe('networks on the map', () => {
 });
 
 describe('resources on the map', () => {
-	// The Internet circuits at A and C get enterprise CIDs for resources to name.
+	// The Internet circuits at A and C get enterprise circuit IDs for resources to name.
 	function withResources(resources: Pick<Resource, 'name' | 'circuits' | 'resources'>[]) {
 		const t: Topology = structuredClone(layeredFixture);
-		t.links = t.links.map((l) =>
-			l.circuit?.circuit_id.a === 'NO-1'
-				? { ...l, enterprise_cid: { a: 'A-INET-01', z: null } }
-				: l.circuit?.circuit_id.a === 'NO-2'
-					? { ...l, enterprise_cid: { a: 'C-INET-01', z: null } }
-					: l
-		);
+		const named: Record<string, string> = { 'NO-1': 'A-INET-01', 'NO-2': 'C-INET-01' };
+		t.links = t.links.map((l) => {
+			const id = named[l.circuit?.carrier_circuit_id ?? ''];
+			return l.circuit && id ? { ...l, circuit: { ...l.circuit, enterprise_circuit_id: id } } : l;
+		});
 		t.resources = resources.map((r) => ({ tags: [], tunnels: [], fabrics: [], ...r }));
 		return indexTopology(t);
 	}

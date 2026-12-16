@@ -48,7 +48,7 @@ def _circuit(near: str, port: str, transport: str, cid: str, **more: object) -> 
         "b": {"transport": transport, **more},
         "speed_mbps": 1000,
         "kind": "wan",
-        "circuit": {"provider": "Metro Co", "circuit_id": cid},
+        "circuit": {"carrier": "Metro Co", "carrier_circuit_id": cid},
         "edges": ["transit"],
         "neighbors": "far-end",
     }
@@ -60,7 +60,7 @@ def metro_data() -> dict:
     E-Line with MACsec, a GRE tunnel, and a port channel at the hub."""
     return {
         "sites": [
-            {"code": code, "name": code, "lat": 30 + i, "lon": -97}
+            {"code": code, "name": code, "latitude": 30 + i, "longitude": -97}
             for i, code in enumerate(["DAL", "A", "B", "C"])
         ],
         "devices": [
@@ -108,7 +108,7 @@ def metro_data() -> dict:
                         "lag": "Port-channel1",
                     },
                     "speed_mbps": 100000,
-                    "enterprise_cid": f"DAL-C000{i}",
+                    "cable_id": f"DAL-C000{i}",
                 }
                 for i in (1, 2)
             ),
@@ -124,8 +124,8 @@ def metro_data() -> dict:
                 "speed_mbps": 10000,
                 "kind": "wan",
                 "circuit": {
-                    "provider": "Metro Co",
-                    "circuit_id": "E-1",
+                    "carrier": "Metro Co",
+                    "carrier_circuit_id": "E-1",
                     "service": "e-line",
                     "technology": "VPWS",
                 },
@@ -158,7 +158,7 @@ def metro_data() -> dict:
             {
                 "a": {"device": "dal-core-01", "interface": "Port-channel1"},
                 "b": {"device": "dal-core-02", "interface": "Port-channel1"},
-                "enterprise_cid": "DAL-PO01",
+                "enterprise_id": "DAL-PO01",
             }
         ],
     }
@@ -205,17 +205,14 @@ class TestModel:
             ("c-wan-01", "transport:Lan")
         ]
 
-    def test_a_port_channel_has_its_members_and_a_cid_of_its_own(
+    def test_a_port_channel_has_its_members_and_an_id_of_its_own(
         self, metro: Topology
     ) -> None:
         [lag] = metro.lags
         assert lag.id == "dal-core-01:Port-channel1--dal-core-02:Port-channel1"
-        members = lag_members(lag, metro.links)
-        assert [m.enterprise_cid.a for m in members if m.enterprise_cid] == [
-            "DAL-C0001",
-            "DAL-C0002",
-        ]
-        assert lag.enterprise_cid and lag.enterprise_cid.a == "DAL-PO01"
+        members = lag_members(metro.links)[("dal-core-01", "Port-channel1")]
+        assert [m.cable_id for m in members] == ["DAL-C0001", "DAL-C0002"]
+        assert lag.enterprise_id == "DAL-PO01"
 
     def test_one_member_is_still_a_port_channel(self) -> None:
         data = metro_data()
@@ -223,7 +220,7 @@ class TestModel:
             ln for ln in data["links"] if ln["a"]["interface"] != "Hu1/0/2"
         ]
         topology = Topology.model_validate(data)
-        assert len(lag_members(topology.lags[0], topology.links)) == 1
+        assert len(lag_members(topology.links)[("dal-core-01", "Port-channel1")]) == 1
 
     def test_neighbors_read_one_value_or_several(self, metro: Topology) -> None:
         assert at(metro, "dal-wan-01", "Te0/1/0").neighbors == ["far-end"]
@@ -308,6 +305,10 @@ def _lag_elsewhere(data: dict) -> None:
         ),
         (_set(["links", 9, "neighbors"], ["far-end", "far-end"]), "names neighbors"),
         (_set(["tunnels", 0, "a", "interface"], "Te0/1/9"), "which no link uses"),
+        (
+            _set(["tunnels", 0, "a", "interface"], "TenGigabitEthernet0/1/0"),
+            "TenGigabitEthernet0/1/0, which its link writes Te0/1/0",
+        ),
         (_set(["tunnels", 0, "a", "source"], "Lo0"), "it has no source"),
         (_leaf_to_leaf, "between two leaves of 'Tree'"),
         (_across_two_services, "neither one link nor one layer-2 transport"),
@@ -317,6 +318,14 @@ def _lag_elsewhere(data: dict) -> None:
         (
             _set(["lags", 0, "a", "interface"], "Port-channel7"),
             "has no member links",
+        ),
+        (
+            _set(["lags", 0, "a", "interface"], "Po1"),
+            "is on dal-core-01:Po1, which its member links write Port-channel1",
+        ),
+        (
+            _set(["lags", 0, "b", "interface"], "Po1"),
+            "which writes dal-core-02:Po1 as Port-channel1",
         ),
         (_set(["tunnels", 1, "neighbors"], "inside"), "which only MACsec does"),
     ],
@@ -635,7 +644,7 @@ class TestSample:
             "MACSEC-DAL-SAT",
         ]
         assert sorted(
-            lag.enterprise_cid.a for lag in sample.lags if lag.enterprise_cid
+            lag.enterprise_id for lag in sample.lags if lag.enterprise_id
         ) == [
             "AUS-SAT-PO01",
             "DAL-IAD-PO01",
@@ -680,7 +689,7 @@ def test_samples_are_written_as_they_read(tmp_path: Path) -> None:
 def test_retiring_a_channel_s_last_member_retires_the_channel(
     metro: Topology,
 ) -> None:
-    members = lag_members(metro.lags[0], metro.links)
+    members = lag_members(metro.links)[("dal-core-01", "Port-channel1")]
     fixes = [Fix(kind="retire", summary="Retire it", before=m) for m in members]
     assert applied(metro, fixes[:1]).lags == metro.lags
     assert applied(metro, fixes).lags == []

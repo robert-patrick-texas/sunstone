@@ -2,7 +2,7 @@
  * A tiny topology for unit tests: hubs A and B (with a core tier) and
  * branch C, which is dual-homed to both hubs over WAN links.
  */
-import type { Link, Topology } from './api/topology.ts';
+import type { Link, Site, Topology } from './api/topology.ts';
 import { indexTopology, type TopologyIndex } from './topology.ts';
 
 export function link(a: string, b: string, speed = 10_000, extra: Partial<Link> = {}): Link {
@@ -22,20 +22,32 @@ export function link(a: string, b: string, speed = 10_000, extra: Partial<Link> 
 	};
 }
 
+/** A site at its own coordinates, with the position the server gives it from them. */
+export function site(code: string, name: string, latitude: number, longitude: number): Site {
+	return {
+		code,
+		name,
+		latitude,
+		longitude,
+		position: { latitude, longitude, source: 'coordinates', detail: null }
+	};
+}
+
 const wan = {
 	kind: 'wan' as const,
 	circuit: {
-		provider: 'Mesa Carrier',
-		circuit_id: { a: 'ME-1', z: 'ME-1' },
+		carrier: 'Mesa Carrier',
+		carrier_circuit_id: 'ME-1',
+		carriers: [],
 		type: 'carrier' as const
 	}
 };
 
 export const fixture: Topology = {
 	sites: [
-		{ code: 'A', name: 'Hub A', region: 'South', lat: 32.8, lon: -96.8 },
-		{ code: 'B', name: 'Hub B', region: 'East', lat: 39.0, lon: -77.5 },
-		{ code: 'C', name: 'Branch C', region: 'South', lat: 29.8, lon: -95.4 }
+		{ ...site('A', 'Hub A', 32.8, -96.8), region: 'South' },
+		{ ...site('B', 'Hub B', 39.0, -77.5), region: 'East' },
+		{ ...site('C', 'Branch C', 29.8, -95.4), region: 'South' }
 	],
 	devices: [
 		{ name: 'a-wan-01', site: 'A', role: 'wan-edge' },
@@ -89,7 +101,7 @@ const inet = (device: string, id: string): Link => ({
 	b: { transport: 'INET' },
 	speed_mbps: 500,
 	kind: 'wan',
-	circuit: { provider: 'Northwind Fiber', circuit_id: { a: id, z: null }, type: 'carrier' },
+	circuit: { carrier: 'Northwind Fiber', carrier_circuit_id: id, carriers: [], type: 'carrier' },
 	carries: [],
 	edges: [],
 	neighbors: [],

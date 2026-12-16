@@ -103,7 +103,9 @@ describe('footprint', () => {
 	it('is the members of a resource, inner resources included', () => {
 		const t = structuredClone(layeredFixture);
 		t.links = t.links.map((l) =>
-			l.circuit?.circuit_id.a === 'NO-1' ? { ...l, enterprise_cid: { a: 'A-INET-01', z: null } } : l
+			l.circuit?.carrier_circuit_id === 'NO-1'
+				? { ...l, circuit: { ...l.circuit, enterprise_circuit_id: 'A-INET-01' } }
+				: l
 		);
 		const res = { tags: [], circuits: [], tunnels: [], fabrics: [], resources: [] };
 		t.resources = [

@@ -63,17 +63,16 @@ it in the on-call list.
 	{/if}
 	{#each carriers.slice(0, MAX_CIRCUITS) as c (c.link)}
 		<p>
-			{c.provider}
+			{c.carrier}
 			<span class="muted">
-				· circuit <span class="mono">{c.circuit}</span>{c.ours ? ' · ours ' : ''}<span class="mono">
-					{c.ours ?? ''}
-				</span>
+				{#if c.circuit}· circuit <span class="mono">{c.circuit}</span>{/if}
+				{#if c.ours}· ours <span class="mono">{c.ours}</span>{/if}
 			</span>
-			{#if c.carrier}
+			{#if c.contact}
 				<br /><span class="muted">NOC</span>
-				<a class="mono" href="tel:{c.carrier.phone.replaceAll(' ', '')}">{c.carrier.phone}</a>
-				{#if c.carrier.portal}
-					· <a href={c.carrier.portal} target="_blank" rel="noreferrer">portal</a>
+				<a class="mono" href="tel:{c.contact.phone.replaceAll(' ', '')}">{c.contact.phone}</a>
+				{#if c.contact.portal}
+					· <a href={c.contact.portal} target="_blank" rel="noreferrer">portal</a>
 				{/if}
 			{/if}
 		</p>

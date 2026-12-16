@@ -229,6 +229,21 @@ class TestOwnership:
         wan = next(ln for ln in topology.links if ln.kind == "wan")
         assert owners.links[wan.id] == "wan"
 
+    def test_a_route_on_a_carrier_owns_its_circuits(self, topology: Topology) -> None:
+        circuit = next(ln for ln in topology.links if ln.circuit)
+        assert circuit.circuit
+        carrier = circuit.circuit.carrier
+        directory = generate_directory(topology, seed=1)
+        first = directory.routes[0].model_copy(
+            update={"match": Match(carriers=[carrier]), "team": "datacenter"}
+        )
+        owners = ownership(directory.model_copy(update={"routes": [first]}), topology)
+        assert owners.links == {
+            ln.id: "datacenter"
+            for ln in topology.links
+            if ln.circuit and ln.circuit.carrier == carrier
+        }
+
     def test_a_target_is_owned_by_its_first_owned_part(
         self, topology: Topology
     ) -> None:
@@ -243,7 +258,7 @@ class TestOwnership:
             (Match(kinds=["wan"]), "WAN links"),
             (Match(sites=["DAL", "IAD"]), "Everything at DAL, IAD"),
             (Match(roles=["core"], regions=["South"]), "Core devices in South"),
-            (Match(providers=["Mesa Carrier"]), "Circuits from Mesa Carrier"),
+            (Match(carriers=["Mesa Carrier"]), "Circuits from Mesa Carrier"),
             (Match(), "Everything else"),
         ],
     )
@@ -288,8 +303,8 @@ routes: [{team: net}, {team: ghost}]
 people: [{id: pat, name: Pat}]
 teams: [{id: net, name: Network, rotation: {people: [pat], starts: 2026-01-05}}]
 routes:
-- {team: net, match: {sites: [XYZ], regions: [Atlantis], providers: [Acme]}}
-carriers: [{provider: Acme, phone: '1'}]
+- {team: net, match: {sites: [XYZ], regions: [Atlantis], carriers: [Acme]}}
+carriers: [{carrier: Acme, phone: '1'}]
 """,
             encoding="utf-8",
         )

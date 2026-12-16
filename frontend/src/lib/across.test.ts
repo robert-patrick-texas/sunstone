@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
 	andList,
 	lineDetail,
-	circuitsOf,
 	networkLine,
 	problemNetworks,
 	resourceLine,
@@ -160,7 +159,7 @@ describe('shared risk', () => {
 	it('names what fails together, and what failing it would be', () => {
 		const risk = {
 			items: [
-				{ kind: 'provider' as const, id: 'Northwind Fiber' },
+				{ kind: 'carrier' as const, id: 'Northwind Fiber' },
 				{ kind: 'link' as const, id: circuitC }
 			],
 			tunnels: ['BLUE-A-C', 'GREY-A-C'],
@@ -173,10 +172,9 @@ describe('shared risk', () => {
 			'Circuit NO-2'
 		]);
 		expect(risk.items.map(riskFailure)).toEqual([
-			{ kind: 'provider', id: 'Northwind Fiber' },
+			{ kind: 'carrier', id: 'Northwind Fiber' },
 			{ kind: 'links', ids: [circuitC] }
 		]);
-		expect(circuitsOf(index, 'Northwind Fiber')).toHaveLength(2);
 	});
 });
 

@@ -40,6 +40,7 @@ from sunstone.model import (
     device_ends,
     end_name,
 )
+from sunstone.ports import name_key
 
 DEGRADED_LOSS_PCT = 1
 HIGH_PCT = 80
@@ -165,7 +166,11 @@ class LiveView:
         """
         self.state = state
         self.devices = {d.device: d for d in state.devices}
-        self.interfaces = {(i.device, i.interface): i for i in state.interfaces}
+        # Keyed by port name in one form: a source may spell a port
+        # differently from the topology.
+        self.interfaces = {
+            (i.device, name_key(i.interface)): i for i in state.interfaces
+        }
 
     def health(self, device: str) -> Health:
         """A device's health.
@@ -208,8 +213,12 @@ class LiveView:
         b = self.devices.get(far.device) if far else None
         if a is None and b is None:
             return LinkState("unmonitored")
-        ra = _fresh(self.interfaces.get((link.a.device, link.a.interface)))
-        rb = _fresh(self.interfaces.get((far.device, far.interface))) if far else None
+        ra = _fresh(self.interfaces.get((link.a.device, name_key(link.a.interface))))
+        rb = (
+            _fresh(self.interfaces.get((far.device, name_key(far.interface))))
+            if far
+            else None
+        )
         if any(_down(d) for d in (a, b)) or any(
             r and r.oper == "down" for r in (ra, rb)
         ):

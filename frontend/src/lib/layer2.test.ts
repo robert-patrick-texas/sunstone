@@ -11,7 +11,7 @@ import {
 } from './connections.ts';
 import { hopsOf, linksBetween, shortestPaths } from './paths.ts';
 import { search, topologyEntries } from './search.ts';
-import { fixture } from './test-fixture.ts';
+import { fixture, site } from './test-fixture.ts';
 import { indexTopology } from './topology.ts';
 
 /** Into a transport, for transit, showing our devices on the same service. */
@@ -21,7 +21,12 @@ function into(device: string, port: string, transport: string, root = false): Li
 		b: root ? { transport, role: 'root' } : { transport },
 		speed_mbps: 1_000,
 		kind: 'wan',
-		circuit: { provider: 'Metro Co', circuit_id: { a: `${device}-1`, z: null }, type: 'carrier' },
+		circuit: {
+			carrier: 'Metro Co',
+			carrier_circuit_id: `${device}-1`,
+			carriers: [],
+			type: 'carrier'
+		},
 		carries: [{ network: 'metro' }],
 		edges: ['transit'],
 		neighbors: ['far-end'],
@@ -45,10 +50,7 @@ const service = (name: string, kind: Transport['service']): Transport => ({
  */
 function metro(): Topology {
 	const topology = structuredClone(fixture);
-	topology.sites.push(
-		{ code: 'D', name: 'Branch D', lat: 30, lon: -97 },
-		{ code: 'E', name: 'Branch E', lat: 31, lon: -97 }
-	);
+	topology.sites.push(site('D', 'Branch D', 30, -97), site('E', 'Branch E', 31, -97));
 	topology.devices.push(
 		{ name: 'd-wan-01', site: 'D', role: 'wan-edge' },
 		{ name: 'e-wan-01', site: 'E', role: 'wan-edge' }
@@ -62,8 +64,9 @@ function metro(): Topology {
 		{
 			...into('c-wan-01', 'Gi0/0/6', 'Lan'),
 			circuit: {
-				provider: 'Metro Co',
-				circuit_id: { a: 'C-ELAN', z: null },
+				carrier: 'Metro Co',
+				carrier_circuit_id: 'C-ELAN',
+				carriers: [],
 				type: 'carrier',
 				service: 'e-access'
 			}
@@ -82,7 +85,7 @@ function metro(): Topology {
 	topology.lags.push({
 		a: { device: 'a-core-01', interface: 'Port-channel1' },
 		b: { device: 'a-acc-01', interface: 'Port-channel10' },
-		enterprise_cid: { a: 'A-PO01', z: 'A-PO01' },
+		enterprise_id: 'A-PO01',
 		id: 'a-acc-01:Port-channel10--a-core-01:Port-channel1'
 	});
 	return topology;
@@ -179,7 +182,7 @@ describe('layer-2 connections', () => {
 	it('find the port channel a link is a member of', () => {
 		const member = topology.links.find((l) => l.a.lag === 'Port-channel1');
 		const lag = member ? lagOf(topology, member) : null;
-		expect(lag?.enterprise_cid?.a).toBe('A-PO01');
+		expect(lag?.enterprise_id).toBe('A-PO01');
 		expect(lag ? lagMembers(topology, lag).length : 0).toBe(2);
 		expect(lagOf(topology, link(ROOT))).toBeNull();
 	});

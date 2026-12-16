@@ -3,7 +3,7 @@
 # /// script
 # requires-python = ">=3.14"
 # dependencies = [
-#     "markdown-it-py==4.3.0",
+#     "markdown-it-py==4.4.0",
 #     "mdit-py-plugins==0.7.0",
 # ]
 # ///

@@ -257,8 +257,8 @@ export function riskSummary(index: TopologyIndex, risk: Risk, tunnels: number): 
  * What one item of a shared risk is called.
  *
  * @param index - Topology index.
- * @param item - A device, link, or provider.
- * @returns A device's name, a link's short name, or a provider's name.
+ * @param item - A device, link, or carrier.
+ * @returns A device's name, a link's short name, or a carrier's name.
  */
 export function riskItemName(index: TopologyIndex, item: RiskItem): string {
 	if (item.kind === 'device') return shown(item.id);
@@ -270,21 +270,10 @@ export function riskItemName(index: TopologyIndex, item: RiskItem): string {
 /**
  * The failure a risk's item stands for, to ask "what if" of it.
  *
- * @param item - A device, link, or provider.
+ * @param item - A device, link, or carrier.
  * @returns The failure.
  */
 export function riskFailure(item: RiskItem): Failure {
 	if (item.kind === 'link') return { kind: 'links', ids: [item.id] };
 	return { kind: item.kind, id: item.id };
-}
-
-/**
- * Every circuit one provider has in the network.
- *
- * @param index - Topology index.
- * @param provider - The provider's name.
- * @returns The links its circuits are.
- */
-export function circuitsOf(index: TopologyIndex, provider: string): string[] {
-	return index.topology.links.filter((l) => l.circuit?.provider === provider).map((l) => l.id);
 }

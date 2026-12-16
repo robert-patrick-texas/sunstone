@@ -9,6 +9,7 @@
  * `links:ID ID`. Reading a link skips anything that no longer matches the
  * network, such as a device since renamed, rather than failing.
  */
+import { circuitsOf } from './connections.ts';
 import {
 	LAYER_KINDS,
 	type AnySelection,
@@ -76,7 +77,7 @@ const SCOPES = ['network', 'neighborhood', 'path'] as const;
  * Write a device, site, links, or anything else selected or failed.
  *
  * @param item - The item.
- * @returns For example `device:dal-core-01`, `links:ID ID`, or `provider:Mesa Carrier`.
+ * @returns For example `device:dal-core-01`, `links:ID ID`, or `carrier:Mesa Carrier`.
  */
 export function writeItem(item: AnySelection | Failure): string {
 	return item.kind === 'links' ? `links:${item.ids.join(' ')}` : `${item.kind}:${item.id}`;
@@ -115,18 +116,16 @@ export function readItem(text: string, index: TopologyIndex): Selection | null {
 
 /**
  * Read something a "what if" fails, if it is in the network: a device,
- * site, or links, or every circuit of a provider.
+ * site, or links, or every circuit of a carrier.
  *
  * @param text - As written by {@link writeItem}.
  * @param index - Topology index.
  * @returns The failure, or null if it is malformed or not in the network.
  */
 export function readFailure(text: string, index: TopologyIndex): Failure | null {
-	if (!text.startsWith('provider:')) return readItem(text, index);
-	const id = text.slice('provider:'.length);
-	return index.topology.links.some((l) => l.circuit?.provider === id)
-		? { kind: 'provider', id }
-		: null;
+	if (!text.startsWith('carrier:')) return readItem(text, index);
+	const id = text.slice('carrier:'.length);
+	return circuitsOf(index.topology, id).length ? { kind: 'carrier', id } : null;
 }
 
 /**

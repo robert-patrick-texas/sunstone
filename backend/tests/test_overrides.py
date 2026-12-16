@@ -20,21 +20,25 @@ from sunstone.discovery import (
     SimulatedDiscovery,
     Visibility,
     compare,
-    port_key,
 )
 from sunstone.handover import outages
 from sunstone.impact import Network
 from sunstone.live import StateEvent
 from sunstone.model import Topology
 from sunstone.overrides import (
+    Match,
     Override,
     OverrideIn,
+    OverrideRefused,
+    Rule,
     Stamp,
     Target,
     apply,
+    check,
     lines,
     new_override,
 )
+from sunstone.ports import name_key
 from sunstone.problems import find_problems
 
 __all__ = ["topology"]  # the fixture, shared with the status tests
@@ -83,6 +87,24 @@ def device(name: str) -> Target:
                 "value": "y",
             },
             "cannot be locked",
+        ),
+        *(
+            (
+                {
+                    "target": {"kind": kind, "id": "x"},
+                    "kind": "lock",
+                    "key": key,
+                    "value": "y",
+                },
+                "cannot be locked",
+            )
+            for kind, key in (
+                ("site", "lat"),
+                ("link", "enterprise_id"),
+                ("link", "enterprise_cid"),
+                ("lag", "cable_id"),
+                ("transport", "provider"),
+            )
         ),
         (
             {"target": {"kind": "port", "id": "x"}, "kind": "one-device", "value": "y"},
@@ -151,6 +173,88 @@ def test_one_whose_target_is_gone_is_kept_and_not_applied(topology: Topology) ->
     )
 
 
+def without_coordinates(topology: Topology, code: str) -> Topology:
+    """The topology with one site's coordinates left out."""
+    data = topology.model_dump(exclude_computed_fields=True)
+    site = next(s for s in data["sites"] if s["code"] == code)
+    site.update(latitude=None, longitude=None)
+    return Topology.model_validate(data)
+
+
+def test_a_site_takes_its_latitude_and_longitude_together(topology: Topology) -> None:
+    t = without_coordinates(topology, "D")
+    d = Target(kind="site", id="D")
+    latitude = made(d, "lock", key="latitude", value="41.5")
+    longitude = made(d, "lock", key="longitude", value="-87.6")
+    # One alone waits for the other.
+    alone = apply(t, [latitude], NOW)
+    assert alone.now[0].state == "not-applied"
+    assert alone.now[0].reason == "give both latitude and longitude, or neither"
+    # Both apply, though an override the topology refuses is among them.
+    bad = made(device("b-acc-01"), "lock", key="site", value="Z")
+    over = apply(t, [latitude, bad, longitude], NOW)
+    assert [o.state for o in over.now] == ["active", "not-applied", "active"]
+    site = next(s for s in over.topology.sites if s.code == "D")
+    assert site.position and (site.position.latitude, site.position.longitude) == (
+        41.5,
+        -87.6,
+    )
+    assert over.now[0].topology_value == ""
+
+
+def test_a_coordinate_is_checked_alone_where_the_site_has_none(
+    topology: Topology,
+) -> None:
+    t = without_coordinates(topology, "D")
+
+    def lock(key: str, value: str) -> OverrideIn:
+        return OverrideIn(
+            target=Target(kind="site", id="D"),
+            kind="lock",
+            key=key,
+            value=value,
+            by="Pat",
+        )
+
+    check(t, [lock("latitude", "41.5")])
+    check(t, [lock("longitude", "-87.6")])
+    with pytest.raises(OverrideRefused, match="less than or equal to 90"):
+        check(t, [lock("latitude", "95")])
+    # Together, each is checked with the other.
+    check(t, [lock("latitude", "41.5"), lock("longitude", "-87.6")])
+    with pytest.raises(OverrideRefused, match="greater than or equal to -180"):
+        check(t, [lock("latitude", "41.5"), lock("longitude", "-187.6")])
+
+
+def test_a_saved_lock_of_a_field_there_is_no_longer_says_so(
+    topology: Topology,
+) -> None:
+    # Made before latitude had its new name.
+    site = Target(kind="site", id="D")
+    lock = Override(
+        id="o1", target=site, kind="lock", key="lat", value="41.5", by="Pat", at=NOW
+    )
+    rule = Rule(
+        id="r1",
+        name="Old",
+        match=Match(of="site", name=["D"]),
+        kind="lock",
+        key="lat",
+        value="41.5",
+        by="Pat",
+        at=NOW,
+    )
+    over = apply(topology, [lock], NOW)
+    assert (over.now[0].state, over.now[0].reason) == ("not-applied", "No field lat")
+    assert over.topology == topology
+    ruled = apply(topology, [], NOW, [rule])
+    assert (ruled.ruled[0].state, ruled.ruled[0].reason) == (
+        "not-applied",
+        "No field lat",
+    )
+    assert ruled.topology == topology
+
+
 def test_one_expired_or_withdrawn_stops_applying(topology: Topology) -> None:
     expired = made(device("b-acc-02"), "hide-status").model_copy(
         update={"expires": NOW - timedelta(minutes=1)}
@@ -164,7 +268,7 @@ def test_one_expired_or_withdrawn_stops_applying(topology: Topology) -> None:
 
 
 def test_device_names_and_ports_go_to_discovery(topology: Topology) -> None:
-    port = Target(kind="port", id="b-wan-01", interface="GigabitEthernet0/1")
+    port = Target(kind="port", id="b-wan-01", interface="Gi 0/1")
     over = apply(
         topology,
         [
@@ -176,8 +280,9 @@ def test_device_names_and_ports_go_to_discovery(topology: Topology) -> None:
         NOW,
     )
     assert over.rules.names == {"old-b-1": "b-acc-01", "B ACC 2": "b-acc-02"}
-    assert over.rules.one_device == {("b-wan-01", "gi0/1"): "b-acc-01"}
-    assert over.rules.ignored == {("b-wan-01", "gi0/1"): frozenset({"phone-1"})}
+    port = ("b-wan-01", "gigabitethernet0/1")
+    assert over.rules.one_device == {port: "b-acc-01"}
+    assert over.rules.ignored == {port: frozenset({"phone-1"})}
 
 
 # Status and problems.
@@ -231,7 +336,7 @@ def test_a_port_with_a_device_inline_is_one_device_or_ignores_it(
         return [f.id for f in result.findings if inline in (f.detail or "")]
 
     assert len(about(NeighborRules())) == 1
-    keys = {p: (p[0], port_key(p[1])) for p in ports}
+    keys = {p: (p[0], name_key(p[1])) for p in ports}
     # One end alone still sees it at the other.
     assert len(about(NeighborRules(one_device={keys[here]: there[0]}))) == 1
     both = {keys[here]: there[0], keys[there]: here[0]}
@@ -365,6 +470,78 @@ def test_what_the_network_will_not_take_is_refused(client: TestClient) -> None:
     ]:
         response = client.post("/api/overrides", json={**body, "by": "Pat"})
         assert response.status_code == code, response.text
+
+
+def site_lock(code: str, key: str, value: str) -> dict:
+    """A lock of one of a site's fields, as the API takes it."""
+    target = {"kind": "site", "id": code}
+    return {"target": target, "kind": "lock", "key": key, "value": value, "by": "Pat"}
+
+
+def test_a_site_with_no_coordinates_takes_both_in_one_request(
+    client: TestClient,
+) -> None:
+    def annex() -> dict:
+        sites = client.get("/api/topology").json()["sites"]
+        return next(s for s in sites if s["code"] == "ANX")
+
+    assert annex()["position"] is None
+    response = client.post(
+        "/api/overrides",
+        json=[
+            site_lock("ANX", "latitude", "30.27"),
+            site_lock("ANX", "longitude", "-97.74"),
+        ],
+    )
+    assert response.status_code == 201, response.text
+    assert [(o["key"], o["value"]) for o in response.json()] == [
+        ("latitude", "30.27"),
+        ("longitude", "-97.74"),
+    ]
+    assert annex()["position"] == {
+        "latitude": 30.27,
+        "longitude": -97.74,
+        "source": "coordinates",
+        "detail": None,
+    }
+    listed = client.get("/api/overrides").json()["overrides"]
+    assert [o["state"] for o in listed] == ["active", "active"]
+
+
+@pytest.mark.parametrize(
+    ("made", "code"),
+    [
+        # The topology refuses one, so neither is made.
+        (
+            [
+                site_lock("ANX", "latitude", "30.27"),
+                site_lock("ANX", "longitude", "-197.74"),
+            ],
+            409,
+        ),
+        # Two targets.
+        (
+            [site_lock("ANX", "region", "South"), site_lock("BHM", "region", "South")],
+            422,
+        ),
+        # The same field twice.
+        (
+            [
+                site_lock("ANX", "latitude", "30.27"),
+                site_lock("ANX", "latitude", "30.28"),
+            ],
+            422,
+        ),
+        ([], 422),
+    ],
+)
+def test_a_list_is_made_whole_or_not_at_all(
+    client: TestClient, tmp_path: Path, made: list[dict], code: int
+) -> None:
+    response = client.post("/api/overrides", json=made)
+    assert response.status_code == code, response.text
+    assert client.get("/api/overrides").json()["overrides"] == []
+    assert not (tmp_path / "overrides.json").exists()
 
 
 def test_a_lock_and_hiding_change_the_topology_served(client: TestClient) -> None:

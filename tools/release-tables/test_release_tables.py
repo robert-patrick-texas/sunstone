@@ -78,6 +78,8 @@ CHANGELOG = """# Changelog
         ("frontend/package-lock.json", None),
         ("frontend/src/lib/api/schema.d.ts", None),
         ("data/sample/small.yaml", None),
+        ("backend/src/sunstone/gazetteer/zip.txt", None),
+        ("backend/src/sunstone/netops-contract/interface-names.json", None),
         ("LICENSE", None),
     ],
 )

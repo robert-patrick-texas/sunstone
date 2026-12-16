@@ -45,7 +45,7 @@ async function withdrawAll(request: APIRequestContext): Promise<void> {
 test.beforeEach(async ({ page, request }) => {
 	await withdrawAll(request);
 	await page.goto('/');
-	await expect(page.getByText(/^22 sites · 116 devices/)).toBeVisible();
+	await expect(page.getByText(/^23 sites · 117 devices/)).toBeVisible();
 });
 
 test.afterEach(async ({ request }) => {
