@@ -86,6 +86,7 @@ from sunstone.incidents import (
     summary_of,
     timeline,
 )
+from sunstone.keys import SavedKeys, confirmed_matches
 from sunstone.layouts import (
     MAX_NAME,
     LayoutIn,
@@ -385,21 +386,28 @@ def create_app(
     )
     times = directory.handovers if directory else None
     handovers = HandoverStore(files.path(topology_path, "handovers"))
-    incidents = IncidentStore(files.path(topology_path, "incidents"))
-    store = LayoutStore(files.path(topology_path, "layouts"))
-    changes = ChangeStore(files.path(topology_path, "changes"))
-    overrides = OverrideStore(files.path(topology_path, "overrides"))
+    matched = confirmed_matches(topology_path)
+    changes_path = files.path(topology_path, "changes")
+    # A fix's links name only devices and transports, so the keys of the
+    # documentation read them. Saved state may name a link that only a fix
+    # moved or added, so the other stores take the fixed links' keys too.
+    fixes = ChangeStore(changes_path, SavedKeys(base, matched)).changes()
     try:
-        fixed = applied(base, [c.fix for c in changes.changes()])
+        fixed = applied(base, [c.fix for c in fixes])
     except ChangeConflict as e:
         raise ChangesError(
-            f"{changes.path}: a change no longer applies to {topology_path.name}: {e}"
+            f"{changes_path}: a change no longer applies to {topology_path.name}: {e}"
         ) from e
+    keys = SavedKeys(base, matched, fixed.links)
+    incidents = IncidentStore(files.path(topology_path, "incidents"), keys)
+    store = LayoutStore(files.path(topology_path, "layouts"), keys)
+    changes = ChangeStore(changes_path, keys)
+    overrides = OverrideStore(files.path(topology_path, "overrides"), keys)
     # Overrides that no longer apply are kept, and say so.
     overridden = apply(fixed, overrides.overrides(), clock(), overrides.rules())
     topology = overridden.topology
     operations = OperationsStore(
-        files.path(topology_path, "operations"), Network(topology)
+        files.path(topology_path, "operations"), Network(topology), keys
     )
     # The simulated network is cabled a little differently from its
     # documentation, and stays so however the documentation changes.

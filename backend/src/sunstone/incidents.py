@@ -24,7 +24,7 @@ layouts are.
 import json
 import os
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -43,7 +43,8 @@ from pydantic import (
 
 from sunstone.changes import Change
 from sunstone.handover import Message, duration
-from sunstone.layouts import Center, DeviceCenter, LinksCenter, SiteCenter
+from sunstone.keys import SavedKeys
+from sunstone.layouts import Center, DeviceCenter, LinksCenter, SiteCenter, rekeyed
 from sunstone.live import StateEvent
 from sunstone.model import Topology, device_ends
 from sunstone.oncall import Notice, Page
@@ -430,16 +431,19 @@ class _Saved(_Record):
 class IncidentStore:
     """Every incident for one topology, newest ``MAX_INCIDENTS``, in one JSON file."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, keys: SavedKeys | None = None) -> None:
         """Use an incidents file, created with the first incident.
 
         Args:
             path: The JSON file.
+            keys: How the file names the topology's records (SI-01); none
+                for by name.
 
         Raises:
             IncidentError: If the file exists but cannot be read.
         """
         self.path = path
+        self._keys = keys
         self._lock = Lock()
         try:
             raw = path.read_bytes()
@@ -451,6 +455,8 @@ class IncidentStore:
             self._saved = _Saved.model_validate_json(raw) if raw else _Saved()
         except ValidationError as e:
             raise IncidentError(f"{path}: {e}") from e
+        if keys:
+            self._saved = _rekeyed(self._saved, keys.name, keys.problem)
 
     def incidents(self) -> list[Incident]:
         """Every incident, newest first.
@@ -691,10 +697,38 @@ class IncidentStore:
             incidents=newest, kept={n: e for n, e in kept.items() if n in numbers}
         )
         temporary = self.path.with_name(f".{self.path.name}.tmp")
-        body = saved.model_dump(mode="json", exclude_computed_fields=True)
+        written = _rekeyed(saved, self._keys.key, str) if self._keys else saved
+        body = written.model_dump(mode="json", exclude_computed_fields=True)
         temporary.write_text(json.dumps(body), encoding="utf-8")
         os.replace(temporary, self.path)
         self._saved = saved
+
+
+def _rekeyed(
+    saved: _Saved, to: Callable[[str, str], str], problem: Callable[[str], str]
+) -> _Saved:
+    """Incidents with each problem's id, target, devices, and links turned, and
+    the target of each timeline entry kept with them (SI-01)."""
+
+    def member(m: Member) -> Member:
+        return m.model_copy(
+            update={
+                "problem": problem(m.problem),
+                "target": rekeyed(m.target, to),
+                "devices": [to("device", d) for d in m.devices],
+                "links": [to("link", i) for i in m.links],
+            }
+        )
+
+    def entry(e: Entry) -> Entry:
+        return e.model_copy(update={"target": e.target and rekeyed(e.target, to)})
+
+    incidents = [
+        i.model_copy(update={"problems": [member(m) for m in i.problems]})
+        for i in saved.incidents
+    ]
+    kept = {n: [entry(e) for e in entries] for n, entries in saved.kept.items()}
+    return saved.model_copy(update={"incidents": incidents, "kept": kept})
 
 
 def _upper(text: str) -> str:

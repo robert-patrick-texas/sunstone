@@ -66,6 +66,7 @@ from pydantic import (
 )
 
 from sunstone.discovery import NeighborRules, PortRule, like
+from sunstone.keys import SavedKeys
 from sunstone.model import (
     Device,
     External,
@@ -680,7 +681,13 @@ def _with(topology: Topology, edits: list[Edit], validate: bool = True) -> Topol
         if name not in lists:
             lists[name] = list(getattr(topology, name))
             where[name] = {_key(kind, item): i for i, item in enumerate(lists[name])}
-        changed.setdefault((name, where[name][key]), {})[field] = value
+        fields = changed.setdefault((name, where[name][key]), {})
+        fields[field] = value
+        if (kind, field) == ("device", "site"):
+            # The site's HID goes with its code (SI-01).
+            fields["site_hid"] = next(
+                (s.hid for s in topology.sites if s.code == value), None
+            )
     for (name, at), update in changed.items():
         item = lists[name][at]
         if validate:
@@ -1371,16 +1378,19 @@ class OverrideStore:
     """Every override and rule for one topology, in a JSON file created on
     the first one."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, keys: SavedKeys | None = None) -> None:
         """Use an overrides file.
 
         Args:
             path: The JSON file.
+            keys: How the file names the topology's records (SI-01); none
+                for by name.
 
         Raises:
             OverridesError: If the file exists but cannot be read.
         """
         self.path = path
+        self._keys = keys
         found = self._read()
         self._overrides = found.overrides
         self._rules = found.rules
@@ -1422,8 +1432,12 @@ class OverrideStore:
         overrides = self._overrides if overrides is None else list(overrides)
         rules = self._rules if rules is None else list(rules)
         temporary = self.path.with_name(f".{self.path.name}.tmp")
-        body = _File(overrides=overrides, rules=rules).model_dump(mode="json")
-        temporary.write_text(json.dumps(body, indent=1), encoding="utf-8")
+        body = _File(overrides=overrides, rules=rules)
+        if self._keys:
+            body = _rekeyed(body, self._keys.key)
+        temporary.write_text(
+            json.dumps(body.model_dump(mode="json"), indent=1), encoding="utf-8"
+        )
         os.replace(temporary, self.path)
         self._overrides = overrides
         self._rules = rules
@@ -1436,6 +1450,41 @@ class OverrideStore:
         except OSError as e:
             raise OverridesError(f"{self.path}: {e}") from e
         try:
-            return _File.model_validate_json(raw)
+            found = _File.model_validate_json(raw)
         except ValidationError as e:
             raise OverridesError(f"{self.path}: {e}") from e
+        return _rekeyed(found, self._keys.name) if self._keys else found
+
+
+def _rekeyed(found: _File, to: Callable[[str, str], str]) -> _File:
+    """Overrides and rules with each target's key or name turned (SI-01).
+
+    Args:
+        found: The overrides and rules.
+        to: ``SavedKeys.key`` to write them, or ``SavedKeys.name`` to read them.
+
+    Returns:
+        The same, each target by what ``to`` gives; a port's by its device's.
+    """
+
+    def target(t: Target) -> Target:
+        return t.model_copy(
+            update={"id": to("device" if t.kind == "port" else t.kind, t.id)}
+        )
+
+    return _File(
+        overrides=[
+            o.model_copy(update={"target": target(o.target)}) for o in found.overrides
+        ],
+        rules=[
+            r.model_copy(
+                update={
+                    "excepted": [
+                        e.model_copy(update={"target": target(e.target)})
+                        for e in r.excepted
+                    ]
+                }
+            )
+            for r in found.rules
+        ],
+    )

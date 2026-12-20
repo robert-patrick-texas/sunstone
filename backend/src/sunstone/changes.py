@@ -23,6 +23,7 @@ discovery sets the finding aside (``discovery.expecting``).
 import json
 import os
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from threading import RLock
@@ -31,8 +32,10 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from sunstone.discovery import Finding, Fix
+from sunstone.keys import SavedKeys, relinked
 from sunstone.live import InterfaceState
-from sunstone.model import Link, Topology, device_ends, lag_members
+from sunstone.loader import problems
+from sunstone.model import Link, Topology, device_ends, lag_members, link_id
 from sunstone.problems import Note, PersonName
 
 
@@ -143,12 +146,19 @@ def applied(topology: Topology, fixes: list[Fix]) -> Topology:
     if not fixes:
         return topology
     links = list(topology.links)
+    devices, transports = topology.device_keys, topology.transport_keys
+
+    def key(link: Link) -> str:
+        """A link's id by the topology's keys; one outside it by its names."""
+        return link_id(link, devices, transports)
+
     for fix in fixes:
         if fix.before is None:
             if fix.after is not None:
                 links.append(fix.after)
             continue
-        at = next((i for i, ln in enumerate(links) if ln.id == fix.before.id), None)
+        was = key(fix.before)
+        at = next((i for i, ln in enumerate(links) if key(ln) == was), None)
         if at is None:
             raise ChangeConflict(
                 f"{fix.summary}: the link {fix.before.id} is no longer documented"
@@ -169,11 +179,7 @@ def applied(topology: Topology, fixes: list[Fix]) -> Topology:
     try:
         return Topology.model_validate({**dict(topology), "links": links, "lags": lags})
     except ValidationError as e:
-        raise ChangeConflict(
-            "; ".join(
-                str(err["msg"]).removeprefix("Value error, ") for err in e.errors()
-            )
-        ) from e
+        raise ChangeConflict("; ".join(problems(e))) from e
 
 
 def expected(changes: list[Change]) -> set[str]:
@@ -211,16 +217,19 @@ def ports(link: Link | None) -> list[tuple[str, str]]:
 class ChangeStore:
     """The change set for one topology, in a JSON file created on first change."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, keys: SavedKeys | None = None) -> None:
         """Use a changes file.
 
         Args:
             path: The JSON file.
+            keys: How the file names the topology's records (SI-01); none
+                for by name.
 
         Raises:
             ChangesError: If the file exists but cannot be read.
         """
         self.path = path
+        self._keys = keys
         self.lock = RLock()
         """Held while the change set, the overrides, and what is worked out
         from them change."""
@@ -247,8 +256,11 @@ class ChangeStore:
             OSError: If the file cannot be written.
         """
         temporary = self.path.with_name(f".{self.path.name}.tmp")
+        saved = (
+            [_rekeyed(c, self._keys.key) for c in changes] if self._keys else changes
+        )
         # Without link ids, which are worked out from the ends.
-        body = _File(changes=changes).model_dump(
+        body = _File(changes=saved).model_dump(
             mode="json", exclude_computed_fields=True
         )
         temporary.write_text(json.dumps(body, indent=1), encoding="utf-8")
@@ -263,9 +275,28 @@ class ChangeStore:
         except OSError as e:
             raise ChangesError(f"{self.path}: {e}") from e
         try:
-            return _File.model_validate_json(raw).changes
+            found = _File.model_validate_json(raw).changes
         except ValidationError as e:
             raise ChangesError(f"{self.path}: {e}") from e
+        if not (keys := self._keys):
+            return found
+        return [
+            _rekeyed(c, keys.name).model_copy(
+                update={"finding": keys.finding(c.finding)}
+            )
+            for c in found
+        ]
+
+
+def _rekeyed(change: Change, to: Callable[[str, str], str]) -> Change:
+    """A change with the ends of its fix's links turned (SI-01)."""
+    fix = change.fix
+    update = {
+        side: relinked(link, to)
+        for side in ("before", "after")
+        if (link := getattr(fix, side)) is not None
+    }
+    return change.model_copy(update={"fix": fix.model_copy(update=update)})
 
 
 def new_change(finding: Finding, fix: Fix, change: ChangeIn, at: datetime) -> Change:

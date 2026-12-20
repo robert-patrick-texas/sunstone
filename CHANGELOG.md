@@ -7,6 +7,90 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## Milestone 37 (not released)
+
+Sunstone now reads hirdir's bundle: `sunstone import` writes the part of the
+topology that comes from hirdir, beside Sunstone's own part. Records take
+hirdir's HID as their key, so what people save about a record stays with it
+when hirdir renames or replaces it. Read Additional Notes before you upgrade:
+every link id changes form.
+
+### New
+
+- `sunstone import BUNDLE` reads a bundle from hirdir, any full bundle of
+  netops-contract 1.x. It writes the topology's generated part,
+  `NAME.source.yaml`, beside the topology file `NAME.yaml`: regions, sites
+  with a code, their locations, devices, carrier networks as transports, and
+  each circuit as WAN links. It loads the new part with Sunstone's own part
+  first, and writes it only if it loads. It prints each record it leaves out
+  or keeps, and why. The server takes the new part at its next start.
+  Installing, "From hirdir", has the steps.
+- A circuit between two devices joins only the main device of each side,
+  and the import names each other device it leaves off. A circuit with no
+  port speed and no rate is drawn at 1000 Mb/s: the import names each one,
+  and `sunstone check` warns "No speed in hirdir: drawn at 1000 Mb/s".
+- Each file the import writes takes the topology file's group and mode, so
+  the service can read it whatever the umask of the person who imports.
+  Without a topology file, it takes group `sunstone` and mode 0640, as the
+  package installs one. A file the import cannot write is named, with why.
+- The loader joins the two parts. The topology file holds Sunstone's own
+  records, such as cables and LAN links, and names hirdir's records without
+  defining them again. A record in both parts is refused by name. Without a
+  topology file, the generated part is the whole network.
+- Records take hirdir's HID: `hid` on regions, sites, locations, devices,
+  and transports; a device's `site_hid`; a circuit's `circuit_hid` and
+  `carrier_hid`, and each other carrier's `carrier_hid`. The loader refuses
+  an HID on two records, and a `site_hid` that is not the HID of the
+  device's site.
+- What people save follows a record's HID: overrides and rules, maintenance,
+  acknowledgements and pages, fixes and expected findings, incidents, and
+  saved layouts. A device renamed in hirdir keeps all of it. A device's
+  `replaces` lists the HIDs of the hardware it took the place of, and what
+  was saved about that hardware moves to it.
+- The first import beside a topology file with devices and sites written by
+  hand proposes a match for each, by name, host name, FQDN, address, or site
+  code, in `NAME.matches.yaml`. A match that is not unique is named, and not
+  proposed. Once a person confirms the file, what was saved under each
+  hand-written name follows its match. Until then, `sunstone check` and each
+  import say that the matches wait.
+- A device that hirdir watches by ping alone takes `ping_only: true`. It
+  counts as usual and gives no port readings, so the page shows its links as
+  "Not monitored", not "No recent data".
+- `sunstone check` warns when hirdir shows times in another zone than
+  Sunstone. The API's topology says where its generated part came from, in
+  `bundle`.
+
+### Changed
+
+- A link's id is made of each end's device key, its HID or else its name,
+  and its port in the one form used to compare ports:
+  `r1:Te1/0/1--r2:Te1/0/49` is now
+  `r1:tengigabitethernet1/0/1--r2:tengigabitethernet1/0/49`. A device's
+  problem ids use its key.
+- A circuit's rates have no side (netops-contract's D-19): `down_mbps` is
+  what the interface at each end receives, and `up_mbps` what it sends. A
+  link's details show them as "500M down, 100M up · port 1G".
+- A lock of a device's site moves its `site_hid` with it.
+- The package puts the sample network in place only where no generated part
+  (`topology.source.yaml`) is, on an upgrade too.
+- A topology that `sunstone check`, `sunstone import`, or the server
+  refuses names each problem on a line of its own, without a copy of the
+  input or a web link.
+
+### Additional Notes
+
+- State saved by 0.15.0 loads as it is. Keys and link ids from before move
+  when they are read, also on a link that only an accepted fix documents,
+  and each file takes the new form at its next save. An incident's kept
+  timeline follows too. A page link copied before keeps its place, but drops
+  its link selections.
+- A saved handover stays as it was at its shift change. An expected mark on
+  a discovery finding that names a device, such as one not seen, is lost
+  when hirdir renames the device.
+- Groups and operators are not imported yet (SI-06, SI-07). A device's role
+  comes from hirdir's function by a table in the code, until SI-04 puts it
+  in the settings.
+
 ## 0.15.0
 
 Sunstone now uses the same field names as hirdir and vakr for sites,

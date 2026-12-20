@@ -23,7 +23,6 @@ by a field a lock keeps (`locked`).
 		hiddenFromMap,
 		hiddenFromStatus,
 		labelled,
-		lagId,
 		lockOf,
 		on,
 		tagged,
@@ -96,7 +95,7 @@ by a field a lock keeps (`locked`).
 		const b = link.b;
 		return (
 			hiddenFromStatus(target('link', link.id)) !== undefined ||
-			(lag !== null && hiddenFromStatus(target('lag', lagId(lag))) !== undefined) ||
+			(lag !== null && hiddenFromStatus(target('lag', lag.id)) !== undefined) ||
 			deviceEnds(link).some((e) => deviceHidden(index, e.device)) ||
 			('external' in b && hiddenFromStatus(target('external', b.external)) !== undefined)
 		);

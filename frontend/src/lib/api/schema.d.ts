@@ -1057,6 +1057,22 @@ export interface components {
             country?: string | null;
         };
         /**
+         * Bundle
+         * @description The bundle a topology's generated part was imported from (SI-09).
+         */
+        Bundle: {
+            /** Producer */
+            producer: string;
+            /** Version */
+            version?: string | null;
+            /** Contract Version */
+            contract_version: string;
+            /** Generated At */
+            generated_at?: string | null;
+            /** Time Zone */
+            time_zone?: string | null;
+        };
+        /**
          * Carried
          * @description A network a link carries.
          *
@@ -1162,6 +1178,10 @@ export interface components {
         Circuit: {
             /** Carrier */
             carrier: string;
+            /** Circuit Hid */
+            circuit_hid?: string | null;
+            /** Carrier Hid */
+            carrier_hid?: string | null;
             /** Carrier Circuit Id */
             carrier_circuit_id?: string | null;
             /** Enterprise Circuit Id */
@@ -1197,6 +1217,8 @@ export interface components {
         CircuitCarrier: {
             /** Carrier */
             carrier: string;
+            /** Carrier Hid */
+            carrier_hid?: string | null;
             /** Role */
             role?: ("local_exchange" | "cross_connect" | "last_mile" | "other") | null;
             /** Side */
@@ -1351,6 +1373,8 @@ export interface components {
          * @description A network device at one site.
          */
         Device: {
+            /** Hid */
+            hid?: string | null;
             /** Name */
             name: string;
             /** Hostname */
@@ -1359,6 +1383,13 @@ export interface components {
             fqdn?: string | null;
             /** Site */
             site: string;
+            /** Site Hid */
+            site_hid?: string | null;
+            /**
+             * Replaces
+             * @default []
+             */
+            replaces: string[];
             /**
              * Role
              * @enum {string}
@@ -1372,6 +1403,8 @@ export interface components {
             location?: string | null;
             /** Priority */
             priority?: ("ignored" | "low" | "medium" | "high") | null;
+            /** Ping Only */
+            ping_only?: boolean | null;
         };
         /**
          * DeviceCenter
@@ -2104,7 +2137,8 @@ export interface components {
              * @description Stable identifier that does not depend on which end is listed first.
              *
              *     Returns:
-             *         Both ends' ``device:channel``, sorted and joined with ``--``.
+             *         ``link_id`` by the ends' names; a topology gives each of its
+             *         port channels the id by its devices' keys.
              */
             readonly id: string;
         };
@@ -2231,8 +2265,8 @@ export interface components {
              * @description Stable identifier that does not depend on which end is listed first.
              *
              *     Returns:
-             *         The two ends, sorted and joined with ``--``: ``device:interface``
-             *         for a device's, ``transport:NAME`` or ``external:NAME`` otherwise.
+             *         ``link_id`` by the ends' names; a topology gives each of its
+             *         links the id by its devices' and transports' keys.
              */
             readonly id: string;
         };
@@ -2255,6 +2289,8 @@ export interface components {
          *     another location of the site or at the top (a location, in NetBox).
          */
         Location: {
+            /** Hid */
+            hid?: string | null;
             /** Site */
             site: string;
             /** Name */
@@ -2883,6 +2919,8 @@ export interface components {
          * @description A region sites are in, inside another region or at the top.
          */
         Region: {
+            /** Hid */
+            hid?: string | null;
             /** Name */
             name: string;
             /** Parent */
@@ -3409,6 +3447,8 @@ export interface components {
          * @description A physical location: its address, and its map coordinates if known.
          */
         Site: {
+            /** Hid */
+            hid?: string | null;
             /** Code */
             code: string;
             /** Name */
@@ -3607,6 +3647,7 @@ export interface components {
          *     over them.
          */
         Topology: {
+            bundle?: components["schemas"]["Bundle"] | null;
             /** Name */
             name?: string | null;
             /** Sites */
@@ -3686,6 +3727,8 @@ export interface components {
          *     Internet, or a carrier's private WAN (a provider network, in NetBox).
          */
         Transport: {
+            /** Hid */
+            hid?: string | null;
             /** Name */
             name: string;
             /**

@@ -46,7 +46,10 @@ def test_api_serves_topology(topology_file: Path) -> None:
         "source": "coordinates",
         "detail": None,
     }
-    assert body["links"][0]["id"] == "r1:Te1/0/1--r2:Te1/0/49"
+    assert (
+        body["links"][0]["id"]
+        == "r1:tengigabitethernet1/0/1--r2:tengigabitethernet1/0/49"
+    )
 
 
 def test_api_gives_no_position_to_a_site_without_one(

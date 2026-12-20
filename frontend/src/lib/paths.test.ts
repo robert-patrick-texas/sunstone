@@ -39,7 +39,8 @@ describe('shortestPaths', () => {
 		for (let rung = 1; rung <= 5; rung++) {
 			devices.push(`l${rung}`, `r${rung}`, `m${rung}`);
 		}
-		for (const name of devices) topology.devices.push({ name, site: 'A', role: 'access' });
+		for (const name of devices)
+			topology.devices.push({ name, site: 'A', role: 'access', replaces: [] });
 		let top = 's';
 		for (let rung = 1; rung <= 5; rung++) {
 			for (const side of ['l', 'r']) {
@@ -55,7 +56,7 @@ describe('shortestPaths', () => {
 
 	it('reports devices that are not connected', () => {
 		const topology = structuredClone(fixture);
-		topology.devices.push({ name: 'island', site: 'A', role: 'access' });
+		topology.devices.push({ name: 'island', site: 'A', role: 'access', replaces: [] });
 		const path = shortestPaths(indexTopology(topology), 'a-acc-01', 'island');
 		expect([path.hops, path.count, path.devices.size]).toEqual([null, 0, 0]);
 	});

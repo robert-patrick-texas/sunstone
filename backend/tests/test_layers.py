@@ -138,8 +138,8 @@ def layered() -> dict:
 def test_a_layered_topology_loads(layered: dict) -> None:
     topology = Topology.model_validate(layered)
     ids = [ln.id for ln in topology.links]
-    assert "dal-wan-01:Gi0/0/0--transport:INET" in ids
-    assert "external:alpha-hou-1:black--hou-sw-01:Gi1/0/2" in ids
+    assert "dal-wan-01:gigabitethernet0/0/0--transport:INET" in ids
+    assert "external:alpha-hou-1:black--hou-sw-01:gigabitethernet1/0/2" in ids
     assert topology.terms == {"tenant": "Customer"}
 
 
@@ -302,8 +302,8 @@ def test_the_api_serves_the_layered_sample(tmp_path: Path) -> None:
     ):
         assert client.get(url).status_code == 200, url
     owners = client.get("/api/ownership").json()["links"]
-    assert owners["hou-wsw-01:GigabitEthernet0/0/0--transport:INET"] == "wan"
-    circuit = "dal-wan-01:GigabitEthernet0/0/0--transport:INET"
+    assert owners["hou-wsw-01:gigabitethernet0/0/0--transport:INET"] == "wan"
+    circuit = "dal-wan-01:gigabitethernet0/0/0--transport:INET"
     what_if = client.post(
         "/api/impact", json={"failures": [{"kind": "links", "ids": [circuit]}]}
     )

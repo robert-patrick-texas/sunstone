@@ -2242,6 +2242,60 @@
     "title": "Address",
     "description": "An address to find a position for, with a site's address fields."
    },
+   "Bundle": {
+    "properties": {
+     "producer": {
+      "type": "string",
+      "title": "Producer"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "contract_version": {
+      "type": "string",
+      "title": "Contract Version"
+     },
+     "generated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generated At"
+     },
+     "time_zone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time Zone"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "producer",
+     "contract_version"
+    ],
+    "title": "Bundle",
+    "description": "The bundle a topology's generated part was imported from (SI-09)."
+   },
    "Carried": {
     "properties": {
      "network": {
@@ -2486,6 +2540,30 @@
       "type": "string",
       "title": "Carrier"
      },
+     "circuit_hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Circuit Hid"
+     },
+     "carrier_hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Carrier Hid"
+     },
      "carrier_circuit_id": {
       "anyOf": [
        {
@@ -2612,6 +2690,18 @@
      "carrier": {
       "type": "string",
       "title": "Carrier"
+     },
+     "carrier_hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Carrier Hid"
      },
      "role": {
       "anyOf": [
@@ -2954,6 +3044,18 @@
    },
    "Device": {
     "properties": {
+     "hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hid"
+     },
      "name": {
       "type": "string",
       "title": "Name"
@@ -2983,6 +3085,27 @@
      "site": {
       "type": "string",
       "title": "Site"
+     },
+     "site_hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Site Hid"
+     },
+     "replaces": {
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "type": "array",
+      "title": "Replaces",
+      "default": []
      },
      "role": {
       "type": "string",
@@ -3043,6 +3166,17 @@
        }
       ],
       "title": "Priority"
+     },
+     "ping_only": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ping Only"
      }
     },
     "additionalProperties": false,
@@ -4899,7 +5033,7 @@
      "id": {
       "type": "string",
       "title": "Id",
-      "description": "Stable identifier that does not depend on which end is listed first.\n\nReturns:\n    Both ends' ``device:channel``, sorted and joined with ``--``.",
+      "description": "Stable identifier that does not depend on which end is listed first.\n\nReturns:\n    ``link_id`` by the ends' names; a topology gives each of its\n    port channels the id by its devices' keys.",
       "readOnly": true
      }
     },
@@ -5242,7 +5376,7 @@
      "id": {
       "type": "string",
       "title": "Id",
-      "description": "Stable identifier that does not depend on which end is listed first.\n\nReturns:\n    The two ends, sorted and joined with ``--``: ``device:interface``\n    for a device's, ``transport:NAME`` or ``external:NAME`` otherwise.",
+      "description": "Stable identifier that does not depend on which end is listed first.\n\nReturns:\n    ``link_id`` by the ends' names; a topology gives each of its\n    links the id by its devices' and transports' keys.",
       "readOnly": true
      }
     },
@@ -5283,6 +5417,18 @@
    },
    "Location": {
     "properties": {
+     "hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hid"
+     },
      "site": {
       "type": "string",
       "title": "Site"
@@ -6912,6 +7058,18 @@
    },
    "Region": {
     "properties": {
+     "hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hid"
+     },
      "name": {
       "type": "string",
       "title": "Name"
@@ -8238,6 +8396,18 @@
    },
    "Site": {
     "properties": {
+     "hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hid"
+     },
      "code": {
       "type": "string",
       "title": "Code"
@@ -8770,6 +8940,16 @@
    },
    "Topology": {
     "properties": {
+     "bundle": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Bundle"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "name": {
       "anyOf": [
        {
@@ -8942,6 +9122,18 @@
    },
    "Transport": {
     "properties": {
+     "hid": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hid"
+     },
      "name": {
       "type": "string",
       "title": "Name"

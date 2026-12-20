@@ -40,12 +40,19 @@ def test_link_id_ignores_end_order() -> None:
     b = {"device": "r2", "interface": "Te1/0/49"}
     forward = Link.model_validate({"a": a, "b": b, "speed_mbps": 1})
     backward = Link.model_validate({"a": b, "b": a, "speed_mbps": 1})
-    assert forward.id == backward.id == "r1:Te1/0/1--r2:Te1/0/49"
+    assert (
+        forward.id
+        == backward.id
+        == "r1:tengigabitethernet1/0/1--r2:tengigabitethernet1/0/49"
+    )
 
 
 def test_link_id_is_serialized(topology_data: dict) -> None:
     dumped = Topology.model_validate(topology_data).model_dump()
-    assert dumped["links"][0]["id"] == "r1:Te1/0/1--r2:Te1/0/49"
+    assert (
+        dumped["links"][0]["id"]
+        == "r1:tengigabitethernet1/0/1--r2:tengigabitethernet1/0/49"
+    )
 
 
 @pytest.mark.parametrize(

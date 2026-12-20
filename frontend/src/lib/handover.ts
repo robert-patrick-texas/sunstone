@@ -8,7 +8,7 @@ import type { Handover, HandoverList, HandoverSummary, Outage, SignOff } from '.
 import type { Problem } from './api/analysis.ts';
 import type { OverrideLine, RuleLine, Target } from './api/overrides.ts';
 import { lagMembers } from './connections.ts';
-import { describe, describeRule, lagId, matchText, named, targetName } from './overrides.svelte.ts';
+import { describe, describeRule, matchText, named, targetName } from './overrides.svelte.ts';
 import type { AnySelection } from './state.svelte.ts';
 import { clock } from './time.svelte.ts';
 import type { TopologyIndex } from './topology.ts';
@@ -202,7 +202,7 @@ export function selectionOf(of: Target, index: TopologyIndex | null): AnySelecti
 		case 'link':
 			return { kind: 'links', ids: [of.id] };
 		case 'lag': {
-			const lag = index?.topology.lags.find((g) => lagId(g) === of.id);
+			const lag = index?.topology.lags.find((g) => g.id === of.id);
 			if (!index || !lag) return null;
 			return { kind: 'links', ids: lagMembers(index.topology, lag).map((l) => l.id) };
 		}

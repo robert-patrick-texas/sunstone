@@ -42,6 +42,28 @@ sudo systemctl enable --now sunstone      # http://127.0.0.1:8000 on this host
 
 To show your own network, replace `topology.yaml` and `oncall.yaml`, run `sudo sunstone check`, and `sudo systemctl restart sunstone`. An on-call directory that names sites the topology lacks stops the service, and `sunstone check` says which. `/etc/sunstone/config.toml` holds the same choices as the command line: `topology`, `oncall`, `state_dir`, `host`, `port`, `time_zone` (see Time zone); under `[update]`, the `repository` releases come from, `hold_version`, `https_proxy`, `tls_strict_x509`, and `api` (see Updating); and under `[geocoding]`, `census` and `nominatim` (see Finding positions online). The service listens on 127.0.0.1:8000 for a reverse proxy in front, which may serve it at a site's root or under a path such as `/sunstone/`; `host = "0.0.0.0"` serves everyone who can reach the port, which, without sign-in, only suits a network you trust.
 
+## From hirdir
+
+hirdir, the inventory, writes a bundle: one JSON file in netops-contract's format. Sunstone reads any full bundle of contract 1.x. On a new install, `topology.yaml` and `oncall.yaml` hold the sample network: before the first import, empty `topology.yaml`, and replace `oncall.yaml` with your own or take `oncall` out of `config.toml`. Copy the bundle to this host, then:
+
+```sh
+sudo sunstone import /path/to/bundle.json    # writes /etc/sunstone/topology.source.yaml
+sudo sunstone check
+sudo systemctl restart sunstone             # the service takes the new part at its start
+```
+
+The import writes the part of the topology that comes from hirdir, `NAME.source.yaml`, beside the topology file that `topology` in `config.toml` names, or `--topology`. Each import replaces it: do not edit it. Keep Sunstone's own part in the topology file: cables and LAN links, networks and layers, expected neighbors, resources, and priorities. It names hirdir's sites, devices, and carrier networks, and does not define them again. Without a topology file, the part from hirdir is the whole network.
+
+- **What it takes:** regions; sites with a code; their locations; devices, each with its `hid`, its site's `site_hid`, and its primary management address as `mgmt_ip`; carrier networks, as transports; and each circuit, as a WAN link from each device on its A side to the device on its Z side, into the carrier network it ends in, or to an external node named by its Z side's note. A circuit's rates are copied as hirdir gives them. Between two devices, a circuit joins only the main device of each side, and the import names each other device it leaves off. A circuit with no port speed and no rate is drawn at 1000 Mb/s: the import names each one, and `sunstone check` warns of each. Groups and operators are not taken yet.
+- **Roles:** hirdir's function `core` makes a core device, `aggregation` a distribution device, and `edge` or `wan` a WAN edge. Any other function, or none, makes an access device, and the import says so.
+- **State:** a device in `maintenance` or `disabled` takes `priority: ignored`. A device in `ping` counts as usual: it is watched by ping alone, so its ports give no readings, and that is no fault. Drafts are left out.
+- **Names that repeat:** a location whose name repeats at its site, or a region whose name repeats, takes its path from the top, such as `Building B / Floor 1`.
+- **Nothing is deleted by being missing:** only a tombstone, or a record marked retired, ends a record. A record that the last import wrote and this bundle leaves out is kept, and the import names it. A kept record whose site, region, location, device, or carrier network is gone is left out, and the import names it.
+- **Checked first:** the import loads the new part with your own part, as the service would, and writes it only if it loads. It prints each record it leaves out or keeps, and why.
+- **Who reads it:** each file the import writes takes the group and mode of the topology file, so the service reads it as it reads that file. Without a topology file, it takes group `sunstone` and mode 0640.
+- **First matches:** where your topology file holds devices and sites written by hand, the first import proposes a match for each: the record of the bundle with the same name, host name, FQDN, address, or site code. It writes them to `NAME.matches.yaml`, beside the topology file, with how each was found, and names each match that is not unique. Check each line, delete a wrong one, and set `confirmed: true`. Then take out of the topology file what the bundle now holds, rename what still names a device that hirdir names another way, and import again. What was saved about each device and site under its old name then follows its match. No later import proposes matches again. Until you set `confirmed: true`, `sunstone check` and each import say that the matches wait.
+- **Time zone:** `sunstone check` warns when hirdir shows times in another zone than Sunstone. Set one zone in both.
+
 ## Time zone
 
 Sunstone shows every time in one zone, the master zone. Set it as `time_zone` in `/etc/sunstone/config.toml`, an IANA name:

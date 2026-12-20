@@ -118,10 +118,10 @@ describe('ids', () => {
 		expect(ratesText(circuit)).toBeNull();
 		expect(ratesText(null)).toBeNull();
 		expect(ratesText({ ...circuit, port_mbps: 1000, down_mbps: 500, up_mbps: 100 })).toBe(
-			'500M toward A, 100M toward Z · port 1G'
+			'500M down, 100M up · port 1G'
 		);
 		expect(ratesText({ ...circuit, down_mbps: 300, up_mbps: 300 })).toBe('300M each way');
-		expect(ratesText({ ...circuit, up_mbps: 0.5 })).toBe('0.5M toward Z');
+		expect(ratesText({ ...circuit, up_mbps: 0.5 })).toBe('0.5M up');
 	});
 
 	it('finds every value in a free-form carrier CID', () => {

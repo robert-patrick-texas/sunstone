@@ -1,4 +1,4 @@
-"""Command line: ``sunstone serve|check|self-update``; ``--help`` lists them."""
+"""Command line: ``sunstone serve|check|import|self-update``; ``--help`` lists them."""
 
 import argparse
 import os
@@ -11,11 +11,18 @@ from pathlib import Path
 import uvicorn
 
 from sunstone.api import Files, create_app
+from sunstone.bundle import (
+    DEFAULT_SPEED_MBPS,
+    BundleError,
+    guessed_speeds,
+    import_bundle,
+)
 from sunstone.changes import ChangesError
 from sunstone.handover import HandoverError
 from sunstone.incidents import IncidentError
+from sunstone.keys import unconfirmed
 from sunstone.layouts import LayoutStoreError
-from sunstone.loader import TopologyError
+from sunstone.loader import TopologyError, read_yaml, source_path
 from sunstone.oncall import DirectoryError, load_directory
 from sunstone.operations import OperationsError
 from sunstone.overrides import OverridesError
@@ -55,6 +62,21 @@ def main() -> None:
         "as the server would, and report",
     )
     _site_options(check, DEFAULT_CONFIG)
+
+    take = commands.add_parser(
+        "import",
+        help="write the topology's generated part from a bundle of hirdir's",
+        description="Write NAME.source.yaml beside the topology NAME.yaml from a "
+        "bundle in netops-contract's format. The server takes it at its next start.",
+    )
+    take.add_argument("bundle", type=Path, help="the bundle, a JSON file")
+    take.add_argument(
+        "--config",
+        type=Path,
+        default=DEFAULT_CONFIG,
+        help=f"settings file (default {DEFAULT_CONFIG}, if it exists)",
+    )
+    take.add_argument("--topology", type=Path, help="topology file it goes beside")
 
     update = commands.add_parser(
         "self-update",
@@ -100,6 +122,8 @@ def main() -> None:
         _serve(args)
     elif args.command == "check":
         sys.exit(_check(args))
+    elif args.command == "import":
+        sys.exit(_import(args))
     else:
         if args.file and not (args.sums and args.sig):
             parser.error("--file needs --sums and --sig")
@@ -164,12 +188,18 @@ def _settings(path: Path | None) -> Settings:
     return load_settings(path)
 
 
-def _site(args: argparse.Namespace) -> tuple[Settings, Path, Files]:
-    """The settings, the topology, and where everything else is."""
-    settings = _settings(args.config)
+def _topology(args: argparse.Namespace, settings: Settings) -> Path:
+    """The topology file the command line or the settings name."""
     topology = args.topology or settings.topology
     if topology is None:
         raise SettingsError("give --topology, or topology in a settings file")
+    return topology
+
+
+def _site(args: argparse.Namespace) -> tuple[Settings, Path, Files]:
+    """The settings, the topology, and where everything else is."""
+    settings = _settings(args.config)
+    topology = _topology(args, settings)
     state = args.state_dir or settings.state_dir
     saved = {
         kind: getattr(args, kind) or (state / f"{kind}.json" if state else None)
@@ -214,6 +244,10 @@ def _check(args: argparse.Namespace) -> int:
     """Load everything as the server would, and say what was found."""
     try:
         settings, topology, files = _site(args)
+        # First, as it may be why the rest fails.
+        waiting = unconfirmed(topology)
+        if waiting:
+            print(f"sunstone check: {waiting}")
         time_zone = args.time_zone or settings.time_zone
         app = create_app(
             topology,
@@ -234,8 +268,20 @@ def _check(args: argparse.Namespace) -> int:
         saved = sorted({str(files.path(topology, kind).parent) for kind in KINDS})
         print(f"sunstone check: saved files in {', '.join(saved)} are readable")
         print(f"sunstone check: every time is shown in {time_zone}")
+        bundle = network.bundle
+        if bundle and bundle.time_zone and bundle.time_zone != time_zone:
+            print(
+                f"sunstone check: warning: {bundle.producer} shows every time in "
+                f"{bundle.time_zone}; set one zone in both"
+            )
+        if bundle:
+            for circuit in guessed_speeds(read_yaml(source_path(topology))):
+                print(
+                    f"sunstone check: warning: {circuit}: No speed in hirdir: "
+                    f"drawn at {DEFAULT_SPEED_MBPS} Mb/s"
+                )
     except SettingsError as e:
-        print(f"sunstone check: {e}", file=sys.stderr)
+        _fail("check", e)
         return 2
     except (
         TopologyError,
@@ -247,9 +293,38 @@ def _check(args: argparse.Namespace) -> int:
         IncidentError,
         LayoutStoreError,
     ) as e:
-        print(f"sunstone check: {e}", file=sys.stderr)
+        _fail("check", e)
         return 1
     print("sunstone check: ok")
+    return 0
+
+
+def _fail(command: str, e: Exception) -> None:
+    """Print an error, and any notes on it, one line each after the command."""
+    for line in [*str(e).splitlines(), *getattr(e, "__notes__", ())]:
+        print(f"sunstone {command}: {line}", file=sys.stderr)
+
+
+def _import(args: argparse.Namespace) -> int:
+    """Write the generated part of the topology from a bundle, and say what
+    it holds and what it left out."""
+    try:
+        topology = _topology(args, _settings(args.config))
+        imported = import_bundle(args.bundle, topology)
+    except SettingsError as e:
+        _fail("import", e)
+        return 2
+    except (BundleError, TopologyError) as e:
+        _fail("import", e)
+        return 1
+    for note in imported.notes:
+        print(f"sunstone import: {note}")
+    part = imported.part
+    print(
+        f"sunstone import: wrote {source_path(topology)}: {len(part['sites'])} sites, "
+        f"{len(part['devices'])} devices, {len(part['links'])} links; "
+        "the server takes it at its next start"
+    )
     return 0
 
 

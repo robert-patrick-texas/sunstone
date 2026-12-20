@@ -81,9 +81,14 @@ describe('buildHierarchy, many sites expanded', () => {
 		for (let i = 0; i < 40; i++) {
 			const code = `S${i}`;
 			topology.sites.push(site(code, code, 30, -90));
-			topology.devices.push({ name: `${code}-wan`, site: code, role: 'wan-edge' });
+			topology.devices.push({ name: `${code}-wan`, site: code, role: 'wan-edge', replaces: [] });
 			for (let n = 1; n <= 14; n++) {
-				topology.devices.push({ name: `${code}-acc-${n}`, site: code, role: 'access' });
+				topology.devices.push({
+					name: `${code}-acc-${n}`,
+					site: code,
+					role: 'access',
+					replaces: []
+				});
 				topology.links.push(link(`${code}-wan:Te1/0/${n}`, `${code}-acc-${n}:Te1/0/49`));
 			}
 			topology.links.push(link(`${code}-wan:Gi0/0/0`, `a-wan-01:Gi0/1/${i}`, 1_000));

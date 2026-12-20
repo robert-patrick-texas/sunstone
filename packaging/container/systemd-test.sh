@@ -158,6 +158,35 @@ check "0.1.4 answers" serves 0.1.4
 check "the update is recorded" equals "$(record result) $(record to)" "updated 0.1.4"
 systemctl stop fake-github
 
+section "a topology from hirdir"
+# One site and one device, in the shape of netops-contract's examples.
+cat >/tmp/bundle.json <<'EOF'
+{"contract": "netops/exchange/1", "contract_version": "1.2.0", "mode": "full",
+ "producer": {"system": "hirdir", "version": "0.9.27"},
+ "sites": [{"id": "0193a8e2-6c1f-7a10-8b2c-000000000010", "hid": "0193a8e2-6c1f-7a10-8b2c-000000000010", "code": "exz", "name": "Example Zulu"}],
+ "devices": [{"id": "0193a8e2-6c1f-7a10-8b2c-000000001001", "hid": "0193a8e2-6c1f-7a10-8b2c-000000001001", "name": "exz-rtr-01", "site_id": "0193a8e2-6c1f-7a10-8b2c-000000000010", "function": "edge", "admin_state": "enabled"}]}
+EOF
+# Under the umask that hardening guides set, the service still reads it.
+check "sunstone import writes the part from hirdir" \
+    sh -c 'umask 027 && sunstone import /tmp/bundle.json'
+check "readable by the service, as the topology file is" \
+    equals "$(mode /etc/sunstone/topology.source.yaml)" "640 root:sunstone"
+check "it is beside the sample" test -s /etc/sunstone/topology.source.yaml -a -s /etc/sunstone/topology.yaml
+check "sunstone check passes with both parts" sunstone check
+# The part from hirdir alone, as Installing says: no topology file, no on-call.
+systemctl stop sunstone.service
+rm /etc/sunstone/topology.yaml /etc/sunstone/oncall.yaml
+sed -i 's|^oncall = |# oncall = |' /etc/sunstone/config.toml
+cp /releases/0.1.4/*.deb /tmp/debs/ && chmod 0644 /tmp/debs/*.deb
+check "the package installs again over it" \
+    apt_get install --reinstall /tmp/debs/sunstone_0.1.4_amd64.deb
+check "and puts no sample beside it" \
+    test ! -e /etc/sunstone/topology.yaml -a ! -e /etc/sunstone/oncall.yaml
+check "sunstone check passes with the part from hirdir alone" sunstone check
+systemctl start sunstone.service
+check "the service answers with it" serves 0.1.4
+check "and shows hirdir's device" contains "$(curl -fsS "$API/topology")" exz-rtr-01
+
 section "remove and purge"
 check "the package removes" apt_get remove sunstone
 check "the service is stopped" test "$(systemctl is-active sunstone.service)" != active

@@ -36,7 +36,7 @@ say so, with what the topology says.
 		type Roles
 	} from './connections.ts';
 	import { linkHidden, locked } from './OverridesFor.svelte';
-	import { lagId, named, shown, target } from './overrides.svelte.ts';
+	import { named, shown, target } from './overrides.svelte.ts';
 	import { linkRating, PRIORITY_EFFECT, ratingText, responsibleText } from './priorities.ts';
 	import { resourcesHolding } from './resources.ts';
 	import { select } from './state.svelte.ts';
@@ -211,7 +211,7 @@ say so, with what the topology says.
 			{#if facts.lag.enterprise_id}<span class="mono">
 					· {facts.lag.enterprise_id}
 				</span>
-				{@render locked(target('lag', lagId(facts.lag)), 'enterprise_id')}{/if}
+				{@render locked(target('lag', facts.lag.id), 'enterprise_id')}{/if}
 			<span class="muted">
 				· {facts.members.length} member{facts.members.length === 1 ? '' : 's'}
 			</span>

@@ -13,7 +13,7 @@ its device, a port channel as its members.
 	import OverrideItem from './OverrideItem.svelte';
 	import RuleForm from './RuleForm.svelte';
 	import RuleItem from './RuleItem.svelte';
-	import { lagId, objectOf, overrides } from './overrides.svelte.ts';
+	import { objectOf, overrides } from './overrides.svelte.ts';
 	import { select } from './state.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
@@ -64,7 +64,7 @@ its device, a port channel as its members.
 				break;
 			case 'lag': {
 				const t = index.topology;
-				const lag = t.lags.find((g) => lagId(g) === of.id);
+				const lag = t.lags.find((g) => g.id === of.id);
 				if (lag) select({ kind: 'links', ids: lagMembers(t, lag).map((l) => l.id) }, true);
 				break;
 			}

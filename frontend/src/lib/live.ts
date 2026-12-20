@@ -36,6 +36,8 @@ export interface LiveIndex {
 	interfaces: Map<string, InterfaceState>;
 	/** Tunnels the source reports, by name or `FABRIC:a~b`. */
 	tunnels: Map<string, NetworkState['tunnels'][number]>;
+	/** Devices watched by ping alone, whose ports give no readings. */
+	pingOnly: Set<string>;
 }
 
 /** A tunnel's health: one the source does not report is not known. */
@@ -71,14 +73,16 @@ const key = (device: string, ifname: string) => `${device}\u0000${ifname}`;
  * Build lookups for a snapshot.
  *
  * @param state - Snapshot from the API.
+ * @param pingOnly - The devices watched by ping alone.
  * @returns The index.
  */
-export function indexState(state: NetworkState): LiveIndex {
+export function indexState(state: NetworkState, pingOnly: Iterable<string> = []): LiveIndex {
 	return {
 		state,
 		devices: new Map(state.devices.map((d) => [d.device, d])),
 		interfaces: new Map(state.interfaces.map((i) => [key(i.device, i.interface), i])),
-		tunnels: new Map(state.tunnels.map((t) => [t.tunnel, t]))
+		tunnels: new Map(state.tunnels.map((t) => [t.tunnel, t])),
+		pingOnly: new Set(pingOnly)
 	};
 }
 
@@ -104,7 +108,8 @@ export function deviceHealth(live: LiveIndex, device: string): DeviceHealth {
  *
  * @param live - Live index.
  * @param link - The link.
- * @returns Health and load in each direction.
+ * @returns Health and load in each direction; `unmonitored` with no reading
+ *   where only ping watches the devices that answer.
  */
 export function linkLive(live: LiveIndex, link: Link): LinkLive {
 	// A link into a transport or to an external node is seen from its A end only.
@@ -124,7 +129,11 @@ export function linkLive(live: LiveIndex, link: Link): LinkLive {
 	}
 	const aToB = ra?.out_pct ?? rb?.in_pct ?? null;
 	const bToA = ra?.in_pct ?? rb?.out_pct ?? null;
-	if (aToB === null && bToA === null) return { health: 'nodata', ...unknown };
+	if (aToB === null && bToA === null) {
+		// A device watched by ping alone gives no port readings: none is missing.
+		const polled = ends.some((e) => e.device && !live.pingOnly.has(e.device.device));
+		return { health: polled ? 'nodata' : 'unmonitored', ...unknown };
+	}
 	return { health: 'ok', aToB, bToA, utilPct: Math.max(aToB ?? 0, bToA ?? 0) };
 }
 

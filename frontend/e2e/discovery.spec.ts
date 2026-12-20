@@ -97,6 +97,14 @@ test('a link down because it is cabled elsewhere says so', async ({ page }) => {
 		.getByRole('region', { name: 'Problems' })
 		.getByRole('button', { name: /^dal-dist-01 – dal-acc-05 down/ });
 	if ((await problem.count()) === 0) return;
+	// And only while this run of discovery has a finding on the link.
+	const found = (await (await page.request.get('/api/discovery')).json()) as {
+		findings: { link: string | null }[];
+	};
+	test.skip(
+		!found.findings.some((f) => f.link?.includes('dal-dist-01') && f.link.includes('dal-acc-05')),
+		'Discovery has no finding on the link now'
+	);
 	await problem.click();
 	const impact = page.getByRole('region', { name: 'Impact' });
 	await expect(impact.getByText(/^Discovery$/)).toBeVisible();

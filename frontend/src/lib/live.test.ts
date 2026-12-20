@@ -22,7 +22,7 @@ function reading(dev: string, ifname: string, extra: Partial<InterfaceState> = {
 	return { device: dev, interface: ifname, ...base, ...extra };
 }
 
-function live(devices: DeviceState[], interfaces: InterfaceState[]) {
+function live(devices: DeviceState[], interfaces: InterfaceState[], pingOnly: string[] = []) {
 	const state: NetworkState = {
 		source: 'test',
 		tunnels: [],
@@ -31,7 +31,7 @@ function live(devices: DeviceState[], interfaces: InterfaceState[]) {
 		devices,
 		interfaces
 	};
-	return indexState(state);
+	return indexState(state, pingOnly);
 }
 
 // c-wan-01:Te1/0/1 (A end) to c-acc-01:Te1/0/49 (B end)
@@ -80,6 +80,19 @@ describe('linkLive', () => {
 			bToA: null,
 			utilPct: null
 		});
+	});
+
+	it('is not monitored, not without data, where only ping watches the devices that answer', () => {
+		const answering = [device('c-wan-01'), device('c-acc-01')];
+		expect(linkLive(live(answering, [], ['c-wan-01', 'c-acc-01']), LINK).health).toBe(
+			'unmonitored'
+		);
+		expect(linkLive(live(answering, [], ['c-wan-01']), LINK).health).toBe('nodata');
+		expect(linkLive(live([device('c-wan-01')], [], ['c-wan-01']), LINK).health).toBe('unmonitored');
+		const down = [device('c-wan-01', { status: 'down' })];
+		expect(linkLive(live(down, [], ['c-wan-01']), LINK).health).toBe('down');
+		const read = live(answering, [reading('c-wan-01', 'Te1/0/1')], ['c-wan-01']);
+		expect(linkLive(read, LINK).health).toBe('ok');
 	});
 
 	it('is down when either device is down or an end reports it down', () => {

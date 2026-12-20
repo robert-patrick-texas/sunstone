@@ -206,7 +206,7 @@ export function objectOf(index: TopologyIndex, of: Target): object | undefined {
 		case 'link':
 			return index.links.get(of.id);
 		case 'lag':
-			return index.topology.lags.find((g) => lagId(g) === of.id);
+			return index.topology.lags.find((g) => g.id === of.id);
 		case 'external':
 			return index.externals.get(of.id);
 		case 'transport':
@@ -580,7 +580,7 @@ export function hiddenOnMap(index: TopologyIndex): Hidden {
 			} else if (of.kind === 'device') found.devices.add(of.id);
 			else if (of.kind === 'link') found.links.add(of.id);
 			else if (of.kind === 'lag') {
-				const lag = t.lags.find((g) => lagId(g) === of.id);
+				const lag = t.lags.find((g) => g.id === of.id);
 				for (const l of lag ? lagMembers(t, lag) : []) found.links.add(l.id);
 			} else if (of.kind === 'external') found.externals.add(of.id);
 			else if (of.kind === 'transport') found.transports.add(of.id);
@@ -601,14 +601,6 @@ export function hiddenOnMap(index: TopologyIndex): Hidden {
 	}
 	hiddenMemo = { list, topology: t, show, found };
 	return found;
-}
-
-/** A port channel's id, as the backend gives it: both ends' `device:channel`, sorted. */
-export function lagId(lag: Topology['lags'][number]): string {
-	return [lag.a, lag.b]
-		.map((e) => `${e.device}:${e.interface}`)
-		.sort()
-		.join('--');
 }
 
 /**
@@ -662,14 +654,13 @@ export function targetName(of: Target, index?: TopologyIndex | null): string {
 			const far = isDeviceEnd(b) ? b.device : 'transport' in b ? b.transport : b.external;
 			return `${shown(link.a.device)} – ${shown(far)}`;
 		}
-		case 'lag':
-			return of.id
-				.split('--')
-				.map((end) => {
-					const [device = '', channel = ''] = end.split(':');
-					return `${shown(device)} ${shortInterface(channel)}`;
-				})
+		case 'lag': {
+			const lag = index?.topology.lags.find((g) => g.id === of.id);
+			if (!lag) return of.id;
+			return [lag.a, lag.b]
+				.map((e) => `${shown(e.device)} ${shortInterface(e.interface)}`)
 				.join(' – ');
+		}
 		default:
 			return of.id;
 	}

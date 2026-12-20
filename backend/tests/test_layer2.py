@@ -209,7 +209,7 @@ class TestModel:
         self, metro: Topology
     ) -> None:
         [lag] = metro.lags
-        assert lag.id == "dal-core-01:Port-channel1--dal-core-02:Port-channel1"
+        assert lag.id == "dal-core-01:port-channel1--dal-core-02:port-channel1"
         members = lag_members(metro.links)[("dal-core-01", "Port-channel1")]
         assert [m.cable_id for m in members] == ["DAL-C0001", "DAL-C0002"]
         assert lag.enterprise_id == "DAL-PO01"

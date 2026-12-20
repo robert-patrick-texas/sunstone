@@ -97,6 +97,8 @@ class Network:
         """
         self.topology = topology
         self.names = [d.name for d in topology.devices]
+        self.keys = topology.device_keys
+        """Each device's key, for the ids of its problems (SI-01)."""
         self.number = {name: i for i, name in enumerate(self.names)}
         self.cores = [i for i, d in enumerate(topology.devices) if d.role == "core"]
         self.links = {link.id: link for link in topology.links}

@@ -2,11 +2,12 @@
 # postinst for sunstone, following vakr's.
 #
 # Creates the sunstone account and the directories in tmpfiles.d. When
-# /etc/sunstone has no topology yet, puts the small sample network there, so
-# the service has something to show. Writes /etc/sunstone/config.toml only
-# when it does not exist: it is never a dpkg conffile, so upgrades never
-# stop to ask about it. On upgrade, restarts sunstone.service only if it was
-# running. Nothing is enabled or started on a first install.
+# /etc/sunstone has no topology yet, and no part from hirdir, puts the small
+# sample network there, so the service has something to show. Writes
+# /etc/sunstone/config.toml only when it does not exist: it is never a dpkg
+# conffile, so upgrades never stop to ask about it. On upgrade, restarts
+# sunstone.service only if it was running. Nothing is enabled or started on a
+# first install.
 set -e
 
 ETC=/etc/sunstone
@@ -32,8 +33,9 @@ case "$1" in
         systemd-sysusers sunstone.conf
         systemd-tmpfiles --create sunstone.conf
         # The sample's on-call directory names the sample's sites, so it comes
-        # only with the sample topology.
-        if install_file "$SHARE/samples/small.yaml" "$ETC/topology.yaml"; then
+        # only with the sample topology. A topology from hirdir takes no sample.
+        if [ ! -e "$ETC/topology.source.yaml" ] &&
+            install_file "$SHARE/samples/small.yaml" "$ETC/topology.yaml"; then
             install_file "$SHARE/samples/small.oncall.yaml" "$ETC/oncall.yaml" || true
         fi
         if [ -e "$ETC/oncall.yaml" ]; then

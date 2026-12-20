@@ -357,7 +357,7 @@ def _outages(
         )
         problems.append(
             Problem(
-                id=f"outage:{devices[0]}",
+                id=f"outage:{network.keys[devices[0]]}",
                 kind="outage",
                 title=title,
                 detail=_join(
@@ -472,7 +472,7 @@ def _device_problems(
             kind = "loss"
         problems.append(
             Problem(
-                id=f"{kind}:{name}",
+                id=f"{kind}:{network.keys[name]}",
                 kind=kind,
                 title=name,
                 detail=detail,

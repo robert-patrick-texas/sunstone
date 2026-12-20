@@ -50,14 +50,14 @@ export const fixture: Topology = {
 		{ ...site('C', 'Branch C', 29.8, -95.4), region: 'South' }
 	],
 	devices: [
-		{ name: 'a-wan-01', site: 'A', role: 'wan-edge' },
-		{ name: 'a-core-01', site: 'A', role: 'core' },
-		{ name: 'a-acc-01', site: 'A', role: 'access' },
-		{ name: 'b-wan-01', site: 'B', role: 'wan-edge' },
-		{ name: 'b-core-01', site: 'B', role: 'core' },
-		{ name: 'c-wan-01', site: 'C', role: 'wan-edge' },
-		{ name: 'c-acc-01', site: 'C', role: 'access' },
-		{ name: 'c-acc-02', site: 'C', role: 'access' }
+		{ name: 'a-wan-01', site: 'A', role: 'wan-edge', replaces: [] },
+		{ name: 'a-core-01', site: 'A', role: 'core', replaces: [] },
+		{ name: 'a-acc-01', site: 'A', role: 'access', replaces: [] },
+		{ name: 'b-wan-01', site: 'B', role: 'wan-edge', replaces: [] },
+		{ name: 'b-core-01', site: 'B', role: 'core', replaces: [] },
+		{ name: 'c-wan-01', site: 'C', role: 'wan-edge', replaces: [] },
+		{ name: 'c-acc-01', site: 'C', role: 'access', replaces: [] },
+		{ name: 'c-acc-02', site: 'C', role: 'access', replaces: [] }
 	],
 	links: [
 		link('a-wan-01:Hu1/0/1', 'a-core-01:Hu1/0/1', 100_000),

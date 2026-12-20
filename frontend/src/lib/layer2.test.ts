@@ -52,8 +52,8 @@ function metro(): Topology {
 	const topology = structuredClone(fixture);
 	topology.sites.push(site('D', 'Branch D', 30, -97), site('E', 'Branch E', 31, -97));
 	topology.devices.push(
-		{ name: 'd-wan-01', site: 'D', role: 'wan-edge' },
-		{ name: 'e-wan-01', site: 'E', role: 'wan-edge' }
+		{ name: 'd-wan-01', site: 'D', role: 'wan-edge', replaces: [] },
+		{ name: 'e-wan-01', site: 'E', role: 'wan-edge', replaces: [] }
 	);
 	topology.transports.push(service('Tree', 'e-tree'), service('Lan', 'e-lan'));
 	topology.links.push(

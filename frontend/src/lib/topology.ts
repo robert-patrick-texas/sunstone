@@ -86,7 +86,7 @@ export function farDevice(link: Link): string | null {
 }
 
 /**
- * The key a transport or external node goes by, as link ids write it.
+ * The key a transport or external node goes by in the page's lookups.
  *
  * @param end - A link end that is not a device.
  * @returns `transport:NAME` or `external:NAME`.

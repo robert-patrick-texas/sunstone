@@ -13,7 +13,7 @@ WAN = {
     "kind": "wan",
     "circuit": {"carrier": "Mesa Carrier", "carrier_circuit_id": "ME-1"},
 }
-CIRCUIT_TO_A = "a-wan-01:Gi1/0/1--c-wan-01:Gi1/0/1"
+CIRCUIT_TO_A = "a-wan-01:gigabitethernet1/0/1--c-wan-01:gigabitethernet1/0/1"
 
 
 def link(a: str, b: str, speed: int = 10_000, **extra: object) -> dict:

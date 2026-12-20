@@ -32,6 +32,7 @@ terminations.
 
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping
+from datetime import datetime
 from decimal import Decimal
 from functools import cached_property
 from typing import Annotated, Any, Literal, NamedTuple, Self, get_args
@@ -139,6 +140,20 @@ class _Record(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+HID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+Hid = Annotated[str, Field(pattern=HID_PATTERN)]
+"""A record's key in hirdir, its HID: a UUIDv7 in lower case (netops-contract's
+``Hid``)."""
+
+
+class _Keyed(_Record):
+    """A record hirdir may hold (SI-01)."""
+
+    hid: Hid | None = None
+    """Its HID in hirdir; where it has one, it is the record's key
+    (``record_key``)."""
+
+
 class SitePosition(_Record):
     """Where a site goes on the map, and what that comes from."""
 
@@ -152,7 +167,7 @@ class SitePosition(_Record):
     None for the site's own coordinates."""
 
 
-class Site(_Record):
+class Site(_Keyed):
     """A physical location: its address, and its map coordinates if known."""
 
     code: str
@@ -202,14 +217,14 @@ class Site(_Record):
         return places.position(self)
 
 
-class Region(_Record):
+class Region(_Keyed):
     """A region sites are in, inside another region or at the top."""
 
     name: str
     parent: str | None = None
 
 
-class Location(_Record):
+class Location(_Keyed):
     """A part of a site, such as a building, floor, or data hall, inside
     another location of the site or at the top (a location, in NetBox)."""
 
@@ -218,7 +233,7 @@ class Location(_Record):
     parent: str | None = None
 
 
-class Device(_Record):
+class Device(_Keyed):
     """A network device at one site."""
 
     name: str
@@ -227,6 +242,11 @@ class Device(_Record):
     fqdn: str | None = None
     """Its fully qualified DNS name."""
     site: str
+    site_hid: Hid | None = None
+    """Its site's HID in hirdir: the same as that site's ``hid``."""
+    replaces: list[Hid] = []
+    """The HIDs of the hardware it took the place of (D-03): what was saved
+    under them moves to its own."""
     role: Role
     platform: str | None = None
     mgmt_ip: str | None = None
@@ -236,6 +256,9 @@ class Device(_Record):
     """The priority of its cables and circuits that have none of their own;
     ``high`` puts its own problems first too, and ``ignored`` keeps its own
     going down out of status and problems (what it cuts off still counts)."""
+    ping_only: bool | None = None
+    """True: watched by ping alone, with no SNMP polling (hirdir's ``ping``);
+    its ports give no readings, and that is no fault."""
 
 
 class Endpoint(_Record):
@@ -295,6 +318,8 @@ class CircuitCarrier(_Record):
     """A carrier on a circuit besides the primary one, with its own ID for it."""
 
     carrier: str
+    carrier_hid: Hid | None = None
+    """The carrier's HID in hirdir."""
     role: CarrierRole | None = None
     """Its part in the circuit, such as ``local_exchange``."""
     side: Side | None = None
@@ -310,6 +335,10 @@ class Circuit(_Record):
 
     carrier: str
     """The primary carrier."""
+    circuit_hid: Hid | None = None
+    """The circuit's HID in hirdir."""
+    carrier_hid: Hid | None = None
+    """The primary carrier's HID in hirdir."""
     carrier_circuit_id: str | None = None
     """The primary carrier's ID for it, as the carrier writes it."""
     enterprise_circuit_id: str | None = None
@@ -321,9 +350,11 @@ class Circuit(_Record):
     port_mbps: Mbps | None = None
     """The speed of the port it is delivered on."""
     down_mbps: Mbps | None = None
-    """The rate it is held to toward the A side; None for the port's speed."""
+    """The rate it is held to into the port it lands on, at each end; None for
+    the port's speed (netops-contract D-19)."""
     up_mbps: Mbps | None = None
-    """The rate it is held to toward the Z side; None for the port's speed."""
+    """The rate it is held to out of that port, at each end; None for the
+    port's speed."""
     type: CircuitType = "carrier"
     """``carrier``: a communications service, whose path the carrier runs.
     ``cross-connect``: the carrier's cable, as between co-location cages."""
@@ -408,25 +439,22 @@ class Link(_Record):
         """Stable identifier that does not depend on which end is listed first.
 
         Returns:
-            The two ends, sorted and joined with ``--``: ``device:interface``
-            for a device's, ``transport:NAME`` or ``external:NAME`` otherwise.
+            ``link_id`` by the ends' names; a topology gives each of its
+            links the id by its devices' and transports' keys.
         """
-        ends = sorted(end_key(e) for e in (self.a, self.b))
-        return "--".join(ends)
+        return link_id(self, {}, {})
 
 
-def end_key(end: Endpoint | TransportEnd | ExternalEnd) -> str:
-    """How a link end is written in a link's id.
+def end_key(end: TransportEnd | ExternalEnd) -> str:
+    """The node a link's far end is, when it is not one of our devices.
 
     Args:
-        end: A link end.
+        end: A link's far end.
 
     Returns:
-        ``device:interface``, ``transport:NAME``, or ``external:NAME``, with
-        ``:interface`` after an external's name when its port is known.
+        ``transport:NAME``, or ``external:NAME`` with ``:interface`` after
+        it when its port is known.
     """
-    if isinstance(end, Endpoint):
-        return f"{end.device}:{end.interface}"
     if isinstance(end, TransportEnd):
         return f"transport:{end.transport}"
     port = f":{end.interface}" if end.interface else ""
@@ -475,7 +503,7 @@ class NamedNetwork(_Record):
     tags: list[str] = []
 
 
-class Transport(_Record):
+class Transport(_Keyed):
     """A shared network someone else runs that circuits connect into: the
     Internet, or a carrier's private WAN (a provider network, in NetBox)."""
 
@@ -619,10 +647,69 @@ class Lag(_Record):
         """Stable identifier that does not depend on which end is listed first.
 
         Returns:
-            Both ends' ``device:channel``, sorted and joined with ``--``.
+            ``link_id`` by the ends' names; a topology gives each of its
+            port channels the id by its devices' keys.
         """
-        ends = sorted(f"{e.device}:{e.interface}" for e in (self.a, self.b))
-        return "--".join(ends)
+        return link_id(self, {}, {})
+
+
+def record_key(record: Region | Site | Location | Device | Transport) -> str:
+    """A record's key for saved state, problem ids, and link ids (SI-01).
+
+    Args:
+        record: A region, site, location, device, or transport.
+
+    Returns:
+        Its ``hid`` where it has one, else its ``record_name``.
+    """
+    return record.hid or record_name(type(record).__name__.lower(), vars(record))
+
+
+def record_name(kind: str, fields: Mapping[str, Any]) -> str:
+    """The key a record had before it had an HID, as saved state wrote it.
+
+    Args:
+        kind: The record's kind, such as ``site`` or ``device``.
+        fields: Its fields: a record's, or a mapping read from YAML.
+
+    Returns:
+        A site's code, a location's site code and name as ``SITE/NAME``, or
+        anything else's name.
+    """
+    if kind == "site":
+        return str(fields.get("code") or "")
+    if kind == "location":
+        return f"{fields.get('site')}/{fields.get('name')}"
+    return str(fields.get("name") or "")
+
+
+def link_id(
+    link: Link | Lag, devices: Mapping[str, str], transports: Mapping[str, str]
+) -> str:
+    """A link's or port channel's id from its ends' keys (D-12): a rename in
+    hirdir keeps it.
+
+    Args:
+        link: A link or port channel.
+        devices: Each device's key (``record_key``) by its name.
+        transports: Each transport's key by its name.
+
+    Returns:
+        Both ends, sorted and joined with ``--``: ``KEY:port`` for a
+        device's, ``transport:KEY``, or ``external:NAME`` with ``:port``
+        when its port is known. Each port is in the one form for comparing
+        (``name_key``). A name missing from the mappings stands for its key.
+    """
+
+    def end(e: Endpoint | LagEnd | TransportEnd | ExternalEnd) -> str:
+        if isinstance(e, TransportEnd):
+            return f"transport:{transports.get(e.transport, e.transport)}"
+        if isinstance(e, ExternalEnd):
+            port = f":{name_key(e.interface)}" if e.interface else ""
+            return f"external:{e.external}{port}"
+        return f"{devices.get(e.device, e.device)}:{name_key(e.interface)}"
+
+    return "--".join(sorted(end(e) for e in (link.a, link.b)))
 
 
 class Resource(_Record):
@@ -640,10 +727,25 @@ class Resource(_Record):
     resources: list[str] = []
 
 
+class Bundle(_Record):
+    """The bundle a topology's generated part was imported from (SI-09)."""
+
+    producer: str
+    """The system that wrote it, such as ``hirdir``."""
+    version: str | None = None
+    """That system's release."""
+    contract_version: str
+    generated_at: datetime | None = None
+    time_zone: str | None = None
+    """The zone the producer shows every time in, its ``time_zone`` setting."""
+
+
 class Topology(_Record):
     """A whole network: every site, device, and link, and what is layered
     over them."""
 
+    bundle: Bundle | None = None
+    """Where the generated part came from, if the topology has one."""
     name: str | None = None
     """The whole network's name, such as Enterprise, Global, or Nationwide."""
     sites: list[Site]
@@ -666,6 +768,31 @@ class Topology(_Record):
     """Default priorities by role, in place of ``DEFAULT_PRIORITIES``'."""
     resources: list[Resource] = []
 
+    # Properties, not cached: a cached value would go into ``dict(topology)``,
+    # which the loader refuses as an unknown key.
+    @property
+    def device_keys(self) -> dict[str, str]:
+        """Each device's key (``record_key``), by its name."""
+        return {d.name: record_key(d) for d in self.devices}
+
+    @property
+    def transport_keys(self) -> dict[str, str]:
+        """Each transport's key (``record_key``), by its name."""
+        return {t.name: record_key(t) for t in self.transports}
+
+    @model_validator(mode="after")
+    def _key_links(self) -> Self:
+        """Give each link and port channel its id by the keys of its ends.
+
+        Returns:
+            The topology, its links' ids worked out.
+        """
+        devices, transports = self.device_keys, self.transport_keys
+        for link in [*self.links, *self.lags]:
+            # Where the link's own id is kept (``cached_property``).
+            link.__dict__["id"] = link_id(link, devices, transports)
+        return self
+
     @model_validator(mode="after")
     def _check_references(self) -> Self:
         """Reject duplicates and references to things that do not exist.
@@ -687,6 +814,16 @@ class Topology(_Record):
             f"device {d.name!r} is at unknown site {d.site!r}"
             for d in self.devices
             if d.site not in site_codes
+        ]
+        keyed = [*self.regions, *self.sites, *self.locations, *self.devices]
+        hids = Counter(r.hid for r in keyed + self.transports if r.hid)
+        problems += [f"hid {h} is on {n} records" for h, n in hids.items() if n > 1]
+        site_hids = {s.code: s.hid for s in self.sites}
+        problems += [
+            f"device {d.name!r} has site_hid {d.site_hid}, which is not the hid "
+            f"of site {d.site!r}"
+            for d in self.devices
+            if d.site_hid and d.site in site_hids and d.site_hid != site_hids[d.site]
         ]
         device_names = {d.name for d in self.devices}
         transports = {t.name: t for t in self.transports}
@@ -1668,6 +1805,7 @@ def leaf_key(link: Link) -> str:
     Raises:
         None
     """
+    assert isinstance(link.b, TransportEnd)
     return f"{end_key(link.b)}~{link.id}"
 
 

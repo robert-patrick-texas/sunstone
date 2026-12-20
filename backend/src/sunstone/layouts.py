@@ -9,6 +9,7 @@ half-written.
 
 import json
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
@@ -22,6 +23,8 @@ from pydantic import (
     TypeAdapter,
     ValidationError,
 )
+
+from sunstone.keys import SavedKeys
 
 MAX_LAYOUTS = 200
 MAX_NAME = 64
@@ -58,6 +61,21 @@ class LinksCenter(_Record):
 
 
 Center = Annotated[DeviceCenter | SiteCenter | LinksCenter, Field(discriminator="kind")]
+
+
+def rekeyed(center: Center, to: Callable[[str, str], str]) -> Center:
+    """A view's center, or a window's target, with its key or name turned.
+
+    Args:
+        center: A device, a site, or links.
+        to: ``SavedKeys.key`` to write it, or ``SavedKeys.name`` to read it.
+
+    Returns:
+        The same, by what ``to`` gives.
+    """
+    if center.kind == "links":
+        return center.model_copy(update={"ids": [to("link", i) for i in center.ids]})
+    return center.model_copy(update={"id": to(center.kind, center.id)})
 
 
 class PathEnds(_Record):
@@ -123,16 +141,19 @@ _FILE = TypeAdapter(list[SavedLayout])
 class LayoutStore:
     """Saved layouts kept in one JSON file."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, keys: SavedKeys | None = None) -> None:
         """Use a layouts file, created on first save.
 
         Args:
             path: The JSON file.
+            keys: How the file names the topology's records (SI-01); none
+                for by name.
 
         Raises:
             None
         """
         self.path = path
+        self._keys = keys
         self._lock = Lock()
 
     def summaries(self) -> list[LayoutSummary]:
@@ -230,12 +251,51 @@ class LayoutStore:
         except OSError as e:
             raise LayoutStoreError(f"{self.path}: {e}") from e
         try:
-            return {lay.name: lay for lay in _FILE.validate_json(raw)}
+            found = _FILE.validate_json(raw)
         except ValidationError as e:
             raise LayoutStoreError(f"{self.path}: {e}") from e
+        if self._keys:
+            found = [_rekeyed(lay, self._keys.name) for lay in found]
+        return {lay.name: lay for lay in found}
 
     def _write(self, layouts: dict[str, SavedLayout]) -> None:
-        data = _FILE.dump_python(list(layouts.values()), mode="json", by_alias=True)
+        written = list(layouts.values())
+        if self._keys:
+            written = [_rekeyed(lay, self._keys.key) for lay in written]
+        data = _FILE.dump_python(written, mode="json", by_alias=True)
         temporary = self.path.with_name(f".{self.path.name}.tmp")
         temporary.write_text(json.dumps(data, indent=1), encoding="utf-8")
         os.replace(temporary, self.path)
+
+
+def _rekeyed(layout: SavedLayout, to: Callable[[str, str], str]) -> SavedLayout:
+    """A layout with each device, site, and transport it names turned (SI-01).
+
+    Args:
+        layout: The layout.
+        to: ``SavedKeys.key`` to write it, or ``SavedKeys.name`` to read it.
+
+    Returns:
+        The same, by what ``to`` gives.
+    """
+
+    def node(n: str) -> str:
+        """A node's id: a device's name, or ``site:CODE``, ``transport:NAME``."""
+        kind, sep, rest = n.partition(":")
+        if not sep:
+            return to("device", n)
+        return f"{kind}:{to(kind, rest)}" if kind in ("site", "transport") else n
+
+    s = layout.settings
+    path = s.path and PathEnds(
+        start=to("device", s.path.start), to=to("device", s.path.to)
+    )
+    settings = s.model_copy(
+        update={
+            "center": s.center and rekeyed(s.center, to),
+            "path": path,
+            "expanded": [to("site", c) for c in s.expanded],
+        }
+    )
+    positions = {node(n): p for n, p in layout.positions.items()}
+    return layout.model_copy(update={"settings": settings, "positions": positions})

@@ -18,6 +18,7 @@ change, the same way as saved layouts.
 import json
 import os
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
@@ -33,7 +34,8 @@ from pydantic import (
 )
 
 from sunstone.impact import Failures, Network
-from sunstone.layouts import Center
+from sunstone.keys import SavedKeys
+from sunstone.layouts import Center, rekeyed
 from sunstone.live import StateEvent
 from sunstone.model import device_ends
 from sunstone.oncall import Cover, CoverIn, Page, PageIn
@@ -126,18 +128,23 @@ class OperationsStore:
     """Maintenance windows, acknowledgements, pages, covers, and notes for
     one topology."""
 
-    def __init__(self, path: Path, network: Network) -> None:
+    def __init__(
+        self, path: Path, network: Network, keys: SavedKeys | None = None
+    ) -> None:
         """Use an operations file, created on first change.
 
         Args:
             path: The JSON file.
             network: The topology, to expand sites into their devices.
+            keys: How the file names the topology's records (SI-01); none
+                for by name.
 
         Raises:
             OperationsError: If the file exists but cannot be read.
         """
         self.path = path
         self.network = network
+        self._keys = keys
         self._lock = Lock()
         self._data = self._read()
         self.version = 0
@@ -462,19 +469,47 @@ class OperationsStore:
         except OSError as e:
             raise OperationsError(f"{self.path}: {e}") from e
         try:
-            return _File.model_validate_json(raw)
+            found = _File.model_validate_json(raw)
         except ValidationError as e:
             raise OperationsError(f"{self.path}: {e}") from e
+        if not (keys := self._keys):
+            return found
+        return found.model_copy(
+            update={
+                "windows": _windows(found.windows, keys.name),
+                "acks": [
+                    a.model_copy(update={"problem": keys.problem(a.problem)})
+                    for a in found.acks
+                ],
+                "pages": [
+                    p.model_copy(update={"problem": keys.problem(p.problem)})
+                    for p in found.pages
+                ],
+            }
+        )
 
     def _save(self, **changes: _Lists) -> None:
         """Write the file with some of its lists replaced, by name."""
         data = _File.model_validate({**self._data.model_dump(), **changes})
+        saved = data
+        if self._keys:
+            saved = data.model_copy(
+                update={"windows": _windows(data.windows, self._keys.key)}
+            )
         temporary = self.path.with_name(f".{self.path.name}.tmp")
         temporary.write_text(
-            json.dumps(data.model_dump(mode="json"), indent=1), encoding="utf-8"
+            json.dumps(saved.model_dump(mode="json"), indent=1), encoding="utf-8"
         )
         os.replace(temporary, self.path)
         self._data = data
+
+
+def _windows(windows: list[Window], to: Callable[[str, str], str]) -> list[Window]:
+    """Windows with each target's key or name turned (SI-01)."""
+    return [
+        w.model_copy(update={"targets": [rekeyed(t, to) for t in w.targets]})
+        for w in windows
+    ]
 
 
 def _standing(record: Ack | Page, problem: str) -> bool:

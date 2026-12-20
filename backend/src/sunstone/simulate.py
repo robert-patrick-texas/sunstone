@@ -687,6 +687,8 @@ class SimulatedState:
         near, link, faults = port.near, port.link, moment.faults
         if near.device not in self.watched or near.device in faults.silent:
             return None
+        if self.devices[near.device].ping_only:
+            return None
         seen = faults.stale.get(near.device, moment.at)
         link_down = self._uncabled(port, moment.at, faults)
         in_pct, out_pct = 0.0, 0.0

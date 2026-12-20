@@ -6,7 +6,15 @@ The latest release is [v0.15.0](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-Milestone 37 is not chosen yet.
+### Milestone 37: hirdir's bundle, and its HID as the key
+
+Started 2026-12-19. Sunstone reads hirdir's bundle, and keeps what people saved about a record through a rename in hirdir.
+
+- [x] SI-09: `sunstone import` writes the topology's generated part from hirdir's bundle (any full bundle of contract 1.x), and the loader joins it with Sunstone's own part.
+- [x] SI-01: hirdir's HID as the key beside the name (`hid`, a device's `site_hid`, a circuit's `circuit_hid` and `carrier_hid`), with link ids made of each end's key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced.
+- [x] The first match (D-07): the first import proposes a match for each device and site written by hand, and a person confirms them in one file.
+- [x] A device watched by ping alone counts as usual, and the page shows its links as not monitored.
+- [x] The import names each circuit drawn at 1000 Mb/s for want of a speed, and each device of a circuit it leaves off; `sunstone check` warns of each such circuit (the owner's answers of 2026-12-19).
 
 ### Next release
 
@@ -43,21 +51,20 @@ Milestone 37 is not chosen yet.
 
 Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 were built in milestone 36 (v0.15.0, under Done). Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
 
-hirdir 0.9.23 is published and writes the bundle, so SI-09 can be built on it, with SI-01 in the same milestone. SI-08 waits for vakr's integration reader.
+SI-01 and SI-09 are built in milestone 37 (under Next), on hirdir 0.9.27's bundle. SI-08 waits for vakr's integration reader.
 
-- [ ] SI-01: hirdir's HID as the key beside the name (`hid`, and a device's `site_hid`, a circuit's `circuit_hid` and `carrier_hid`), with link ids made of each end's device key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced; a person confirms each first match; built in the same milestone as SI-09.
+- [ ] SI-01's rest: `external_ids` for a record matched to vakr's without hirdir (D-02), and discovery findings that name a device kept by its HID; an expected mark on one is lost when hirdir renames the device.
 - [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
 - [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file, read with vakr's integration reader and never a kiosk token. Until then, a busy or congested link's problem names the link's speed; vakr's percentages, of a circuit's rate where it gives one, come with SI-08. The page matches a live reading to its link by the port's name as written, so vakr's port names need the one rule there too (SI-05).
-- [ ] SI-09: the topology in two parts, generated from hirdir's bundle and Sunstone's own.
 - [ ] Circuit segments in the order of their path, with where each hands over, once hirdir builds them (its P-348). A circuit's `carriers` is a list in no order so far, and each ID stands alone.
 - [ ] SI-10: fixes to what hirdir owns written as a file for hirdir.
 
 ### Sources of truth and discovery
 
 - [ ] Source-of-truth round trip: an import shaped like NetBox or Nautobot through an adapter, and the change set back out. Recommended for many milestones and not picked yet.
-- [ ] Sources: hirdir first (SI-09), then NetBox or Nautobot import, then NMS import and LLDP/CDP discovery.
+- [ ] Sources: NetBox or Nautobot import, then NMS import and LLDP/CDP discovery. hirdir's bundle is read since milestone 37 (SI-09).
 - [ ] The change set to the source of truth: sent to NetBox or Nautobot once there is one, each change dropped once the source has it.
 - [ ] Discovery for real: a collector reading LLDP-MIB and CDP-MIB, or an NMS's neighbor tables, as a `DiscoverySource`.
 

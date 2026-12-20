@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
@@ -1032,6 +1033,29 @@ class TestChangesApi:
         assert "revert that first" in refused.json()["detail"]
         assert client.delete("/api/changes/later").status_code == 204
         assert client.delete(f"/api/changes/{first['id']}").status_code == 204
+
+    def test_an_accepted_fix_follows_a_device_renamed_in_hirdir(
+        self, topology: Topology, tmp_path: Path
+    ) -> None:
+        data = topology.model_dump(mode="json", exclude_computed_fields=True)
+        for i, device in enumerate(data["devices"]):
+            device["hid"] = f"0193a8e2-6c1f-7a10-8b2c-{i:012x}"
+        keyed = Topology.model_validate(data)
+        client = changes_client(keyed, tmp_path)
+        finding = next(
+            f
+            for f in client.get("/api/discovery").json()["findings"]
+            if f["kind"] == "not-seen"
+        )
+        accepted = client.post(
+            "/api/changes", json={"finding": finding["id"], "by": "Pat", "note": "Gone"}
+        )
+        assert accepted.status_code == 201
+        old = finding["devices"][0]
+        text = json.dumps(data).replace(f'"{old}"', f'"{old}-new"')
+        renamed = Topology.model_validate(json.loads(text))
+        links = changes_client(renamed, tmp_path).get("/api/topology").json()["links"]
+        assert len(links) == len(renamed.links) - 1
 
     def test_changes_that_no_longer_apply_stop_the_server_starting(
         self, topology: Topology, tmp_path: Path

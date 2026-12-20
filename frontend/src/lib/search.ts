@@ -49,7 +49,6 @@ import { span, targetName } from './maintenance.ts';
 import {
 	aliases,
 	labels as givenLabels,
-	lagId,
 	named,
 	shown,
 	tags as addedTags,
@@ -522,7 +521,7 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 				...nameFields(channel.b.device, PART),
 				...interfaceFields(channel.a.interface, PART),
 				...interfaceFields(channel.b.interface, PART),
-				...overrideFields(overrideTarget('lag', lagId(channel)))
+				...overrideFields(overrideTarget('lag', channel.id))
 			]
 		);
 	}

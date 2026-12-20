@@ -138,7 +138,7 @@ test('what if a WAN switch fails, through every network it reaches', async ({ pa
 });
 
 test('a carrier failing takes all its circuits, and the tunnels over them', async ({ page }) => {
-	const circuit = 'links:dal-wan-02:GigabitEthernet0/0/0--transport:Mesa MPLS';
+	const circuit = 'links:dal-wan-02:gigabitethernet0/0/0--transport:Mesa MPLS';
 	await page.goto(`/?select=${encodeURIComponent(circuit)}`);
 	await details(page).getByRole('button', { name: 'What if Mesa Carrier fails?' }).click();
 	const impact = details(page).getByRole('region', { name: 'Impact' });
@@ -398,7 +398,7 @@ test('a circuit says what it is for at the edge, and the IDs it goes by', async 
 	// A circuit's type and the rates it is held to.
 	await searchFor(page, 'JAX-INET-01');
 	await expect(facts.filter({ hasText: /^internet$/ })).toBeVisible();
-	await expect(facts.filter({ hasText: '500M toward A, 100M toward Z · port 1G' })).toBeVisible();
+	await expect(facts.filter({ hasText: '500M down, 100M up · port 1G' })).toBeVisible();
 });
 
 interface Comparison {

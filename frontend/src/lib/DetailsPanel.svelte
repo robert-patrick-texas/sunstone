@@ -76,7 +76,7 @@ the local time there.
 		locked,
 		overridden
 	} from './OverridesFor.svelte';
-	import { lagId, named, shown, target, targetOf } from './overrides.svelte.ts';
+	import { named, shown, target, targetOf } from './overrides.svelte.ts';
 	import Routing from './Routing.svelte';
 	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
@@ -1138,7 +1138,7 @@ the local time there.
 					{@const channel = links[0] ? lagOf(index.topology, links[0]) : null}
 					{@const members = channel ? lagMembers(index.topology, channel) : []}
 					{#if channel && links.length > 1 && members.every((m) => selection.ids.includes(m.id))}
-						{@const lag = target('lag', lagId(channel))}
+						{@const lag = target('lag', channel.id)}
 						<h3>Port channel</h3>
 						{@render overridden(lag)}
 						<dl>

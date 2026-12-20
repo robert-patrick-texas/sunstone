@@ -372,7 +372,8 @@ master zone, unless the view picks another in the header.
 					Promise.all([fetchProblems(state.generated_at), fetchStatus(state.generated_at)])
 				);
 				if (stopped) return;
-				live = timed('live index', () => indexState(state));
+				const pingOnly = index?.topology.devices.filter((d) => d.ping_only).map((d) => d.name);
+				live = timed('live index', () => indexState(state, pingOnly));
 				problems = found;
 				status = report;
 				liveProblem = null;

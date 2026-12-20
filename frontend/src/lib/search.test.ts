@@ -3,7 +3,7 @@ import type { Problem } from './api/analysis.ts';
 import type { Window } from './api/operations.ts';
 import type { OverrideNow, Target } from './api/overrides.ts';
 import { COMMANDS } from './commands.ts';
-import { lagId, overrides, target } from './overrides.svelte.ts';
+import { overrides, target } from './overrides.svelte.ts';
 import {
 	commandEntries,
 	groupLabels,
@@ -395,7 +395,7 @@ describe('overrides', () => {
 			made(target('device', 'a-acc-01'), 'tag', { value: 'lab' }),
 			made(target('link', member.id), 'label', { key: 'rack', value: 'B12' }),
 			made(target('tunnel', 'GREY-A-C'), 'label', { key: 'owner', value: 'noc' }),
-			made(target('lag', lagId(channel)), 'tag', { value: 'bundle' })
+			made(target('lag', channel.id), 'tag', { value: 'bundle' })
 		];
 		expect(look('lab')).toEqual([['Devices', ['a-acc-01']]]);
 		for (const query of ['rack:b12', 'b12']) {

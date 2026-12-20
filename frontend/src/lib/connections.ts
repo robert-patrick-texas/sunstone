@@ -378,8 +378,9 @@ export function circuitsOf(topology: Topology, carrier: string): string[] {
  * The rates a circuit is held to, and its port's speed, in a line.
  *
  * @param circuit - The circuit, if any.
- * @returns For example "500M toward A, 100M toward Z · port 1G", or
- *   "300M each way"; null when it gives none, or for no circuit.
+ * @returns For example "500M down, 100M up · port 1G", or "300M each way":
+ *   down is what each end receives, up what it sends (netops-contract D-19);
+ *   null when it gives none, or for no circuit.
  */
 export function ratesText(circuit: Circuit | null | undefined): string | null {
 	if (!circuit) return null;
@@ -388,8 +389,8 @@ export function ratesText(circuit: Circuit | null | undefined): string | null {
 		down != null && down === up
 			? [`${formatSpeed(down)} each way`]
 			: [
-					down != null ? `${formatSpeed(down)} toward A` : null,
-					up != null ? `${formatSpeed(up)} toward Z` : null
+					down != null ? `${formatSpeed(down)} down` : null,
+					up != null ? `${formatSpeed(up)} up` : null
 				].filter(Boolean);
 	const parts = [rates.join(', '), port != null ? `port ${formatSpeed(port)}` : null];
 	return parts.filter(Boolean).join(' · ') || null;
