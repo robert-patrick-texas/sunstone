@@ -2,7 +2,7 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.16.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.16.0).
+The latest release is [v0.16.1](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.16.1).
 
 ## Next
 
@@ -11,7 +11,6 @@ Milestone 38 is not chosen yet.
 ### Next release
 
 - [ ] TypeScript, held at 6.0.3. For 0.16.0, 7.1.2 failed: svelte-check 4.8.1 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
-- [x] Svelte 5.63.0. 5.62.0 and later mark the `class:` directive and `{@const}` as deprecated, and `npm run check` fails on the warnings. Each `class:` moved to the `class` attribute, except on the two graph containers, where `unplaced` became a `data-unplaced` attribute: Cytoscape adds a class of its own there, which a `class={...}` attribute would drop. Each `{@const x = …}` to a declaration tag, `{const x = $derived(…)}`. svelte-check 4.8.1 cannot see an exported snippet that holds a `$derived` declaration, so the three snippets that `OverridesFor.svelte` exports hand their values to helper snippets.
 
 ## Not done yet
 
@@ -79,6 +78,12 @@ SI-01 and SI-09 were built in milestone 37 (v0.16.0, under Done), on hirdir 0.9.
 ## Done
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
+
+### v0.16.1 (2026-12-21)
+
+- [x] Svelte 5.63.0: each `class:` moved to the `class` attribute, or to a `data-unplaced` attribute on the two graph containers, where Cytoscape adds a class of its own; each `{@const}` to a declaration tag with `$derived`.
+- [x] The browser tests run in a container with no network (`make e2e`), so network changes on the host cannot fail them.
+- [x] Every component and dependency at its newest release but TypeScript.
 
 ### v0.16.0 (2026-12-20)
 
