@@ -83,7 +83,7 @@ says how deep it sits. A network's name selects it.
 							{n.rides.size ? `over ${[...n.rides].sort(compareNatural).join(', ')}` : 'circuits'}
 							· {n.sites.size} sites
 						</span>
-						{#if statusOf(status, n.name)}{@const now = statusOf(status, n.name)!}
+						{#if statusOf(status, n.name)}{const now = $derived(statusOf(status, n.name)!)}
 							<span class="status" style:--c={STATUS_COLOR[now.status]}>
 								<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i>{statusWord(now)}
 							</span>

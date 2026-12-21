@@ -208,9 +208,8 @@ of the timeline leaves it and replays that moment.
 		<h1 tabindex="-1">{incident ? `Incident ${incident.number}` : 'Incidents'}</h1>
 		{#if incident}
 			<!-- From when it began to when it closed, else cleared, else now. -->
-			{@const times = zoneNames(
-				incident.began ?? incident.opened_at,
-				incident.closed?.at ?? new Date(now)
+			{const times = $derived(
+				zoneNames(incident.began ?? incident.opened_at, incident.closed?.at ?? new Date(now))
 			)}
 			<span class="title">{named(incident.title)}</span>
 			<span class="status {incident.status}">{STATUS[incident.status]}</span>
@@ -253,14 +252,16 @@ of the timeline leaves it and replays that moment.
 	{:else if !incident}
 		<p class="muted pad">Working out the incident…</p>
 	{:else}
-		{@const long = lasted(incident, now)}
+		{const long = $derived(lasted(incident, now))}
 		<div class="sheet">
 			{#if showMessage}
 				<!-- The server writes it in the master zone, which may not be the zone shown. -->
-				{@const written = zoneNames(
-					incident.began ?? incident.opened_at,
-					incident.closed?.at ?? incident.cleared_at ?? incident.opened_at,
-					zones.master
+				{const written = $derived(
+					zoneNames(
+						incident.began ?? incident.opened_at,
+						incident.closed?.at ?? incident.cleared_at ?? incident.opened_at,
+						zones.master
+					)
 				)}
 				<section class="message controls" aria-label="Postmortem text">
 					<h2>
@@ -310,7 +311,7 @@ of the timeline leaves it and replays that moment.
 					<ul class="rows">
 						{#each incident.problems as m (m.problem)}
 							<li>
-								<button class="row" class:open={!m.cleared_at} onclick={() => goMember(m)}>
+								<button class={['row', { open: !m.cleared_at }]} onclick={() => goMember(m)}>
 									<span class="what">{named(m.title)}</span>
 									<span class="when">
 										{m.cleared_at ? `cleared ${clock(m.cleared_at)}` : 'still there'}
@@ -364,7 +365,7 @@ of the timeline leaves it and replays that moment.
 					{/if}
 				</section>
 
-				<section aria-label="Postmortem" class:due={incident.status === 'cleared'}>
+				<section aria-label="Postmortem" class={{ due: incident.status === 'cleared' }}>
 					<h2>Postmortem</h2>
 					{#if incident.closed}
 						<p class="summary">{incident.closed.summary}</p>

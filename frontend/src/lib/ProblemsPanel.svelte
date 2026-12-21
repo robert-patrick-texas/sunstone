@@ -142,12 +142,13 @@ showing the impact.
 		<h3>{group.label} ({group.items.length})</h3>
 		<ul>
 			{#each group.items as problem (problem.id)}
-				{@const across = problemNetworks(index, problem.networks)}
+				{const across = $derived(problemNetworks(index, problem.networks))}
 				<li>
 					<button
-						class="problem"
-						class:handled={handling(problem) > 0}
-						class:high={problem.priority === 'high'}
+						class={[
+							'problem',
+							{ handled: handling(problem) > 0, high: problem.priority === 'high' }
+						]}
 						data-problem={problem.id}
 						aria-pressed={ui.problem === problem.id}
 						onclick={() => showProblem(problem)}
@@ -171,7 +172,7 @@ showing the impact.
 								</span>
 							{/if}
 							{#if problem.paging && !problem.paging.stopped}
-								{@const last = problem.paging.notified.at(-1)}
+								{const last = $derived(problem.paging.notified.at(-1))}
 								<span class="tag paged">Paged{last ? `: ${name(last.person)}` : ''}</span>
 							{/if}
 							{#if problem.incident}

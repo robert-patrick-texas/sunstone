@@ -450,7 +450,8 @@ the backend and opened again later.
 		</button>
 	</div>
 	<p class="status" role="status">{busy ? 'Laying out…' : (layoutProblem ?? status)}</p>
-	<div class="graph" class:unplaced bind:this={container}></div>
+	<!-- An attribute, not a class: Cytoscape adds a class here, and class={...} would drop it. -->
+	<div class="graph" data-unplaced={unplaced || undefined} bind:this={container}></div>
 	{#if topo.scope === 'neighborhood' && !graph}
 		<p class="empty">
 			Select a device or site, then choose Neighborhood. Double-clicking a device anywhere in this
@@ -504,7 +505,7 @@ the backend and opened again later.
 		min-height: 0;
 	}
 	/* Until a new layout arrives, every node sits at the origin. */
-	.graph.unplaced {
+	.graph[data-unplaced] {
 		visibility: hidden;
 	}
 	.empty {

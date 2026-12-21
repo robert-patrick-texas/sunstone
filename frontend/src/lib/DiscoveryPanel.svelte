@@ -127,13 +127,14 @@ of them.
 </script>
 
 {#snippet when(finding: Finding)}
-	{@const text = seenWhen(finding, comparison?.history_from)}
+	{const text = $derived(seenWhen(finding, comparison?.history_from))}
 	{#if text}<span class="when">Seen {text}</span>{/if}
 {/snippet}
 
 {#snippet ruleForm(finding: string | null)}
-	{@const making =
-		ruling?.finding === finding ? rules.find((r) => keyOf(r) === ruling?.offer) : undefined}
+	{const making = $derived(
+		ruling?.finding === finding ? rules.find((r) => keyOf(r) === ruling?.offer) : undefined
+	)}
 	{#if making}
 		<!-- Made afresh for each offer, from its draft. -->
 		{#key keyOf(making)}
@@ -223,11 +224,11 @@ of them.
 			<h3>{group.label} ({group.items.length})</h3>
 			<ul>
 				{#each group.items as finding (finding.id)}
-					{@const offers = latest ? overrideOffers(finding, index) : []}
-					{@const making = offers.find(
-						(o) => offering?.finding === finding.id && offering.kind === o.kind
+					{const offers = $derived(latest ? overrideOffers(finding, index) : [])}
+					{const making = $derived(
+						offers.find((o) => offering?.finding === finding.id && offering.kind === o.kind)
 					)}
-					{@const ruled = rules.filter((r) => r.findings.includes(finding.id))}
+					{const ruled = $derived(rules.filter((r) => r.findings.includes(finding.id)))}
 					<li>
 						<button class="finding" aria-pressed={shown(finding)} onclick={() => show(finding)}>
 							<span class="title">{named(finding.title)}</span>
@@ -302,9 +303,11 @@ of them.
 			<h3>Expected ({expectations.length})</h3>
 			<ul>
 				{#each expectations as change (change.id)}
-					{@const finding = comparison.expected.find((f) => f.id === change.finding)}
-					{@const covered = comparison.expected.filter((f) => f.covered_by === change.finding)}
-					{@const target = finding ? findingTarget(finding) : null}
+					{const finding = $derived(comparison.expected.find((f) => f.id === change.finding))}
+					{const covered = $derived(
+						comparison.expected.filter((f) => f.covered_by === change.finding)
+					)}
+					{const target = $derived(finding ? findingTarget(finding) : null)}
 					<li class="change">
 						<button class="finding gone" onclick={() => target && select(target, true)}>
 							<span class="title">{named(change.title)}</span>
@@ -328,7 +331,7 @@ of them.
 			<p class="muted">In the documentation Sunstone shows, not yet in the source of truth.</p>
 			<ul>
 				{#each fixes as change (change.id)}
-					{@const target = changedTarget(change.fix.after, change.fix.before)}
+					{const target = $derived(changedTarget(change.fix.after, change.fix.before))}
 					<li class="change">
 						<button class="finding" onclick={() => target && select(target, true)}>
 							<span class="title">{changeLine(change)}</span>

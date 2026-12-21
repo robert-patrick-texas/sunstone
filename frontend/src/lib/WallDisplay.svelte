@@ -198,7 +198,7 @@ leaves.
 	</span>
 	<span class="time">
 		<b>
-			{clock(new Date(now))}<span class="zone" class:away={!onMaster()}>
+			{clock(new Date(now))}<span class={['zone', { away: !onMaster() }]}>
 				{zoneName(new Date(now))}{onMaster() ? '' : ' · not master'}
 			</span>
 		</b>
@@ -216,9 +216,13 @@ leaves.
 
 {#if slide}
 	<div
-		class="caption"
-		class:overview={slide.kind === 'overview'}
-		class:high={slide.kind === 'problem' && slide.problem.priority === 'high'}
+		class={[
+			'caption',
+			{
+				overview: slide.kind === 'overview',
+				high: slide.kind === 'problem' && slide.problem.priority === 'high'
+			}
+		]}
 		aria-live="polite"
 	>
 		{#if slide.kind === 'overview'}
@@ -233,9 +237,9 @@ leaves.
 				)}
 			</p>
 			{#if slide.problem.detail}<p class="detail">{named(slide.problem.detail)}</p>{/if}
-			{@const team = oncall?.teams.find((t) => t.id === slide.problem.team)}
+			{const team = $derived(oncall?.teams.find((t) => t.id === slide.problem.team))}
 			{#if oncall && team}
-				{@const paging = slide.problem.paging}
+				{const paging = $derived(slide.problem.paging)}
 				<p class="detail">
 					{team.name} · on call {personOf(oncall, team.now.primary).name}{paging && !paging.stopped
 						? ' · paged'
@@ -254,8 +258,7 @@ leaves.
 {/if}
 
 <div
-	class="controls"
-	class:shown={controls || ui.wall.paused}
+	class={['controls', { shown: controls || ui.wall.paused }]}
 	role="toolbar"
 	aria-label="Wall display"
 >

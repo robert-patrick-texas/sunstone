@@ -56,7 +56,7 @@ everyone; Check impact first shows what the work would take down.
 </script>
 
 {#if ui.planning}
-	{@const draft = ui.planning}
+	{const draft = $derived(ui.planning)}
 	<form onsubmit={save} aria-label={draft.id ? 'Change maintenance' : 'Plan maintenance'}>
 		<h3>{draft.id ? 'Change maintenance' : 'Plan maintenance'}</h3>
 		<label>

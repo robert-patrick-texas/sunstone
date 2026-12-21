@@ -244,7 +244,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		</select>
 	</label>
 	{#each TESTS[of] as f (f)}
-		{@const values = suggestions(index, of, f, overrides.list)}
+		{const values = $derived(suggestions(index, of, f, overrides.list))}
 		<label>
 			{TEST_LABEL[f]}
 			<input
@@ -319,8 +319,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		</label>
 	{/if}
 	<section
-		class="preview"
-		class:waiting={answer !== null && !lacking && answer.for !== asking}
+		class={['preview', { waiting: answer !== null && !lacking && answer.for !== asking }]}
 		aria-label="Preview"
 		aria-live="polite"
 	>
@@ -329,8 +328,8 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		{:else if !answer}
 			<p class="muted">Working out what it would apply on…</p>
 		{:else if answer.preview}
-			{@const p = answer.preview}
-			{@const noun = NOUNS[of === 'port' ? 'device' : of]}
+			{const p = $derived(answer.preview)}
+			{const noun = $derived(NOUNS[of === 'port' ? 'device' : of])}
 			{#if p.matches.length === 0}
 				<p>Matches nothing now</p>
 			{:else}

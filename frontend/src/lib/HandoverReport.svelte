@@ -346,7 +346,7 @@ is on.
 	<ul class="rows">
 		{#each list as o (o.title + (o.start ?? ''))}
 			<li>
-				<button class="row" class:open={!o.end} onclick={() => goOutage(o)}>
+				<button class={['row', { open: !o.end }]} onclick={() => goOutage(o)}>
 					<span class="what">{named(o.title)}</span>
 					<span class="when">{when(o)}</span>
 					<span class="long">{lasted(o, now)}{o.planned ? ' · planned' : ''}</span>
@@ -360,8 +360,8 @@ is on.
 	<header class="bar">
 		<h1 tabindex="-1">Shift handover</h1>
 		{#if handover}
-			{@const long = duration(Date.parse(handover.until) - Date.parse(handover.since))}
-			{@const times = clockSpan(handover.since, handover.until)}
+			{const long = $derived(duration(Date.parse(handover.until) - Date.parse(handover.since)))}
+			{const times = $derived(clockSpan(handover.since, handover.until))}
 			<span class="span">
 				{#if handover.id}
 					Handed over {clock(handover.until)} · {times}, {long}
@@ -408,7 +408,7 @@ is on.
 	{:else}
 		<div class="sheet">
 			{#if !saved && pending}
-				{@const notes = outgoing?.id === pending.id ? outgoing.notes : []}
+				{const notes = $derived(outgoing?.id === pending.id ? outgoing.notes : [])}
 				<section class="due" aria-label="Not signed for">
 					<h2>
 						Not signed for <small>the handover at {clock(pending.until)}</small>
@@ -433,7 +433,7 @@ is on.
 			{/if}
 			{#if showMessage}
 				<!-- The server writes it in the master zone, which may not be the zone shown. -->
-				{@const written = zoneNames(handover.since, handover.until, handover.time_zone)}
+				{const written = $derived(zoneNames(handover.since, handover.until, handover.time_zone))}
 				<section class="message controls" aria-label="Message">
 					<h2>
 						Message <small class="quiet">
@@ -446,8 +446,8 @@ is on.
 			{/if}
 			<div class="column">
 				{#if saved}
-					{@const due = !handover.signed && handover.id === history?.current}
-					<section class:due aria-label="Sign-off">
+					{const due = $derived(!handover.signed && handover.id === history?.current)}
+					<section class={{ due }} aria-label="Sign-off">
 						<h2>Sign-off</h2>
 						{#if handover.signed}
 							<p>{signedLine(handover.signed)}</p>
@@ -532,8 +532,7 @@ is on.
 							{#each handover.incidents as i (i.number)}
 								<li>
 									<button
-										class="row"
-										class:open={i.status === 'open'}
+										class={['row', { open: i.status === 'open' }]}
 										onclick={() => goIncident(i.number)}
 									>
 										<span class="what">{i.number} · {named(i.title)}</span>
@@ -565,9 +564,9 @@ is on.
 					{/if}
 					<ul class="rows">
 						{#each handover.problems as p (p.id)}
-							{@const handled = p.ack !== null || p.planned.length > 0}
+							{const handled = $derived(p.ack !== null || p.planned.length > 0)}
 							<li>
-								<button class="row" class:open={!handled} onclick={() => goProblem(p)}>
+								<button class={['row', { open: !handled }]} onclick={() => goProblem(p)}>
 									<span class="what">
 										<i style:--c={MARK[p.kind].color} aria-hidden="true">{MARK[p.kind].glyph}</i>
 										{#if p.priority === 'high'}<b class="high-mark">High</b>{/if}
@@ -637,7 +636,7 @@ is on.
 							<thead><tr><th>Team</th><th>Primary</th><th>Secondary</th><th>Until</th></tr></thead>
 							<tbody>
 								{#each handover.oncall.teams as t (t.id)}
-									{@const primary = personOf(handover.oncall, t.now.primary)}
+									{const primary = $derived(personOf(handover.oncall, t.now.primary))}
 									<tr>
 										<td><button class="link" onclick={() => goTeam(t.id)}>{t.name}</button></td>
 										<td>{primary.name} <span class="muted">{primary.phone}</span></td>
@@ -657,7 +656,7 @@ is on.
 					{/if}
 					<ul class="rows">
 						{#each handover.pages as pg (pg.id)}
-							{@const open = handover.problems.find((p) => p.id === pg.problem)}
+							{const open = $derived(handover.problems.find((p) => p.id === pg.problem))}
 							<li>
 								<button class="row" disabled={!open} onclick={() => open && goProblem(open)}>
 									<span class="what">
@@ -673,7 +672,7 @@ is on.
 							</li>
 						{/each}
 						{#each handover.acks as a (a.problem + a.at)}
-							{@const open = handover.problems.find((p) => p.id === a.problem)}
+							{const open = $derived(handover.problems.find((p) => p.id === a.problem))}
 							<li>
 								<button class="row" disabled={!open} onclick={() => open && goProblem(open)}>
 									<span class="what">
@@ -758,7 +757,7 @@ is on.
 					{/if}
 					<ul class="rows">
 						{#each handover.overrides as line (line.override.id + line.event)}
-							{@const row = overrideRow(line, index)}
+							{const row = $derived(overrideRow(line, index))}
 							<li>
 								<button class="row" disabled={!row.target} onclick={() => go(row.target)}>
 									<span class="what">{row.what}</span>
@@ -768,7 +767,7 @@ is on.
 							</li>
 						{/each}
 						{#each handover.rules ?? [] as line (line.rule.id + line.event)}
-							{@const row = ruleRow(line)}
+							{const row = $derived(ruleRow(line))}
 							<li>
 								<div class="row">
 									<span class="what">{row.what}</span>

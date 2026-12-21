@@ -46,7 +46,7 @@ moving the focus away closes the list.
 <div class="menu" bind:this={root} onfocusout={onFocusOut}>
 	<button
 		bind:this={toggle}
-		class:away={!onMaster()}
+		class={{ away: !onMaster() }}
 		aria-label={onMaster() ? undefined : `${zoneName()} · not master`}
 		aria-expanded={open}
 		title={onMaster()

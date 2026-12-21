@@ -120,7 +120,7 @@ highlighted and brought into view.
 			<h3>Paging now ({escalating.length})</h3>
 			<ul>
 				{#each escalating as p (p.id)}
-					{@const last = p.paging?.notified.at(-1)}
+					{const last = $derived(p.paging?.notified.at(-1))}
 					<li class="paged">
 						<button class="link" onclick={() => showProblem(p)}>{named(p.title)}</button>
 						<span class="muted">
@@ -136,9 +136,9 @@ highlighted and brought into view.
 		<h3>Teams ({oncall.teams.length})</h3>
 		<ul>
 			{#each oncall.teams as team (team.id)}
-				{@const primary = personOf(oncall, team.now.primary)}
-				{@const covers = oncall.covers.filter((c) => c.team === team.id)}
-				<li class="team" class:shown={ui.team === team.id} data-team={team.id}>
+				{const primary = $derived(personOf(oncall, team.now.primary))}
+				{const covers = $derived(oncall.covers.filter((c) => c.team === team.id))}
+				<li class={['team', { shown: ui.team === team.id }]} data-team={team.id}>
 					<p><b>{team.name}</b></p>
 					<p class="muted">{team.owns.join('; ')}</p>
 					<dl>
@@ -148,12 +148,12 @@ highlighted and brought into view.
 							{@render phone(primary)}
 						</dd>
 						{#if team.now.secondary}
-							{@const secondary = personOf(oncall, team.now.secondary)}
+							{const secondary = $derived(personOf(oncall, team.now.secondary))}
 							<dt>Secondary</dt>
 							<dd>{secondary.name} {@render phone(secondary)}</dd>
 						{/if}
 						{#if team.manager}
-							{@const manager = personOf(oncall, team.manager)}
+							{const manager = $derived(personOf(oncall, team.manager))}
 							<dt>Manager</dt>
 							<dd>{manager.name} {@render phone(manager)}</dd>
 						{/if}
@@ -171,7 +171,7 @@ highlighted and brought into view.
 					{/each}
 					{#if draft?.team === team.id}
 						<!-- So the time fields' functions know the draft is there. -->
-						{@const cover = draft}
+						{const cover = $derived(draft)}
 						<form class="cover-form" onsubmit={save} aria-label="Cover {team.name}">
 							<label>
 								Who

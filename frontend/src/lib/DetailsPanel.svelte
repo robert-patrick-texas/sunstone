@@ -383,7 +383,7 @@ the local time there.
 </script>
 
 {#snippet healthBadge(health: DeviceHealth, text: string)}
-	<span class="health" class:hollow={health === 'unmonitored'} style:--c={HEALTH_COLOR[health]}>
+	<span class={['health', { hollow: health === 'unmonitored' }]} style:--c={HEALTH_COLOR[health]}>
 		<i>{HEALTH_GLYPH[health]}</i>{text}
 	</span>
 {/snippet}
@@ -417,21 +417,21 @@ the local time there.
 {/snippet}
 
 {#snippet whatIf(item: Failure, label: string, adding = 'Add to what if')}
-	{@const added = ui.whatIf.some((f) => JSON.stringify(f) === JSON.stringify(item))}
+	{const added = $derived(ui.whatIf.some((f) => JSON.stringify(f) === JSON.stringify(item)))}
 	<button disabled={added} onclick={() => addFailure($state.snapshot(item))}>
 		{added ? 'In what if' : ui.whatIf.length ? adding : label}
 	</button>
 {/snippet}
 
 {#snippet siteNetworks(code: string)}
-	{@const { networksAt, slices } = layersOf(index)}
-	{@const names = networksAt.get(code) ?? []}
+	{const { networksAt, slices } = $derived(layersOf(index))}
+	{const names = $derived(networksAt.get(code) ?? [])}
 	{#if names.length}
 		<h3>Networks ({names.length})</h3>
 		<table class="site-networks">
 			<tbody>
 				{#if status}
-					{@const here = siteStatus(status.whole, code)}
+					{const here = $derived(siteStatus(status.whole, code))}
 					<tr>
 						<td class="nowrap">{status.whole.name}</td>
 						<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
@@ -439,8 +439,8 @@ the local time there.
 					</tr>
 				{/if}
 				{#each names as name (name)}
-					{@const now = statusOf(status, name)}
-					{@const here = now ? siteStatus(now, code) : null}
+					{const now = $derived(statusOf(status, name))}
+					{const here = $derived(now ? siteStatus(now, code) : null)}
 					<tr onclick={() => select({ kind: 'network', id: name }, true)}>
 						<td class="nowrap">
 							<span class="dot depth" style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
@@ -458,17 +458,19 @@ the local time there.
 {/snippet}
 
 {#snippet acrossNetworks(networks: NetworkImpact[], fixing: boolean)}
-	{@const lines = networks.map((n) => networkLine(index, n, fixing))}
-	{@const slices = layersOf(index).slices}
-	{@const hidden = networks.filter(
-		(n) => n.network !== null && n.tunnels_lost.length && !ui.networks.includes(n.network)
+	{const lines = $derived(networks.map((n) => networkLine(index, n, fixing)))}
+	{const slices = $derived(layersOf(index).slices)}
+	{const hidden = $derived(
+		networks.filter(
+			(n) => n.network !== null && n.tunnels_lost.length && !ui.networks.includes(n.network)
+		)
 	)}
 	<h3>Networks ({lines.filter((l) => l.network !== null).length})</h3>
 	{#if fixing}<p class="muted">{FIXING}</p>{/if}
 	<table class="across">
 		<tbody>
 			{#each lines as l (l.network ?? '')}
-				{@const name = l.network}
+				{const name = $derived(l.network)}
 				<tr onclick={() => name !== null && select({ kind: 'network', id: name }, true)}>
 					<td class="nowrap">
 						{#if name !== null}<span
@@ -517,15 +519,17 @@ the local time there.
 {/snippet}
 
 {#snippet maintenanceOf(item: Selection)}
-	{@const now = Date.now()}
-	{@const found = windowsFor(index, windows, item).filter(
-		(w) => phaseOf(w, now) !== 'ended' || now - Date.parse(w.end) < RECENT_MS
+	{const now = $derived(Date.now())}
+	{const found = $derived(
+		windowsFor(index, windows, item).filter(
+			(w) => phaseOf(w, now) !== 'ended' || now - Date.parse(w.end) < RECENT_MS
+		)
 	)}
 	{#if found.length}
 		<h3>Maintenance ({found.length})</h3>
 		<ul class="windows">
 			{#each found as w (w.id)}
-				{@const phase = phaseOf(w, now)}
+				{const phase = $derived(phaseOf(w, now))}
 				<li>
 					<span class="phase {phase}">
 						{phase === 'open' ? 'Open now' : phase === 'upcoming' ? 'Coming up' : 'Ended'}
@@ -539,7 +543,7 @@ the local time there.
 
 {#snippet consequences(i: Impact)}
 	{#if ui.whatIf.length === 0 && i.failed.devices.size}
-		{@const down = [...i.failed.devices].sort(compareNatural)}
+		{const down = $derived([...i.failed.devices].sort(compareNatural))}
 		<h3>Down ({down.length})</h3>
 		<p class="names">
 			{#each down.slice(0, MAX_NAMED) as d (d)}{@render deviceLink(d)}{/each}
@@ -557,7 +561,7 @@ the local time there.
 		</p>
 	{/if}
 	{#if i.exposed.size}
-		{@const groups = dependents(i.exposed)}
+		{const groups = $derived(dependents(i.exposed))}
 		<h3>No redundancy left ({i.exposed.size})</h3>
 		<ul class="groups">
 			{#each groups.slice(0, MAX_GROUPS) as g (g.chain.join(' '))}
@@ -589,10 +593,11 @@ the local time there.
 {/snippet}
 
 {#snippet beyondLink(end: FarEnd)}
-	{@const target: AnySelection =
+	{const target: AnySelection = $derived(
 		'transport' in end
 			? { kind: 'transport', id: end.transport }
-			: { kind: 'external', id: endName(end) }}
+			: { kind: 'external', id: endName(end) }
+	)}
 	<button class="link" onclick={(e) => follow(e, target)}>
 		{'transport' in end ? end.transport : shown(endName(end))}
 	</button>
@@ -635,10 +640,10 @@ the local time there.
 							<ol class="hops">
 								<!-- Across an E-Tree, a path passes its transport twice. -->
 								{#each devices as device, j (`${j} ${device}`)}
-									{@const next = devices[j + 1]}
+									{const next = $derived(devices[j + 1])}
 									<li>
 										{#if device.startsWith('transport:')}
-											{@const name = device.slice('transport:'.length)}
+											{const name = $derived(device.slice('transport:'.length))}
 											<button
 												class="link"
 												onclick={(e) => follow(e, { kind: 'transport', id: name })}
@@ -649,7 +654,7 @@ the local time there.
 											{@render deviceLink(device)}
 										{/if}
 										{#if next}
-											{@const links = linksBetween(index, path, device, next)}
+											{const links = $derived(linksBetween(index, path, device, next))}
 											<span class="mono">
 												{[interfacesOf(links, device), interfacesOf(links, next)]
 													.join(' → ')
@@ -711,7 +716,7 @@ the local time there.
 					<h2>{named(problem.title)}</h2>
 					{#if problem.detail}<p class="muted">{named(problem.detail)}</p>{/if}
 					{#each problem.planned as id (id)}
-						{@const w = windows.find((x) => x.id === id)}
+						{const w = $derived(windows.find((x) => x.id === id))}
 						<p class="handled">
 							<span class="phase open">Planned</span>
 							{w ? `${w.title} · ${span(w)} · ${w.by}` : 'Maintenance accounts for it'}
@@ -747,7 +752,7 @@ the local time there.
 						{/if}
 						{#if ackProblem}<p class="muted" role="alert">{ackProblem}</p>{/if}
 						{#if problem.incident}
-							{@const number = problem.incident}
+							{const number = $derived(problem.incident)}
 							<p class="handled">
 								<span class="phase incident">Incident {number}</span>
 								{incidents.find((i) => i.number === number)?.title ?? ''}
@@ -789,7 +794,7 @@ the local time there.
 					{/if}
 					<Routing {index} {problem} {oncall} {onchange} />
 					{#if comparison && problem.target.kind === 'links'}
-						{@const ids = problem.target.ids}
+						{const ids = $derived(problem.target.ids)}
 						{#each comparison.findings.filter((f) => f.link && ids.includes(f.link)) as f (f.id)}
 							<p class="handled">
 								<span class="phase drift">Discovery</span>
@@ -816,10 +821,10 @@ the local time there.
 				<button class="close" onclick={() => select(null)} aria-label="Close details">×</button>
 
 				{#if selection.kind === 'device'}
-					{@const device = index.devices.get(selection.id)}
+					{const device = $derived(index.devices.get(selection.id))}
 					{#if device}
-						{@const neighbors = neighborsOf(index, device.name)}
-						{@const of = target('device', device.name)}
+						{const neighbors = $derived(neighborsOf(index, device.name))}
+						{const of = $derived(target('device', device.name))}
 						<h2>{shown(device.name)}</h2>
 						{@render overridden(of)}
 						<p>
@@ -832,8 +837,8 @@ the local time there.
 							{@render locked(of, 'site', 'Site')}
 						</p>
 						{#if live}
-							{@const record = live.devices.get(device.name)}
-							{@const health = deviceHealth(live, device.name)}
+							{const record = $derived(live.devices.get(device.name))}
+							{const health = $derived(deviceHealth(live, device.name))}
 							<p>
 								{@render healthBadge(health, HEALTH_LABEL[health])}
 								{#if record?.stale}<span class="muted">
@@ -845,7 +850,7 @@ the local time there.
 									<thead><tr><th>From</th><th>Round trip</th><th>Loss</th></tr></thead>
 									<tbody>
 										{#each record.reachability as r (r.position)}
-											{@const at = live.state.positions.find((p) => p.name === r.position)}
+											{const at = $derived(live.state.positions.find((p) => p.name === r.position))}
 											<tr>
 												<td>{r.position}{at ? ` (${at.site})` : ''}</td>
 												<td>{r.rtt_ms === null ? '—' : `${r.rtt_ms.toFixed(1)} ms`}</td>
@@ -960,11 +965,13 @@ the local time there.
 											{#if n.link.kind === 'wan'}<span class="tag wan">WAN</span>{/if}
 										</td>
 										{#if live}
-											{@const at = loadAt(live, n.link, n.local)}
+											{const at = $derived(loadAt(live, n.link, n.local))}
 											<td class="nowrap">{@render load(at.health, at.out, at.in)}</td>
 										{/if}
 										{#if history?.device === device.name}
-											{@const h = history.interfaces.find((i) => i.interface === n.local.interface)}
+											{const h = $derived(
+												history.interfaces.find((i) => i.interface === n.local.interface)
+											)}
 											<td>
 												{#if h}<Spark
 														values={busier(h)}
@@ -981,11 +988,11 @@ the local time there.
 						</table>
 					{/if}
 				{:else if selection.kind === 'site'}
-					{@const site = index.sites.get(selection.id)}
+					{const site = $derived(index.sites.get(selection.id))}
 					{#if site}
-						{@const devices = index.devicesBySite.get(site.code) ?? []}
-						{@const wan = siteWanLinks(site.code)}
-						{@const of = target('site', site.code)}
+						{const devices = $derived(index.devicesBySite.get(site.code) ?? [])}
+						{const wan = $derived(siteWanLinks(site.code))}
+						{const of = $derived(target('site', site.code))}
 						<h2>{site.code} · {site.name}</h2>
 						{@render overridden(of)}
 						<SitePosition {site} />
@@ -993,7 +1000,7 @@ the local time there.
 						{@render facts(of)}
 						<p class="roles">
 							{#each ROLES as role (role)}
-								{@const count = devices.filter((d) => d.role === role).length}
+								{const count = $derived(devices.filter((d) => d.role === role).length)}
 								{#if count}
 									<span class="role" style:--role={ROLE_COLOR[role]}>
 										{count}
@@ -1003,9 +1010,11 @@ the local time there.
 							{/each}
 						</p>
 						{#if live}
-							{@const { counts } = groupHealth(
-								live,
-								devices.map((d) => d.name)
+							{const { counts } = $derived(
+								groupHealth(
+									live,
+									devices.map((d) => d.name)
+								)
 							)}
 							<p class="roles">
 								{#each HEALTHS as health (health)}
@@ -1071,10 +1080,10 @@ the local time there.
 						</details>
 					{/if}
 				{:else}
-					{@const links = selection.ids.flatMap((id) => index.links.get(id) ?? [])}
-					{@const ends = endLetters(links)}
-					{@const total = links.reduce((s, l) => s + l.speed_mbps, 0)}
-					{@const of = targetOf(selection)}
+					{const links = $derived(selection.ids.flatMap((id) => index.links.get(id) ?? []))}
+					{const ends = $derived(endLetters(links))}
+					{const total = $derived(links.reduce((s, l) => s + l.speed_mbps, 0))}
+					{const of = $derived(targetOf(selection))}
 					<h2>{links.length === 1 ? 'Link' : `${links.length} links`}</h2>
 					{#if of}{@render overridden(of)}{/if}
 					<p class="muted">
@@ -1085,7 +1094,7 @@ the local time there.
 						{/if}
 					</p>
 					{#if of}{@render facts(of)}{/if}
-					{@const carriers = links.length === 1 ? carriersOf(links[0]?.circuit) : []}
+					{const carriers = $derived(links.length === 1 ? carriersOf(links[0]?.circuit) : [])}
 					<p class="actions">
 						{@render whatIf(
 							selection,
@@ -1125,7 +1134,7 @@ the local time there.
 										{#if link.kind === 'wan'}<span class="tag wan">WAN</span>{/if}
 									</td>
 									{#if live}
-										{@const at = loadAt(live, link, link.a)}
+										{const at = $derived(loadAt(live, link, link.a))}
 										<td class="nowrap">{@render load(at.health, at.out, at.in)}</td>
 									{/if}
 								</tr>
@@ -1139,10 +1148,10 @@ the local time there.
 							{/each}
 						</tbody>
 					</table>
-					{@const channel = links[0] ? lagOf(index.topology, links[0]) : null}
-					{@const members = channel ? lagMembers(index.topology, channel) : []}
+					{const channel = $derived(links[0] ? lagOf(index.topology, links[0]) : null)}
+					{const members = $derived(channel ? lagMembers(index.topology, channel) : [])}
 					{#if channel && links.length > 1 && members.every((m) => selection.ids.includes(m.id))}
-						{@const lag = target('lag', channel.id)}
+						{const lag = $derived(target('lag', channel.id))}
 						<h3>Port channel</h3>
 						{@render overridden(lag)}
 						<dl>
@@ -1164,7 +1173,7 @@ the local time there.
 							</thead>
 							<tbody>
 								{#each members as m (m.id)}
-									{@const rating = linkRating(index.topology, m)}
+									{const rating = $derived(linkRating(index.topology, m))}
 									<tr onclick={() => select({ kind: 'links', ids: [m.id] }, true)}>
 										<td class="mono">{shortInterface(m.a.interface)}</td>
 										<td class="mono">{m.circuit?.enterprise_circuit_id ?? m.cable_id ?? ''}</td>
@@ -1187,7 +1196,7 @@ the local time there.
 						<ConnectionFacts {index} item={{ kind: 'link', link: links[0] }} />
 					{/if}
 					{#if links.length === 1 && links[0] && history}
-						{@const series = linkHistory(history, links[0])}
+						{const series = $derived(linkHistory(history, links[0]))}
 						{#if series}
 							<h3>Last 24 hours</h3>
 							<TimeChart

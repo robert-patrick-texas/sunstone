@@ -215,7 +215,7 @@ Press `/` or Ctrl+K to get here.
 			{#if expanded}
 				<ul id="search-results" role="listbox" aria-label="Search results">
 					{#each groups as group, g (group.label)}
-						{@const offset = groups.slice(0, g).reduce((n, x) => n + x.entries.length, 0)}
+						{const offset = $derived(groups.slice(0, g).reduce((n, x) => n + x.entries.length, 0))}
 						<li class="heading" role="presentation">
 							<span>{group.label}</span>
 							{#if group.recent}
@@ -230,8 +230,8 @@ Press `/` or Ctrl+K to get here.
 							{/if}
 						</li>
 						{#each group.entries as entry, i (entry.kind + entry.key)}
-							{@const n = offset + i}
-							{@const m = mark(entry)}
+							{const n = $derived(offset + i)}
+							{const m = $derived(mark(entry))}
 							<li id="search-{n}" role="option" aria-selected={n === active}>
 								<button
 									tabindex="-1"
@@ -240,7 +240,7 @@ Press `/` or Ctrl+K to get here.
 									onclick={() => choose(entry)}
 								>
 									<span class="mark">
-										{#if m}<i class:hollow={m.hollow} style:--c={m.color} aria-hidden="true">
+										{#if m}<i class={{ hollow: m.hollow }} style:--c={m.color} aria-hidden="true">
 												{m.glyph}
 											</i>{/if}
 									</span>

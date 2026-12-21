@@ -211,7 +211,8 @@ go without moving the view. Finished layouts are kept while the page is open.
 		</button>
 	</div>
 	<p class="status" role="status">{busy ? 'Laying out…' : (layoutProblem ?? status)}</p>
-	<div class="graph" class:unplaced bind:this={container}></div>
+	<!-- An attribute, not a class: Cytoscape adds a class here, and class={...} would drop it. -->
+	<div class="graph" data-unplaced={unplaced || undefined} bind:this={container}></div>
 	{#if index.topology.networks.length === 0}
 		<p class="empty">
 			This topology names no {term(index, 'network', true).toLowerCase()}. Give it networks,
@@ -251,7 +252,7 @@ go without moving the view. Finished layouts are kept while the page is open.
 		flex: 1;
 		min-height: 0;
 	}
-	.graph.unplaced {
+	.graph[data-unplaced] {
 		visibility: hidden;
 	}
 	.empty {

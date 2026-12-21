@@ -234,7 +234,7 @@ as two overrides made together, with a note that names the service.
 			<button type="button" onclick={() => (open = null)}>Cancel</button>
 		</p>
 		{#if here.found}
-			{@const found = here.found}
+			{const found = $derived(here.found)}
 			<p class="muted">
 				From {SERVICE_NAME[found.service]}{#if found.credit}{' '}<span class="credit">
 						· {found.credit}

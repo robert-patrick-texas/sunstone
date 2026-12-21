@@ -7,6 +7,70 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## 0.16.1
+
+Sunstone takes Svelte 5.63.0, the newest. The web UI no longer uses the two
+forms of markup that Svelte deprecates since 5.62.0. Nothing changes on the
+page.
+
+### Changed
+
+- Svelte 5.63.0. Svelte 5.62.0 and later mark the `class:` directive and the
+  `{@const}` tag as deprecated, and the check fails on the warnings. Each
+  `class:` moved to the `class` attribute, and each `{@const}` to a
+  declaration tag with `$derived`. The browser tests pass, and a view by view
+  comparison with 0.16.0 found the same pages.
+- Every other component and dependency is still at its newest release, but
+  TypeScript.
+
+### Additional Notes
+
+- TypeScript is held at 6.0.3. 7.1.2 still fails: openapi-typescript 7.13.0,
+  its newest version, needs the compiler API that 7 no longer has.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 41 | 13,158 | 5,093 | 2,959 |
+| Backend tests | 31 | 9,513 | 413 | 1,409 |
+| Web UI tests | 38 | 5,358 | 101 | 503 |
+| Browser tests and benchmarks | 23 | 2,304 | 179 | 248 |
+| Web UI | 105 | 21,440 | 4,500 | 1,245 |
+| Packaging and CI | 15 | 784 | 240 | 94 |
+| Tools | 36 | 2,901 | 2,624 | 1,332 |
+| Documentation | 9 | 2,130 | 0 | 339 |
+| **Total** | **298** | **57,588** | **13,150** | **8,129** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
+
+### Versions
+
+| Component | Old (0.16.0) | New (0.16.1) |
+|---|---|---|
+| Sunstone | 0.16.0 | **0.16.1** |
+| Python | 3.15.3 | 3.15.3 |
+| FastAPI | 0.168.3 | 0.168.3 |
+| Starlette | 1.11.2 | 1.11.2 |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.58.0 | 0.58.0 |
+| PyYAML | 6.0.5 | 6.0.5 |
+| Node.js (builds the web UI) | 26.15.1 | 26.15.1 |
+| Svelte | 5.61.1 | **5.63.0** |
+| SvelteKit | 3.5.3 | 3.5.3 |
+| Vite | 8.4.4 | 8.4.4 |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.23.0 | 6.23.0 |
+| Cytoscape.js | 3.35.1 | 3.35.1 |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.8 | 0.17.8 |
+| ty | 1.5.0 | 1.5.0 |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.66.1 | 1.66.1 |
+| uv (package build) | 0.14.0 | 0.14.0 |
+| nfpm (package build) | 2.49.2 | 2.49.2 |
+| Ubuntu (package target) | 26.04 | 26.04 |
+
 ## 0.16.0
 
 Sunstone now reads hirdir's bundle: `sunstone import` writes the part of the

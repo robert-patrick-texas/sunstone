@@ -106,9 +106,12 @@ of many devices with one role, a rule.
 {/snippet}
 
 {#snippet overrideOf(f: Finding)}
-	{@const making = offersOf(f).find((o) => offering?.finding === f.id && offering.kind === o.kind)}
-	{@const ruled =
-		ruling?.finding === f.id ? rules.find((r) => keyOf(r) === ruling?.offer) : undefined}
+	{const making = $derived(
+		offersOf(f).find((o) => offering?.finding === f.id && offering.kind === o.kind)
+	)}
+	{const ruled = $derived(
+		ruling?.finding === f.id ? rules.find((r) => keyOf(r) === ruling?.offer) : undefined
+	)}
 	{#if making}
 		<!-- Made afresh for each offer, from its preset. -->
 		{#key making.kind}
@@ -148,7 +151,7 @@ of many devices with one role, a rule.
 {#if comparison && item.kind !== 'site'}
 	<h3>Discovery</h3>
 	{#if item.kind === 'device'}
-		{@const check = deviceCheck(comparison, index, item.id)}
+		{const check = $derived(deviceCheck(comparison, index, item.id))}
 		{#if check.polled}
 			<p>
 				{check.confirmed} of {check.links} documented links confirmed
@@ -167,7 +170,7 @@ of many devices with one role, a rule.
 			</p>
 		{/if}
 		{#each check.findings as f (f.id)}
-			{@const when = seenWhen(f, comparison.history_from)}
+			{const when = $derived(seenWhen(f, comparison.history_from))}
 			<p class="finding">
 				<b>{named(f.title)}</b><br /><span class="muted">
 					{named(f.detail)}{when ? ` · seen ${when}` : ''}
@@ -184,12 +187,12 @@ of many devices with one role, a rule.
 		{/each}
 	{:else}
 		{#each item.ids.slice(0, MAX_LINKS) as id (id)}
-			{@const link = index.links.get(id)}
-			{@const check = linkCheck(comparison, id)}
-			{@const finding = comparison.findings.find((f) => f.link === id)}
-			{@const fixed = changeOf(changes, id)}
+			{const link = $derived(index.links.get(id))}
+			{const check = $derived(linkCheck(comparison, id))}
+			{const finding = $derived(comparison.findings.find((f) => f.link === id))}
+			{const fixed = $derived(changeOf(changes, id))}
 			{#if link}
-				<p class:finding={!['confirmed', 'provider', 'nothing'].includes(check)}>
+				<p class={{ finding: !['confirmed', 'provider', 'nothing'].includes(check) }}>
 					{#if item.ids.length > 1}{named(linkName(link))}:{' '}{/if}<b>
 						{finding?.kind === 'boundary' ? 'Our own device across it' : CHECK_LABEL[check]}
 					</b>
@@ -203,8 +206,9 @@ of many devices with one role, a rule.
 					{#if finding}{@render fixOf(finding)}{/if}
 				</p>
 				{#if finding}{@render overrideOf(finding)}{/if}
-				{@const expectation =
-					check === 'expected' && link ? expectationOf(comparison, changes, link) : null}
+				{const expectation = $derived(
+					check === 'expected' && link ? expectationOf(comparison, changes, link) : null
+				)}
 				{#if expectation}
 					<p class="fixed">
 						Expected: {named(expectation.change?.title ?? expectation.finding.title)}

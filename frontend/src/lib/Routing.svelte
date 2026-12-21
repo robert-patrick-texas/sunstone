@@ -84,13 +84,13 @@ the page as it stood then, without the buttons.
 {#if oncall && team}
 	<div class="routing" role="group" aria-label="Paging">
 		<p>
-			<span class="phase" class:urgent={problem.urgency === 'high'}>
+			<span class={['phase', { urgent: problem.urgency === 'high' }]}>
 				{problem.urgency === 'high' ? 'Urgent' : 'Not urgent'}
 			</span>
 			<button class="link" onclick={() => showTeam(team.id)}>{team.name}</button>
 		</p>
 		{#if problem.paging}
-			{@const paging = problem.paging}
+			{const paging = $derived(problem.paging)}
 			<ol class="notices">
 				{#each paging.notified as n (n.to + n.at)}
 					<li>

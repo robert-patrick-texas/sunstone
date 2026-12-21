@@ -43,7 +43,7 @@ it in the on-call list.
 {#if oncall && (team || carriers.length)}
 	<h3>On call</h3>
 	{#if team}
-		{@const primary = personOf(oncall, team.now.primary)}
+		{const primary = $derived(personOf(oncall, team.now.primary))}
 		<p>
 			<button class="link" onclick={() => showTeam(team.id)}>{team.name}</button>
 			<span class="muted">· until {clock(team.now.until)}</span>
@@ -55,7 +55,7 @@ it in the on-call list.
 				{@render phone(primary)}
 			</dd>
 			{#if team.now.secondary}
-				{@const secondary = personOf(oncall, team.now.secondary)}
+				{const secondary = $derived(personOf(oncall, team.now.secondary))}
 				<dt>Secondary</dt>
 				<dd>{secondary.name} {@render phone(secondary)}</dd>
 			{/if}

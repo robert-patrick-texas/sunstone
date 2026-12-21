@@ -26,7 +26,8 @@ by a field a lock keeps (`locked`).
 		lockOf,
 		on,
 		tagged,
-		target
+		target,
+		type Effect
 	} from './overrides.svelte.ts';
 	import { deviceEnds, siteOf, type TopologyIndex } from './topology.ts';
 
@@ -222,10 +223,13 @@ by a field a lock keeps (`locked`).
 	}
 </script>
 
+<!-- Each exported snippet hands its values to a helper snippet: svelte-check 4.8.1 cannot
+see an exported snippet that holds a $derived declaration. -->
 {#snippet overridden(of: Target)}
-	{@const name = topologyName(of)}
-	{@const map = hiddenFromMap(of)}
-	{@const status = hiddenFromStatus(of)}
+	{@render overriddenNotes(topologyName(of), hiddenFromMap(of), hiddenFromStatus(of))}
+{/snippet}
+
+{#snippet overriddenNotes(name: string | null, map: Effect | undefined, status: Effect | undefined)}
 	{#if name}<p class="renamed">{name} in the topology</p>{/if}
 	{#if map}
 		<p class="note">
@@ -245,9 +249,20 @@ by a field a lock keeps (`locked`).
 {/snippet}
 
 {#snippet facts(of: Target, own: readonly string[] = [])}
-	{@const others = aliases(of).filter((a) => a !== renameOf(of)?.value)}
-	{@const added = tagged(of)}
-	{@const given = labelled(of)}
+	{@render factList(
+		aliases(of).filter((a) => a !== renameOf(of)?.value),
+		own,
+		tagged(of),
+		labelled(of)
+	)}
+{/snippet}
+
+{#snippet factList(
+	others: string[],
+	own: readonly string[],
+	added: ReturnType<typeof tagged>,
+	given: ReturnType<typeof labelled>
+)}
 	{#if others.length || own.length || added.length || given.length}
 		<dl class="facts">
 			{#if others.length}<dt>Also known as</dt>
@@ -268,7 +283,10 @@ by a field a lock keeps (`locked`).
 {/snippet}
 
 {#snippet locked(of: Target, field: string, label?: string)}
-	{@const note = lockNote(of, field, label)}
+	{@render lockedNote(lockNote(of, field, label))}
+{/snippet}
+
+{#snippet lockedNote(note: string | null)}
 	{#if note}<span class="locked">· {note}</span>{/if}
 {/snippet}
 
@@ -332,8 +350,8 @@ by a field a lock keeps (`locked`).
 {#if ruled.length}
 	<h3>Rules ({ruled.length})</h3>
 	{#each ruled as r (r.rule.id)}
-		{@const out = r.excepted}
-		<p class="rule" class:muted={r.how === 'overridden'}>
+		{const out = $derived(r.excepted)}
+		<p class={['rule', { muted: r.how === 'overridden' }]}>
 			{#if out}
 				Rule {@render ruleLink(r.rule)} does not apply here
 				<span class="muted">· taken out by {out.by}, {clock(out.at)}</span>

@@ -115,7 +115,7 @@ the current selection as what it works on.
 			<h3>{group.label} ({group.items.length})</h3>
 			<ul>
 				{#each group.items as w (w.id)}
-					<li class="window" class:open={group.phase === 'open'}>
+					<li class={['window', { open: group.phase === 'open' }]}>
 						<p><b>{w.title}</b></p>
 						<p class="muted">{span(w)} · planned by {w.by}</p>
 						<p class="targets">

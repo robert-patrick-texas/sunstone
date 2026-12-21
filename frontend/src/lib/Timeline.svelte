@@ -99,7 +99,7 @@ forward a step a second until it catches up.
 			oninput={(e) => moveTo(Number(e.currentTarget.value))}
 		/>
 	</div>
-	<span class="when" class:past={ui.at !== null}>{when}</span>
+	<span class={['when', { past: ui.at !== null }]}>{when}</span>
 	{#if ui.at}<button onclick={() => moveTo(last)}>Back to now</button>{/if}
 </div>
 

@@ -182,7 +182,9 @@ do, as the details panel does.
 {/snippet}
 
 {#snippet boundary(outside: boolean)}
-	<span class="tag" class:outside>{outside ? 'Outside the boundary' : 'Inside the boundary'}</span>
+	<span class={['tag', { outside }]}>
+		{outside ? 'Outside the boundary' : 'Inside the boundary'}
+	</span>
 {/snippet}
 
 {#snippet sites(codes: string[])}
@@ -193,10 +195,10 @@ do, as the details panel does.
 {/snippet}
 
 {#if selection.kind === 'network'}
-	{@const network = index.networks.get(selection.id)}
-	{@const slice = layers.slices.get(selection.id)}
+	{const network = $derived(index.networks.get(selection.id))}
+	{const slice = $derived(layers.slices.get(selection.id))}
 	{#if network && slice}
-		{@const of = target('network', network.name)}
+		{const of = $derived(target('network', network.name))}
 		<p class="kind">{term(index, 'network')}</p>
 		<h2>
 			<span class="dot" style:--depth={depthColor(slice.depth)}></span>{network.name}
@@ -208,7 +210,7 @@ do, as the details panel does.
 				{@render locked(of, 'description')}
 			</p>{/if}
 		{#if statusOf(status, network.name)}
-			{@const now = statusOf(status, network.name)!}
+			{const now = $derived(statusOf(status, network.name)!)}
 			<p class="now" style:--c={STATUS_COLOR[now.status]}>
 				<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i><b>{statusWord(now)}</b>
 				<span class="muted">· {now.reached} of {now.sites} sites reached</span>
@@ -285,9 +287,9 @@ do, as the details panel does.
 			</dd>
 		</dl>
 		{@render facts(of, network.tags)}
-		{@const own = risks?.networks.find((n) => n.network === network.name)}
+		{const own = $derived(risks?.networks.find((n) => n.network === network.name))}
 		{#if own}
-			{@const total = own.risks.length + own.more}
+			{const total = $derived(own.risks.length + own.more)}
 			<h3>Shared risk{total ? ` (${total})` : ''}</h3>
 			{#if total}
 				<p class="muted">
@@ -303,7 +305,7 @@ do, as the details panel does.
 				<table class="risks">
 					<tbody>
 						{#each own.risks.slice(0, allRisks ? undefined : RISKS_SHOWN) as risk (`${risk.new}|${risk.tunnels.join()}|${risk.sites.join()}`)}
-							{@const first = risk.items[0]}
+							{const first = $derived(risk.items[0])}
 							<tr>
 								<td>
 									{#if risk.new}<span class="tag new">New</span>
@@ -375,12 +377,15 @@ do, as the details panel does.
 				</tbody>
 			</table>
 		{/if}
-		{@const beyond = [...slice.nodes].sort(compareNatural)}
+		{const beyond = $derived([...slice.nodes].sort(compareNatural))}
 		{#if beyond.length}
 			<h3>Beyond the boundary</h3>
 			<p class="wrap">
 				{#each beyond as key, i (key)}
-					{@const [kind, name] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]}
+					{const [kind, name] = $derived([
+						key.slice(0, key.indexOf(':')),
+						key.slice(key.indexOf(':') + 1)
+					])}
 					{i > 0 ? ', ' : ''}<button
 						class="link"
 						onclick={(e) =>
@@ -395,10 +400,10 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else if selection.kind === 'transport'}
-	{@const transport = index.transports.get(selection.id)}
+	{const transport = $derived(index.transports.get(selection.id))}
 	{#if transport}
-		{@const circuits = index.linksByNode.get(nodeKey({ transport: transport.name })) ?? []}
-		{@const of = target('transport', transport.name)}
+		{const circuits = $derived(index.linksByNode.get(nodeKey({ transport: transport.name })) ?? [])}
+		{const of = $derived(target('transport', transport.name))}
 		<p class="kind">{term(index, 'transport')}</p>
 		<h2>{transport.name}</h2>
 		{@render overridden(of)}
@@ -460,8 +465,8 @@ do, as the details panel does.
 				{/each}
 			</tbody>
 		</table>
-		{@const services = index.topology.externals.filter((e) =>
-			e.reached_over.includes(transport.name)
+		{const services = $derived(
+			index.topology.externals.filter((e) => e.reached_over.includes(transport.name))
 		)}
 		{#if services.length}
 			<h3>Reached over it</h3>
@@ -475,13 +480,13 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else if selection.kind === 'external'}
-	{@const external = index.externals.get(selection.id)}
+	{const external = $derived(index.externals.get(selection.id))}
 	{#if external}
-		{@const links = index.linksByNode.get(nodeKey({ external: external.name })) ?? []}
-		{@const tunnels = index.topology.tunnels.filter(
-			(t) => 'external' in t.b && t.b.external === external.name
+		{const links = $derived(index.linksByNode.get(nodeKey({ external: external.name })) ?? [])}
+		{const tunnels = $derived(
+			index.topology.tunnels.filter((t) => 'external' in t.b && t.b.external === external.name)
 		)}
-		{@const of = target('external', external.name)}
+		{const of = $derived(target('external', external.name))}
 		<p class="kind">
 			{term(index, external.kind)} · {term(index, 'external')}
 			{@render locked(of, 'kind', 'Kind')}
@@ -580,9 +585,9 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else if selection.kind === 'tunnel'}
-	{@const tunnel = index.tunnels.get(selection.id)}
+	{const tunnel = $derived(index.tunnels.get(selection.id))}
 	{#if tunnel}
-		{@const of = target('tunnel', tunnel.name)}
+		{const of = $derived(target('tunnel', tunnel.name))}
 		<p class="kind">{term(index, 'tunnel')}</p>
 		<h2>{tunnel.name}</h2>
 		{@render overridden(of)}
@@ -607,7 +612,7 @@ do, as the details panel does.
 			{#if tunnel.technology}<dt>Technology</dt>
 				<dd>{tunnel.technology} {@render locked(of, 'technology')}</dd>{/if}
 			{#if live}
-				{@const now = live.tunnels.get(tunnel.name)}
+				{const now = $derived(live.tunnels.get(tunnel.name))}
 				<dt>Now</dt>
 				<dd style:color={now?.status === 'down' ? STATUS_COLOR.offline : undefined}>
 					{now ? (now.status === 'up' ? 'Up' : 'Down') : 'Not reported'}
@@ -651,11 +656,11 @@ do, as the details panel does.
 		</table>
 		{@render facts(of, tunnel.tags)}
 		<ConnectionFacts {index} item={{ kind: 'tunnel', tunnel }} />
-		{@const check = comparison?.tunnels[tunnel.name]}
+		{const check = $derived(comparison?.tunnels[tunnel.name])}
 		{#if comparison && check}
-			{@const finding = comparison.findings.find((f) => f.tunnel === tunnel.name)}
+			{const finding = $derived(comparison.findings.find((f) => f.tunnel === tunnel.name))}
 			<h3>Discovery</h3>
-			<p class:finding={check === 'mismatch' || check === 'not-seen'}>
+			<p class={{ finding: check === 'mismatch' || check === 'not-seen' }}>
 				<b>{TUNNEL_CHECK_LABEL[check]}</b>
 				<span class="muted">
 					· {finding
@@ -668,16 +673,18 @@ do, as the details panel does.
 				</span>
 			</p>
 		{/if}
-		{@const shared = (
-			risks?.networks.find((n) => n.network === tunnel.network)?.risks ?? []
-		).filter((r) => r.tunnels.includes(tunnel.name))}
+		{const shared = $derived(
+			(risks?.networks.find((n) => n.network === tunnel.network)?.risks ?? []).filter((r) =>
+				r.tunnels.includes(tunnel.name)
+			)
+		)}
 		{#if shared.length}
 			<h3>Shared risk ({shared.length})</h3>
 			<p class="muted">Each of these failing alone takes it down with others.</p>
 			<table class="risks">
 				<tbody>
 					{#each shared as risk (risk.tunnels.join())}
-						{@const others = risk.tunnels.filter((t) => t !== tunnel.name)}
+						{const others = $derived(risk.tunnels.filter((t) => t !== tunnel.name))}
 						<tr>
 							<td>
 								{#if risk.new}<span class="tag new">New</span>
@@ -696,11 +703,11 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else if selection.kind === 'fabric'}
-	{@const fabric = index.fabrics.get(selection.id)}
+	{const fabric = $derived(index.fabrics.get(selection.id))}
 	{#if fabric}
-		{@const pairs = fabricTunnels(fabric).length}
-		{@const dynamic = onDemand(fabric)}
-		{@const of = target('fabric', fabric.name)}
+		{const pairs = $derived(fabricTunnels(fabric).length)}
+		{const dynamic = $derived(onDemand(fabric))}
+		{const of = $derived(target('fabric', fabric.name))}
 		<p class="kind">{term(index, 'fabric')}</p>
 		<h2>{fabric.name}</h2>
 		{@render overridden(of)}
@@ -720,8 +727,8 @@ do, as the details panel does.
 		</dl>
 		{@render facts(of, fabric.tags)}
 		{#if live}
-			{@const now = fabricLive(fabric.name)}
-			<p class:reason={now.down.length > 0}>
+			{const now = $derived(fabricLive(fabric.name))}
+			<p class={{ reason: now.down.length > 0 }}>
 				{now.down.length ? `${now.down.length} down` : 'All up'}{#if dynamic}
 					· {now.built.length} spoke to spoke now{/if}
 			</p>
@@ -737,7 +744,7 @@ do, as the details panel does.
 					<tr onclick={() => select({ kind: 'device', id: m.device }, true)}>
 						<td>{@render deviceLink(m.device)}</td>
 						<td>{siteOf(index, m.device)}</td>
-						<td class:hub={m.role === 'hub'}>{m.role}</td>
+						<td class={{ hub: m.role === 'hub' }}>{m.role}</td>
 						<td class="mono">{m.interface}</td>
 					</tr>
 				{/each}
@@ -746,12 +753,12 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else if selection.kind === 'resource'}
-	{@const resource = index.resources.get(selection.id)}
+	{const resource = $derived(index.resources.get(selection.id))}
 	{#if resource}
-		{@const now = resourceStatus(status, resource.name)}
-		{@const members = membersOf(index, resource)}
-		{@const partOf = resourcesHolding(index, { kind: 'resource', id: resource.name })}
-		{@const of = target('resource', resource.name)}
+		{const now = $derived(resourceStatus(status, resource.name))}
+		{const members = $derived(membersOf(index, resource))}
+		{const partOf = $derived(resourcesHolding(index, { kind: 'resource', id: resource.name }))}
+		{const of = $derived(target('resource', resource.name))}
 		<p class="kind">Resource</p>
 		<h2>{resource.name}</h2>
 		{@render overridden(of)}
@@ -786,8 +793,8 @@ do, as the details panel does.
 			</thead>
 			<tbody>
 				{#each members as m (m.kind + m.name)}
-					{@const target = memberTarget(m)}
-					{@const state = now?.members.find((x) => x.kind === m.kind && x.name === m.name)}
+					{const target = $derived(memberTarget(m))}
+					{const state = $derived(now?.members.find((x) => x.kind === m.kind && x.name === m.name))}
 					<tr onclick={() => target && select(target, true)}>
 						<td class="muted">{memberKind(m)}</td>
 						<td>
@@ -808,10 +815,10 @@ do, as the details panel does.
 		<OverridesFor {of} {index} />
 	{/if}
 {:else}
-	{@const tenant = index.tenants.get(selection.id)}
+	{const tenant = $derived(index.tenants.get(selection.id))}
 	{#if tenant}
-		{@const networks = index.topology.networks.filter((n) => n.tenant === tenant.name)}
-		{@const nodes = index.topology.externals.filter((e) => e.tenant === tenant.name)}
+		{const networks = $derived(index.topology.networks.filter((n) => n.tenant === tenant.name))}
+		{const nodes = $derived(index.topology.externals.filter((e) => e.tenant === tenant.name))}
 		<p class="kind">{term(index, 'tenant')}</p>
 		<h2>{tenant.name}</h2>
 		{#if tenant.description}<p class="muted">{tenant.description}</p>{/if}
@@ -829,7 +836,7 @@ do, as the details panel does.
 			<table>
 				<tbody>
 					{#each nodes as e (e.name)}
-						{@const at = index.linksByNode.get(nodeKey({ external: e.name }))?.[0]}
+						{const at = $derived(index.linksByNode.get(nodeKey({ external: e.name }))?.[0])}
 						<tr onclick={() => select({ kind: 'external', id: e.name }, true)}>
 							<td>{shown(e.name)}</td>
 							<td class="muted">{e.model_name ?? e.pid ?? ''}</td>

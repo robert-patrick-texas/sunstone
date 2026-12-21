@@ -11,7 +11,7 @@ Milestone 38 is not chosen yet.
 ### Next release
 
 - [ ] TypeScript, held at 6.0.3. For 0.16.0, 7.1.2 failed: svelte-check 4.8.1 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
-- [ ] Svelte, held at 5.61.1. 5.62.0 and 5.63.0 mark the `class:` directive as deprecated, and `npm run check` fails on the warnings. Move each `class:` to the `class` attribute, then take the newest Svelte.
+- [x] Svelte 5.63.0. 5.62.0 and later mark the `class:` directive and `{@const}` as deprecated, and `npm run check` fails on the warnings. Each `class:` moved to the `class` attribute, except on the two graph containers, where `unplaced` became a `data-unplaced` attribute: Cytoscape adds a class of its own there, which a `class={...}` attribute would drop. Each `{@const x = …}` to a declaration tag, `{const x = $derived(…)}`. svelte-check 4.8.1 cannot see an exported snippet that holds a `$derived` declaration, so the three snippets that `OverridesFor.svelte` exports hand their values to helper snippets.
 
 ## Not done yet
 

@@ -781,7 +781,7 @@ master zone, unless the view picks another in the header.
 {#if showPerf}<PerfPanel />{/if}
 <ShortcutsHelp bind:open={helpOpen} />
 
-<div class="app" class:wall={ui.wall.on}>
+<div class={['app', { wall: ui.wall.on }]}>
 	{#if ui.wall.on}
 		{#if index}<WallDisplay {index} {problems} {live} {liveProblem} {oncall} {status} />{/if}
 	{:else}
@@ -816,7 +816,7 @@ master zone, unless the view picks another in the header.
 				>
 					Problems{live ? ` ${unhandled}` : ''}
 				</button>
-				<span class="live-status" class:past={ui.at !== null} aria-live="polite">
+				<span class={['live-status', { past: ui.at !== null }]} aria-live="polite">
 					{#if liveProblem}
 						Live state unavailable: {liveProblem}
 					{:else if live}
@@ -864,7 +864,7 @@ master zone, unless the view picks another in the header.
 				{copied ?? 'Copy link'}
 			</button>
 			<button
-				class:due={unsigned}
+				class={{ due: unsigned }}
 				title={unsigned
 					? `No one has signed for the handover at ${clock(unsigned.until)} yet (h)`
 					: 'What the incoming shift needs to know about the last hours (h)'}

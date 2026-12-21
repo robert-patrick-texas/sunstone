@@ -64,9 +64,7 @@ from the map, how many, and a switch to show them anyway.
 </script>
 
 <div
-	class="legend"
-	class:live={(live && !impact) || layers || resources}
-	class:map
+	class={['legend', { live: (live && !impact) || layers || resources, map }]}
 	aria-label="Legend"
 >
 	{#if impact}
