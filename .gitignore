@@ -29,4 +29,4 @@ _site/
 /CLAUDE.local.md
 /local-notes/
 .claude/settings.local.json
-/.claude/
+.claude/

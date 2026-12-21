@@ -31,8 +31,8 @@ packages = ["src/sunstone"]
 dev = [
     "httpx2>=2.16.0",
     "pytest>=9.1.1",
-    "ruff>=0.17.7",
-    "ty>=1.4.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
     "watchfiles>=1.3.0",
 ]
 

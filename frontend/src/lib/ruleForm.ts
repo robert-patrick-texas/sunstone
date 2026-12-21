@@ -33,7 +33,7 @@ export function patternText(list: readonly string[]): string {
 
 /**
  * The values the topology has for a test, on a kind of object: site codes,
- * regions, roles (a link's at the edge), platforms, priorities, kinds,
+ * regions, roles (a link's at the edge), PIDs, models, platforms, priorities, kinds,
  * media, tenants, and tags, its own and those overrides add.
  *
  * @param index - The topology.
@@ -68,8 +68,10 @@ export function suggestions(
 						})
 					: t.devices.map((d) => d.role);
 			break;
+		case 'pid':
+		case 'model_name':
 		case 'platform':
-			values = (kind === 'external' ? t.externals : t.devices).map((o) => o.platform);
+			values = (kind === 'external' ? t.externals : t.devices).map((o) => o[test]);
 			break;
 		case 'priority':
 			values = [...(CHOICES.priority ?? [])];

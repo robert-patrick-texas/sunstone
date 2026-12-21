@@ -199,20 +199,20 @@ def test_rules_see_overrides_on_single_objects_but_not_other_rules(
 def test_an_override_on_the_object_wins_then_the_newer_rule(
     topology: Topology,
 ) -> None:
-    own = made(device("b-acc-01"), "lock", key="platform", value="Own")
+    own = made(device("b-acc-01"), "lock", key="pid", value="Own")
     older = rule(
-        "Old", {"of": "device", "role": ["access"]}, "lock", key="platform", value="Old"
+        "Old", {"of": "device", "role": ["access"]}, "lock", key="pid", value="Old"
     )
     newer = rule(
         "New",
         {"of": "device", "name": ["b-acc-02"]},
         "lock",
-        key="platform",
+        key="pid",
         value="New",
     )
     over = apply(topology, [own], NOW, [older, newer])
-    platforms = {d.name: d.platform for d in over.topology.devices}
-    assert (platforms["b-acc-01"], platforms["b-acc-02"]) == ("Own", "New")
+    pids = {d.name: d.pid for d in over.topology.devices}
+    assert (pids["b-acc-01"], pids["b-acc-02"]) == ("Own", "New")
     [old, new] = over.ruled
     assert ids(old.matches) == []
     assert ids(old.overridden) == ["b-acc-01", "b-acc-02"]
@@ -414,12 +414,12 @@ def test_a_rule_on_ports_sets_findings_aside(client: TestClient) -> None:
     assert all(r["state"] == "active" for r in listed)
 
 
-def test_a_label_rule_on_two_platforms(client: TestClient) -> None:
+def test_a_label_rule_on_two_pids(client: TestClient) -> None:
     made_ = make(
         client,
         {
             "name": "EoL 2027",
-            "match": {"of": "device", "platform": ["ISR4431", "C9200-24T"]},
+            "match": {"of": "device", "pid": ["ISR4431", "C9200-24T"]},
             "kind": "label",
             "key": "lifecycle",
             "value": "EoL 2027",
@@ -429,6 +429,31 @@ def test_a_label_rule_on_two_platforms(client: TestClient) -> None:
     [listed] = client.get("/api/overrides").json()["rules"]
     assert listed["id"] == made_["id"]
     assert len(listed["matches"]) == 20
+
+
+def test_rules_match_the_model_name_and_the_platform(client: TestClient) -> None:
+    devices = client.get("/api/topology").json()["devices"]
+    for test, value in (("model_name", "Catalyst 9200"), ("platform", "cisco_nxos")):
+        make(
+            client,
+            {
+                "name": f"On {value}",
+                "match": {"of": "device", test: [value]},
+                "kind": "label",
+                "key": test,
+                "value": value,
+                "by": "Pat",
+            },
+        )
+    rules = client.get("/api/overrides").json()["rules"]
+    listed = {r["name"]: len(r["matches"]) for r in rules}
+    assert listed == {
+        "On Catalyst 9200": sum(
+            d.get("model_name") == "Catalyst 9200" for d in devices
+        ),
+        "On cisco_nxos": sum(d.get("platform") == "cisco_nxos" for d in devices),
+    }
+    assert min(listed.values()) > 0
 
 
 def test_what_repeats_or_will_not_be_taken_is_refused(client: TestClient) -> None:
@@ -454,7 +479,7 @@ def test_what_repeats_or_will_not_be_taken_is_refused(client: TestClient) -> Non
 def test_hiding_by_rule_changes_the_topology_served(client: TestClient) -> None:
     body = {
         "name": "Quiet branches",
-        "match": {"of": "device", "platform": ["C9200-24T"]},
+        "match": {"of": "device", "pid": ["C9200-24T"]},
         "kind": "hide-status",
         "by": "Pat",
     }

@@ -517,6 +517,10 @@ do, as the details panel does.
 			{/if}
 			{#if external.network}<dt>{term(index, 'network')}</dt>
 				<dd>{@render networkLink(external.network)} {@render locked(of, 'network')}</dd>{/if}
+			{#if external.model_name}<dt>Model</dt>
+				<dd>{external.model_name} {@render locked(of, 'model_name')}</dd>{/if}
+			{#if external.pid}<dt>PID</dt>
+				<dd>{external.pid} {@render locked(of, 'pid')}</dd>{/if}
 			{#if external.platform}<dt>Platform</dt>
 				<dd>{external.platform} {@render locked(of, 'platform')}</dd>{/if}
 			{#if external.priority}<dt>Priority</dt>
@@ -828,7 +832,7 @@ do, as the details panel does.
 						{@const at = index.linksByNode.get(nodeKey({ external: e.name }))?.[0]}
 						<tr onclick={() => select({ kind: 'external', id: e.name }, true)}>
 							<td>{shown(e.name)}</td>
-							<td class="muted">{e.platform ?? ''}</td>
+							<td class="muted">{e.model_name ?? e.pid ?? ''}</td>
 							<td>
 								{#if at}{@render siteLink(siteOf(index, at.a.device))}{/if}
 							</td>

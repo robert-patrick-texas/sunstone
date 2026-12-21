@@ -882,6 +882,10 @@ the local time there.
 								<dd class="mono">{device.hostname}</dd>{/if}
 							{#if device.fqdn}<dt>FQDN</dt>
 								<dd class="mono">{device.fqdn}</dd>{/if}
+							{#if device.model_name}<dt>Model</dt>
+								<dd>{device.model_name} {@render locked(of, 'model_name')}</dd>{/if}
+							{#if device.pid}<dt>PID</dt>
+								<dd>{device.pid} {@render locked(of, 'pid')}</dd>{/if}
 							{#if device.platform}<dt>Platform</dt>
 								<dd>{device.platform} {@render locked(of, 'platform')}</dd>{/if}
 							{#if device.mgmt_ip}<dt>Management</dt>

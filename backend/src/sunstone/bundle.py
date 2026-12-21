@@ -9,7 +9,8 @@ import replaces the generated part, and the server takes it at its next start.
 What the import writes:
 
 - regions, sites with a code (D-13), their locations, and devices, each with
-  its ``hid``; a device's ``role`` comes from hirdir's ``function``;
+  its ``hid``; a device's ``role`` comes from hirdir's ``function``, and its
+  ``pid``, ``model_name`` and ``platform`` are hirdir's;
 - hirdir's carrier networks, as transports;
 - each circuit, as a WAN link from each device on its A side: to the device
   on its Z side, into the carrier network it ends in, or to an external node
@@ -357,6 +358,9 @@ def _device(
         site=site["code"],
         site_hid=site.get("hid"),
         role=ROLES.get(function or "", "access"),
+        pid=d.get("pid"),
+        model_name=d.get("model_name"),
+        platform=d.get("platform"),
         mgmt_ip=primary[0] if primary else None,
         location=place["name"] if place and place["site_id"] == site["id"] else None,
         priority="ignored" if state in ("maintenance", "disabled") else None,

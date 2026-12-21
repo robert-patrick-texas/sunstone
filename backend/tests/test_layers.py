@@ -88,7 +88,7 @@ def layered() -> dict:
                 "kind": "tenant",
                 "tenant": "Alpha",
                 "network": "red-alpha",
-                "platform": "TACLANE",
+                "model_name": "TACLANE",
             },
             {"name": "Acme Logistics", "kind": "partner"},
             {"name": "Nimbus Cloud", "kind": "application", "reached_over": ["INET"]},

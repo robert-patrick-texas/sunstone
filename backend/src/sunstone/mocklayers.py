@@ -107,16 +107,17 @@ SHOWS_NTU = {"Northwind Fiber", "Harbor Transit", MPLS_PROVIDER, REN_PROVIDER}
 LEC = "Pecos Bell"
 HUBS = ["DAL", "IAD"]
 BLACK_VLAN, GREY_VLAN = 30, 200
-PLATFORM = {
-    "wan": "ASR1001-X",
-    "wsw": "C9300X-24Y",
-    "core": "N9K-C9364C",
-    "dist": "C9500-48Y4C",
-    "acc": "C9300-48P",
-    "blu": "ISR4451-X",
-    "bl2": "ISR4451-X",
-    "gry": "ISR4431",
-    "gsw": "C9200-24T",
+# Each part's model: its PID, its name, and its platform (operating system family).
+MODEL = {
+    "wan": ("ASR1001-X", "ASR 1001-X", "cisco_ios"),
+    "wsw": ("C9300X-24Y", "Catalyst 9300X", "cisco_ios"),
+    "core": ("N9K-C9364C", "Nexus 9364C", "cisco_nxos"),
+    "dist": ("C9500-48Y4C", "Catalyst 9500", "cisco_ios"),
+    "acc": ("C9300-48P", "Catalyst 9300", "cisco_ios"),
+    "blu": ("ISR4451-X", "ISR 4451-X", "cisco_ios"),
+    "bl2": ("ISR4451-X", "ISR 4451-X", "cisco_ios"),
+    "gry": ("ISR4431", "ISR 4431", "cisco_ios"),
+    "gsw": ("C9200-24T", "Catalyst 9200", "cisco_ios"),
 }
 ROLE: dict[str, Role] = {
     "wan": "wan-edge",
@@ -186,12 +187,15 @@ class _Layers:
         name = f"{site.lower()}-{part}-{n:02d}"
         index = list(self.sites).index(site) + 1
         count = sum(d.site == site for d in self.devices) + 1
+        pid, model_name, platform = MODEL[part]
         self.devices.append(
             Device(
                 name=name,
                 site=site,
                 role=ROLE[part],
-                platform=PLATFORM[part],
+                pid=pid,
+                model_name=model_name,
+                platform=platform,
                 mgmt_ip=f"10.{index}.0.{count}",
             )
         )
@@ -382,7 +386,7 @@ class _Layers:
                 kind="tenant",
                 tenant=tenant,
                 network=f"red-{tenant.lower()}",
-                platform="Inline encryptor",
+                model_name="Inline encryptor",
             )
         )
         self.links.append(

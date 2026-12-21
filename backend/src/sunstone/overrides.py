@@ -35,7 +35,7 @@ the order they were made. One that has expired stops applying and is kept,
 to be renewed or withdrawn; a withdrawn one is kept too, for the handover.
 
 A rule is an override on everything that matches: every object of one kind
-that passes its tests (a name pattern, a site, a role, a platform, a tag),
+that passes its tests (a name pattern, a site, a role, a PID, a tag),
 or every port of the devices that do whose interface matches a pattern. It
 does what an override does (tags, labels, hiding, locks to one value, and
 on ports, ignoring neighbors whose names match or taking every row as one
@@ -139,10 +139,28 @@ APPLIES_TO: dict[OverrideKind, frozenset[TargetKind]] = {
 """What each kind of override can be made on."""
 LOCKABLE: dict[TargetKind, tuple[str, ...]] = {
     "site": ("region", "latitude", "longitude"),
-    "device": ("site", "role", "platform", "mgmt_ip", "location", "priority"),
+    "device": (
+        "site",
+        "role",
+        "pid",
+        "model_name",
+        "platform",
+        "mgmt_ip",
+        "location",
+        "priority",
+    ),
     "link": ("speed_mbps", "kind", "medium", "priority", "cable_id"),
     "lag": ("enterprise_id",),
-    "external": ("kind", "tenant", "network", "platform", "description", "priority"),
+    "external": (
+        "kind",
+        "tenant",
+        "network",
+        "pid",
+        "model_name",
+        "platform",
+        "description",
+        "priority",
+    ),
     "transport": ("kind", "carrier", "technology", "description"),
     "tunnel": ("technology", "enterprise_id"),
     "fabric": ("technology", "enterprise_id"),
@@ -333,6 +351,8 @@ TestField = Literal[
     "site",
     "region",
     "role",
+    "pid",
+    "model_name",
     "platform",
     "priority",
     "kind",
@@ -346,6 +366,8 @@ TEST_FIELDS: tuple[TestField, ...] = (
     "site",
     "region",
     "role",
+    "pid",
+    "model_name",
     "platform",
     "priority",
     "kind",
@@ -356,11 +378,40 @@ TEST_FIELDS: tuple[TestField, ...] = (
 )
 TESTS: dict[TargetKind, tuple[TestField, ...]] = {
     "site": ("name", "region", "tag"),
-    "device": ("name", "site", "region", "role", "platform", "priority", "tag"),
-    "port": ("name", "site", "region", "role", "platform", "tag", "interface"),
+    "device": (
+        "name",
+        "site",
+        "region",
+        "role",
+        "pid",
+        "model_name",
+        "platform",
+        "priority",
+        "tag",
+    ),
+    "port": (
+        "name",
+        "site",
+        "region",
+        "role",
+        "pid",
+        "model_name",
+        "platform",
+        "tag",
+        "interface",
+    ),
     "link": ("name", "site", "region", "role", "kind", "medium", "priority", "tag"),
     "lag": ("name", "site", "region", "tag"),
-    "external": ("name", "kind", "tenant", "platform", "priority", "tag"),
+    "external": (
+        "name",
+        "kind",
+        "tenant",
+        "pid",
+        "model_name",
+        "platform",
+        "priority",
+        "tag",
+    ),
     "transport": ("name", "kind", "tag"),
     "tunnel": ("name", "tag"),
     "fabric": ("name", "tag"),
@@ -411,7 +462,12 @@ class Match(_Record):
     """A region, or one it is in."""
     role: Patterns = []
     """A device's role; a link's roles at the edge."""
+    pid: Patterns = []
+    """A device's or external node's PID; a port's device's."""
+    model_name: Patterns = []
+    """Its model's name."""
     platform: Patterns = []
+    """Its operating system family, such as ``cisco_ios``."""
     priority: Patterns = []
     kind: Patterns = []
     """A link's, external node's, or transport's own kind."""

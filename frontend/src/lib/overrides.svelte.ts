@@ -79,10 +79,19 @@ export const APPLIES_TO: Record<OverrideKind, readonly TargetKind[]> = {
 /** The fields a lock can keep, on each kind of object. */
 export const LOCKABLE: Record<Exclude<TargetKind, 'port'>, readonly string[]> = {
 	site: ['region', 'latitude', 'longitude'],
-	device: ['site', 'role', 'platform', 'mgmt_ip', 'location', 'priority'],
+	device: ['site', 'role', 'pid', 'model_name', 'platform', 'mgmt_ip', 'location', 'priority'],
 	link: ['speed_mbps', 'kind', 'medium', 'priority', 'cable_id'],
 	lag: ['enterprise_id'],
-	external: ['kind', 'tenant', 'network', 'platform', 'description', 'priority'],
+	external: [
+		'kind',
+		'tenant',
+		'network',
+		'pid',
+		'model_name',
+		'platform',
+		'description',
+		'priority'
+	],
 	transport: ['kind', 'carrier', 'technology', 'description'],
 	tunnel: ['technology', 'enterprise_id'],
 	fabric: ['technology', 'enterprise_id'],
@@ -97,6 +106,8 @@ export const FIELD_LABEL: Record<string, string> = {
 	longitude: 'Longitude',
 	site: 'Site',
 	role: 'Role',
+	pid: 'PID',
+	model_name: 'Model',
 	platform: 'Platform',
 	mgmt_ip: 'Management IP',
 	location: 'Location',
@@ -734,6 +745,8 @@ export type TestField =
 	| 'site'
 	| 'region'
 	| 'role'
+	| 'pid'
+	| 'model_name'
 	| 'platform'
 	| 'priority'
 	| 'kind'
@@ -748,6 +761,8 @@ export const TEST_FIELDS: readonly TestField[] = [
 	'site',
 	'region',
 	'role',
+	'pid',
+	'model_name',
 	'platform',
 	'priority',
 	'kind',
@@ -765,11 +780,11 @@ export const TEST_FIELDS: readonly TestField[] = [
  */
 export const TESTS: Record<TargetKind, readonly TestField[]> = {
 	site: ['name', 'region', 'tag'],
-	device: ['name', 'site', 'region', 'role', 'platform', 'priority', 'tag'],
-	port: ['name', 'site', 'region', 'role', 'platform', 'tag', 'interface'],
+	device: ['name', 'site', 'region', 'role', 'pid', 'model_name', 'platform', 'priority', 'tag'],
+	port: ['name', 'site', 'region', 'role', 'pid', 'model_name', 'platform', 'tag', 'interface'],
 	link: ['name', 'site', 'region', 'role', 'kind', 'medium', 'priority', 'tag'],
 	lag: ['name', 'site', 'region', 'tag'],
-	external: ['name', 'kind', 'tenant', 'platform', 'priority', 'tag'],
+	external: ['name', 'kind', 'tenant', 'pid', 'model_name', 'platform', 'priority', 'tag'],
 	transport: ['name', 'kind', 'tag'],
 	tunnel: ['name', 'tag'],
 	fabric: ['name', 'tag'],
@@ -783,6 +798,8 @@ export const TEST_LABEL: Record<TestField, string> = {
 	site: 'Site',
 	region: 'Region',
 	role: 'Role',
+	pid: 'PID',
+	model_name: 'Model',
 	platform: 'Platform',
 	priority: 'Priority',
 	kind: 'Kind',
@@ -859,6 +876,8 @@ export function emptyMatch(of: TargetKind): Match {
 		site: [],
 		region: [],
 		role: [],
+		pid: [],
+		model_name: [],
 		platform: [],
 		priority: [],
 		kind: [],
@@ -881,6 +900,8 @@ const TEST_WORDS: Record<Exclude<TestField, 'interface'>, string> = {
 	site: 'at',
 	region: 'in',
 	role: 'with role',
+	pid: 'with PID',
+	model_name: 'of model',
 	platform: 'on platform',
 	priority: 'rated',
 	kind: 'of kind',
@@ -893,7 +914,7 @@ const TEST_WORDS: Record<Exclude<TestField, 'interface'>, string> = {
  * What a rule matches, in a sentence.
  *
  * @param m - The tests.
- * @returns "Every device with role access, on platform ISR4431 or C9200-24T";
+ * @returns "Every device with role access, with PID ISR4431 or C9200-24T";
  *   "Port Gi1/0/48 on every device with role access".
  */
 export function matchText(m: Match): string {
@@ -949,7 +970,7 @@ export function ruleName(r: Pick<RuleDraft, 'kind' | 'key' | 'value' | 'match'>)
 /**
  * A rule like an override on one object ("Make a rule like this…"): the
  * same kind, key, and value, on every object of its kind with the same
- * role and platform (a device, a port's device), region (a site), roles and
+ * role and PID (a device, a port's device), region (a site), roles and
  * kind (a link), or kind and tenant (an external node); anything else, by
  * its name, to widen.
  *
@@ -966,7 +987,7 @@ export function presetFrom(o: Override, index: TopologyIndex): RuleDraft {
 			const d = index.devices.get(t.id);
 			if (d) {
 				match.role = [d.role];
-				if (d.platform) match.platform = [d.platform];
+				if (d.pid) match.pid = [d.pid];
 			}
 			if (t.kind === 'port') match.interface = [shortInterface(t.interface ?? '')];
 			break;

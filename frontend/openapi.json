@@ -3117,6 +3117,28 @@
       ],
       "title": "Role"
      },
+     "pid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pid"
+     },
+     "model_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Name"
+     },
      "platform": {
       "anyOf": [
        {
@@ -3571,6 +3593,28 @@
       "type": "array",
       "title": "Reached Over",
       "default": []
+     },
+     "pid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pid"
+     },
+     "model_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Name"
      },
      "platform": {
       "anyOf": [
@@ -5519,6 +5563,28 @@
       "type": "array",
       "maxItems": 20,
       "title": "Role",
+      "default": []
+     },
+     "pid": {
+      "items": {
+       "type": "string",
+       "maxLength": 100,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Pid",
+      "default": []
+     },
+     "model_name": {
+      "items": {
+       "type": "string",
+       "maxLength": 100,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Model Name",
       "default": []
      },
      "platform": {
@@ -8146,7 +8212,7 @@
       "type": "string",
       "title": "Finding"
      },
-     "platform": {
+     "pid": {
       "anyOf": [
        {
         "type": "string"
@@ -8155,7 +8221,7 @@
         "type": "null"
        }
       ],
-      "title": "Platform"
+      "title": "Pid"
      }
     },
     "additionalProperties": false,

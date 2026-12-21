@@ -22,13 +22,13 @@ describe('what the topology suggests for a test', () => {
 	const index = indexTopology({
 		...structuredClone(layeredFixture),
 		regions: [{ name: 'South' }, { name: 'Americas' }],
-		devices: fixture.devices.map((d, i) => ({ ...d, platform: i % 2 ? 'ISR4431' : 'C9200-24T' }))
+		devices: fixture.devices.map((d, i) => ({ ...d, pid: i % 2 ? 'ISR4431' : 'C9200-24T' }))
 	});
 
-	it('gives site codes, regions, and platforms, each once and in order', () => {
+	it('gives site codes, regions, and PIDs, each once and in order', () => {
 		expect(suggestions(index, 'device', 'site')).toEqual(['A', 'B', 'C']);
 		expect(suggestions(index, 'site', 'region')).toEqual(['Americas', 'East', 'South']);
-		expect(suggestions(index, 'port', 'platform')).toEqual(['C9200-24T', 'ISR4431']);
+		expect(suggestions(index, 'port', 'pid')).toEqual(['C9200-24T', 'ISR4431']);
 	});
 
 	it("gives a link's roles at the edge, and internal for our own cables", () => {

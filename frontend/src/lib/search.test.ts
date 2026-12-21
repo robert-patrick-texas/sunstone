@@ -19,13 +19,13 @@ import {
 import { fixture, layeredFixture, link } from './test-fixture.ts';
 import { indexTopology } from './topology.ts';
 
-// The fixture with addresses, a platform, host names, and a circuit of its own.
+// The fixture with addresses, a PID, host names, and a circuit of its own.
 const index = indexTopology({
 	...structuredClone(fixture),
 	devices: fixture.devices.map((d, i) => ({
 		...d,
 		mgmt_ip: `10.${d.site === 'C' ? 2 : 1}.0.${i + 1}`,
-		platform: d.role === 'core' ? 'N9K-C9364C' : 'C9300-48P',
+		pid: d.role === 'core' ? 'N9K-C9364C' : 'C9300-48P',
 		...(d.name === 'c-wan-01' ? { hostname: 'brc-rtr1', fqdn: 'brc-rtr1.example.net' } : {})
 	})),
 	links: fixture.links.map((l) =>

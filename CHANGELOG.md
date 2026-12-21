@@ -7,13 +7,14 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
-## Milestone 37 (not released)
+## 0.16.0
 
 Sunstone now reads hirdir's bundle: `sunstone import` writes the part of the
 topology that comes from hirdir, beside Sunstone's own part. Records take
 hirdir's HID as their key, so what people save about a record stays with it
-when hirdir renames or replaces it. Read Additional Notes before you upgrade:
-every link id changes form.
+when hirdir renames or replaces it. A device's model takes hirdir's field
+names. Read Additional Notes before you upgrade: every link id changes form,
+and `platform` now means the operating system family.
 
 ### New
 
@@ -62,6 +63,14 @@ every link id changes form.
 
 ### Changed
 
+- A device's and an external node's `platform` held the model. They now
+  take hirdir's three fields: `pid`, the maker's product ID (`C9300-48P`);
+  `model_name`, the model's name for people (`Catalyst 9300`); and
+  `platform`, the operating system family (`cisco_ios`), as hirdir, NetBox,
+  and Nautobot name it. `sunstone import` copies all three from hirdir.
+  Details show Model, PID, and Platform, and rules, locks, and search take
+  each. In discovery, a neighbor's model as CDP gives it is `pid`, and the
+  simulator takes a device with `platform: cisco_nxos` as NX-OS.
 - A link's id is made of each end's device key, its HID or else its name,
   and its port in the one form used to compare ports:
   `r1:Te1/0/1--r2:Te1/0/49` is now
@@ -76,6 +85,11 @@ every link id changes form.
 - A topology that `sunstone check`, `sunstone import`, or the server
   refuses names each problem on a line of its own, without a copy of the
   input or a web link.
+- Every component and dependency is at its newest release, but TypeScript
+  and Svelte: Python 3.15.3, FastAPI 0.168.3, Uvicorn 0.58.0, PyYAML 6.0.5,
+  SvelteKit 3.5.3, Vite 8.4.4, MapLibre 6.23.0, and Playwright 1.66.1;
+  ruff 0.17.8 and ty 1.5.0; Node.js 26.15.1; and in the package build,
+  uv 0.14.0 and nfpm 2.49.2.
 
 ### Additional Notes
 
@@ -87,9 +101,65 @@ every link id changes form.
 - A saved handover stays as it was at its shift change. An expected mark on
   a discovery finding that names a device, such as one not seen, is lost
   when hirdir renames the device.
+- Before you upgrade, move each `platform` in your topology file to `pid`
+  or `model_name`, on devices and external nodes. Nothing converts it, and
+  Sunstone would read the old value as an operating system family.
+- A rule or a lock on `platform` made before is not converted either: it
+  now tests or keeps the operating system family. Withdraw it, and make it
+  again on `pid` or `model_name`.
 - Groups and operators are not imported yet (SI-06, SI-07). A device's role
   comes from hirdir's function by a table in the code, until SI-04 puts it
   in the settings.
+- TypeScript is held at 6.0.3. 7.1.2 failed: svelte-check 4.8.1 checks
+  Svelte files under TypeScript 7 only through a content mapper, and
+  openapi-typescript 7.13.0 stops, since it needs the compiler API that 7
+  no longer has.
+- Svelte is held at 5.61.1. 5.62.0 and 5.63.0 mark the `class:` directive
+  as deprecated, and the check fails on the warnings. The fix is to move
+  each `class:` to the `class` attribute.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 41 | 13,158 | 5,093 | 2,959 |
+| Backend tests | 31 | 9,513 | 413 | 1,409 |
+| Web UI tests | 38 | 5,358 | 101 | 503 |
+| Browser tests and benchmarks | 23 | 2,304 | 179 | 248 |
+| Web UI | 105 | 21,403 | 4,496 | 1,242 |
+| Packaging and CI | 15 | 784 | 240 | 94 |
+| Tools | 36 | 2,901 | 2,624 | 1,332 |
+| Documentation | 9 | 2,079 | 0 | 328 |
+| **Total** | **298** | **57,500** | **13,146** | **8,115** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
+
+### Versions
+
+| Component | Old (0.15.0) | New (0.16.0) |
+|---|---|---|
+| Sunstone | 0.15.0 | **0.16.0** |
+| Python | 3.15.3 | 3.15.3 |
+| FastAPI | 0.168.1 | **0.168.3** |
+| Starlette | 1.10.0 | **1.11.2** |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.58.0 | 0.58.0 |
+| PyYAML | 6.0.5 | 6.0.5 |
+| Node.js (builds the web UI) | 26.15.0 | **26.15.1** |
+| Svelte | 5.61.1 | 5.61.1 |
+| SvelteKit | 3.5.3 | 3.5.3 |
+| Vite | 8.4.4 | 8.4.4 |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.22.0 | **6.23.0** |
+| Cytoscape.js | 3.35.1 | 3.35.1 |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.7 | **0.17.8** |
+| ty | 1.4.0 | **1.5.0** |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.66.0 | **1.66.1** |
+| uv (package build) | 0.13.16 | **0.14.0** |
+| nfpm (package build) | 2.49.2 | 2.49.2 |
+| Ubuntu (package target) | 26.04 | 26.04 |
 
 ## 0.15.0
 

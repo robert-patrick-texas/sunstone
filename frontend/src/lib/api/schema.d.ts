@@ -1395,6 +1395,10 @@ export interface components {
              * @enum {string}
              */
             role: "wan-edge" | "core" | "distribution" | "access";
+            /** Pid */
+            pid?: string | null;
+            /** Model Name */
+            model_name?: string | null;
             /** Platform */
             platform?: string | null;
             /** Mgmt Ip */
@@ -1573,6 +1577,10 @@ export interface components {
              * @default []
              */
             reached_over: string[];
+            /** Pid */
+            pid?: string | null;
+            /** Model Name */
+            model_name?: string | null;
             /** Platform */
             platform?: string | null;
             /** Description */
@@ -2331,6 +2339,16 @@ export interface components {
              * @default []
              */
             role: string[];
+            /**
+             * Pid
+             * @default []
+             */
+            pid: string[];
+            /**
+             * Model Name
+             * @default []
+             */
+            model_name: string[];
             /**
              * Platform
              * @default []
@@ -3343,8 +3361,8 @@ export interface components {
             known: boolean;
             /** Finding */
             finding: string;
-            /** Platform */
-            platform?: string | null;
+            /** Pid */
+            pid?: string | null;
         };
         /**
          * SegmentIds

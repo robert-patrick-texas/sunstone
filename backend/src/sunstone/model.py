@@ -248,7 +248,12 @@ class Device(_Keyed):
     """The HIDs of the hardware it took the place of (D-03): what was saved
     under them moves to its own."""
     role: Role
+    pid: str | None = None
+    """The maker's product ID for its model, such as ``C9300-48P``."""
+    model_name: str | None = None
+    """Its model's name for people, such as ``Catalyst 9300``."""
     platform: str | None = None
+    """Its operating system family, such as ``cisco_ios``."""
     mgmt_ip: str | None = None
     location: str | None = None
     """The location at its site it is in, if the site has locations."""
@@ -533,7 +538,12 @@ class External(_Record):
     """The named network it is part of, such as a tenant's network."""
     reached_over: list[str] = []
     """Transports it is reached across, as a cloud is over the Internet."""
+    pid: str | None = None
+    """The maker's product ID for its model."""
+    model_name: str | None = None
+    """Its model's name for people, such as ``Inline encryptor``."""
     platform: str | None = None
+    """Its operating system family."""
     description: str | None = None
     tags: list[str] = []
     priority: Priority | None = None

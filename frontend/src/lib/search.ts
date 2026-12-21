@@ -332,10 +332,12 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const e = index.externals.get(item.id);
 		if (!e) return null;
 		const kind = term(index, e.kind);
-		const detail = [kind, e.tenant, e.platform, e.description];
+		const detail = [kind, e.tenant, e.model_name, e.pid, e.description];
 		return entry(head(shown(e.name), detail.filter(Boolean).join(' · ')), target, [
 			...field(e.name, NAME),
 			...field(e.tenant, ALIAS),
+			...field(e.pid, PART),
+			...field(e.model_name, PART),
 			...field(e.platform, PART),
 			...field(e.description, CONTEXT, 'words'),
 			...words(e.kind),
@@ -464,6 +466,8 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 				...field(device.hostname, NAME),
 				...field(device.fqdn, NAME),
 				...field(device.mgmt_ip, NAME, 'start'),
+				...field(device.pid, PART),
+				...field(device.model_name, PART),
 				...field(device.platform, PART),
 				...field(ROLE_LABEL[device.role], CONTEXT, 'words'),
 				...field(device.site, CONTEXT),

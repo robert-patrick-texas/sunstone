@@ -141,11 +141,12 @@ PROVIDERS = [
     "Mesa Carrier",
     "Harbor Transit",
 ]
-PLATFORMS: dict[Role, str] = {
-    "wan-edge": "ASR1001-X",
-    "core": "N9K-C9364C",
-    "distribution": "C9500-48Y4C",
-    "access": "C9300-48P",
+# Each role's model: its PID, its name, and its platform (operating system family).
+MODELS: dict[Role, tuple[str, str, str]] = {
+    "wan-edge": ("ASR1001-X", "ASR 1001-X", "cisco_ios"),
+    "core": ("N9K-C9364C", "Nexus 9364C", "cisco_nxos"),
+    "distribution": ("C9500-48Y4C", "Catalyst 9500", "cisco_ios"),
+    "access": ("C9300-48P", "Catalyst 9300", "cisco_ios"),
 }
 NAME_PART: dict[Role, str] = {
     "wan-edge": "wan",
@@ -256,12 +257,15 @@ class _Builder:
         self._per_site[site.code] += 1
         name = f"{site.code.lower()}-{NAME_PART[role]}-{n:02d}"
         mgmt_ip = f"10.{self._site_index[site.code]}.0.{self._per_site[site.code]}"
+        pid, model_name, platform = MODELS[role]
         self.devices.append(
             Device(
                 name=name,
                 site=site.code,
                 role=role,
-                platform=PLATFORMS[role],
+                pid=pid,
+                model_name=model_name,
+                platform=platform,
                 mgmt_ip=mgmt_ip,
             )
         )

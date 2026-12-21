@@ -104,17 +104,17 @@ describe('what rules do on the objects they apply on', () => {
 	});
 
 	it("gives a rule's lock, and what the topology says, where none of the object's own applies", () => {
-		const r = rule({ kind: 'lock', key: 'platform', value: 'C9300' }, [acc1, acc2]);
+		const r = rule({ kind: 'lock', key: 'pid', value: 'C9300' }, [acc1, acc2]);
 		r.matches[0] = { target: acc1, topology_value: '' };
 		overrides.rules = [r];
-		overrides.list = [own(acc2, 'lock', { key: 'platform', value: 'Own', state: 'expired' })];
-		expect(lockOf(acc1, 'platform')?.rule?.id).toBe(r.id);
-		expect(lockOf(acc1, 'platform')?.topology_value).toBe('');
+		overrides.list = [own(acc2, 'lock', { key: 'pid', value: 'Own', state: 'expired' })];
+		expect(lockOf(acc1, 'pid')?.rule?.id).toBe(r.id);
+		expect(lockOf(acc1, 'pid')?.topology_value).toBe('');
 		// A rule's lock that applies comes before the object's own expired one…
-		expect(lockOf(acc2, 'platform')?.rule?.id).toBe(r.id);
+		expect(lockOf(acc2, 'pid')?.rule?.id).toBe(r.id);
 		// …which is still given where no lock applies, to renew.
 		overrides.rules = [];
-		expect(lockOf(acc2, 'platform')?.value).toBe('Own');
+		expect(lockOf(acc2, 'pid')?.value).toBe('Own');
 	});
 
 	it('leaves rules on ports to discovery, and lists them on the device', () => {
@@ -161,8 +161,8 @@ describe('rules in words', () => {
 	it('says what a rule matches', () => {
 		expect(matchText(emptyMatch('site'))).toBe('Every site');
 		expect(
-			matchText({ ...emptyMatch('device'), role: ['access'], platform: ['ISR4431', 'C9200-24T'] })
-		).toBe('Every device with role access, on platform ISR4431 or C9200-24T');
+			matchText({ ...emptyMatch('device'), role: ['access'], pid: ['ISR4431', 'C9200-24T'] })
+		).toBe('Every device with role access, with PID ISR4431 or C9200-24T');
 		expect(
 			matchText({
 				...emptyMatch('port'),
@@ -194,7 +194,7 @@ describe('rules in words', () => {
 });
 
 describe('making a rule like an override', () => {
-	it('matches by the role and platform of a port’s device, and the port', () => {
+	it('matches by the role and PID of a port’s device, and the port', () => {
 		const o = own(target('port', 'c-acc-01', 'GigabitEthernet1/0/48'), 'ignore-neighbor', {
 			value: 'c-acc-02'
 		});

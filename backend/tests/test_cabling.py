@@ -37,7 +37,7 @@ def test_drift_is_seeded_once_of_each_kind_and_stays_put(
 ) -> None:
     assert [len(cabling.hidden), len(cabling.moved), len(cabling.rewired)] == [1, 1, 1]
     assert len(cabling.silent) == 1
-    assert [c.platform is not None for c in cabling.extra] == [False, True]
+    assert [c.pid is not None for c in cabling.extra] == [False, True]
     again = Cabling(topology, watched=set(monitored(topology)))
     assert again.cables == cabling.cables
     # The moved and rewired links each leave a documented port without a cable.

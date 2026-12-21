@@ -25,127 +25,148 @@ sites:
 - {code: RDU, name: Raleigh, region: Southeast, latitude: 35.7796, longitude: -78.6382, time_zone: America/New_York}
 - {code: ANX, name: Annex, region: South, time_zone: America/Chicago}
 devices:
-- {name: dal-wan-01, hostname: DAL-WAN-01, fqdn: dal-wan-01.dal.example.net, site: DAL, role: wan-edge, platform: ASR1001-X,
-  mgmt_ip: 10.1.0.1, location: Hall A}
-- {name: dal-wan-02, hostname: DAL-WAN-02, fqdn: dal-wan-02.dal.example.net, site: DAL, role: wan-edge, platform: ASR1001-X,
-  mgmt_ip: 10.1.0.2, location: Hall A}
-- {name: dal-core-01, site: DAL, role: core, platform: N9K-C9364C, mgmt_ip: 10.1.0.3, location: Hall A}
-- {name: dal-core-02, site: DAL, role: core, platform: N9K-C9364C, mgmt_ip: 10.1.0.4, location: Hall A}
-- {name: dal-dist-01, site: DAL, role: distribution, platform: C9500-48Y4C, mgmt_ip: 10.1.0.5, location: Hall B}
-- {name: dal-dist-02, site: DAL, role: distribution, platform: C9500-48Y4C, mgmt_ip: 10.1.0.6, location: Hall B}
-- {name: dal-acc-01, site: DAL, role: access, platform: C9300-48P, mgmt_ip: 10.1.0.7, location: Hall B}
-- {name: dal-acc-02, site: DAL, role: access, platform: C9300-48P, mgmt_ip: 10.1.0.8, location: Hall B}
-- {name: dal-acc-03, site: DAL, role: access, platform: C9300-48P, mgmt_ip: 10.1.0.9, location: Hall B}
-- {name: dal-blu-01, site: DAL, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.1.0.10, location: Hall A}
-- {name: dal-gry-01, site: DAL, role: distribution, platform: ISR4431, mgmt_ip: 10.1.0.11, location: Hall B}
-- {name: dal-gsw-01, site: DAL, role: access, platform: C9200-24T, mgmt_ip: 10.1.0.12, location: Hall B}
-- {name: dal-bl2-01, site: DAL, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.1.0.13, location: Hall A}
-- {name: iad-wan-01, hostname: IAD-WAN-01, fqdn: iad-wan-01.iad.example.net, site: IAD, role: wan-edge, platform: ASR1001-X,
-  mgmt_ip: 10.2.0.1, location: Hall A}
-- {name: iad-wan-02, hostname: IAD-WAN-02, fqdn: iad-wan-02.iad.example.net, site: IAD, role: wan-edge, platform: ASR1001-X,
-  mgmt_ip: 10.2.0.2, location: Hall A}
-- {name: iad-core-01, site: IAD, role: core, platform: N9K-C9364C, mgmt_ip: 10.2.0.3, location: Hall A}
-- {name: iad-core-02, site: IAD, role: core, platform: N9K-C9364C, mgmt_ip: 10.2.0.4, location: Hall A}
-- {name: iad-dist-01, site: IAD, role: distribution, platform: C9500-48Y4C, mgmt_ip: 10.2.0.5, location: Hall B}
-- {name: iad-dist-02, site: IAD, role: distribution, platform: C9500-48Y4C, mgmt_ip: 10.2.0.6, location: Hall B}
-- {name: iad-acc-01, site: IAD, role: access, platform: C9300-48P, mgmt_ip: 10.2.0.7, location: Hall B}
-- {name: iad-acc-02, site: IAD, role: access, platform: C9300-48P, mgmt_ip: 10.2.0.8, location: Hall B}
-- {name: iad-acc-03, site: IAD, role: access, platform: C9300-48P, mgmt_ip: 10.2.0.9, location: Hall B}
-- {name: iad-blu-01, site: IAD, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.2.0.10, location: Hall A}
-- {name: iad-gry-01, site: IAD, role: distribution, platform: ISR4431, mgmt_ip: 10.2.0.11, location: Hall B}
-- {name: iad-gsw-01, site: IAD, role: access, platform: C9200-24T, mgmt_ip: 10.2.0.12, location: Hall B}
-- {name: aus-wan-01, site: AUS, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.4.0.1}
-- {name: aus-wan-02, site: AUS, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.4.0.2}
-- {name: aus-acc-01, site: AUS, role: access, platform: C9300-48P, mgmt_ip: 10.4.0.3}
-- {name: sat-wan-01, site: SAT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.5.0.1}
-- {name: sat-wan-02, site: SAT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.5.0.2}
-- {name: sat-acc-01, site: SAT, role: access, platform: C9300-48P, mgmt_ip: 10.5.0.3}
-- {name: sat-acc-02, site: SAT, role: access, platform: C9300-48P, mgmt_ip: 10.5.0.4}
-- {name: sat-acc-03, site: SAT, role: access, platform: C9300-48P, mgmt_ip: 10.5.0.5}
-- {name: elp-wan-01, site: ELP, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.7.0.1}
-- {name: elp-wan-02, site: ELP, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.7.0.2}
-- {name: elp-acc-01, site: ELP, role: access, platform: C9300-48P, mgmt_ip: 10.7.0.3}
-- {name: elp-acc-02, site: ELP, role: access, platform: C9300-48P, mgmt_ip: 10.7.0.4}
-- {name: elp-acc-03, site: ELP, role: access, platform: C9300-48P, mgmt_ip: 10.7.0.5}
-- {name: lit-wan-01, site: LIT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.10.0.1}
-- {name: lit-wan-02, site: LIT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.10.0.2}
-- {name: lit-acc-01, site: LIT, role: access, platform: C9300-48P, mgmt_ip: 10.10.0.3}
-- {name: lit-acc-02, site: LIT, role: access, platform: C9300-48P, mgmt_ip: 10.10.0.4}
-- {name: lit-acc-03, site: LIT, role: access, platform: C9300-48P, mgmt_ip: 10.10.0.5}
-- {name: msy-wan-01, site: MSY, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.11.0.1}
-- {name: msy-wan-02, site: MSY, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.11.0.2}
-- {name: msy-acc-01, site: MSY, role: access, platform: C9300-48P, mgmt_ip: 10.11.0.3}
-- {name: msy-acc-02, site: MSY, role: access, platform: C9300-48P, mgmt_ip: 10.11.0.4}
-- {name: bhm-wan-01, site: BHM, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.16.0.1}
-- {name: bhm-wan-02, site: BHM, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.16.0.2}
-- {name: bhm-acc-01, site: BHM, role: access, platform: C9300-48P, mgmt_ip: 10.16.0.3}
-- {name: mco-wan-01, site: MCO, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.18.0.1}
-- {name: mco-wan-02, site: MCO, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.18.0.2}
-- {name: mco-acc-01, site: MCO, role: access, platform: C9300-48P, mgmt_ip: 10.18.0.3}
-- {name: mco-acc-02, site: MCO, role: access, platform: C9300-48P, mgmt_ip: 10.18.0.4}
-- {name: mco-acc-03, site: MCO, role: access, platform: C9300-48P, mgmt_ip: 10.18.0.5}
-- {name: mia-wan-01, site: MIA, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.20.0.1}
-- {name: mia-wan-02, site: MIA, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.20.0.2}
-- {name: mia-acc-01, site: MIA, role: access, platform: C9300-48P, mgmt_ip: 10.20.0.3}
-- {name: mia-acc-02, site: MIA, role: access, platform: C9300-48P, mgmt_ip: 10.20.0.4}
-- {name: atl-wan-01, site: ATL, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.15.0.1}
-- {name: atl-wan-02, site: ATL, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.15.0.2}
-- {name: atl-acc-01, site: ATL, role: access, platform: C9300-48P, mgmt_ip: 10.15.0.3}
-- {name: atl-acc-02, site: ATL, role: access, platform: C9300-48P, mgmt_ip: 10.15.0.4}
-- {name: okc-wan-01, site: OKC, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.8.0.1}
-- {name: okc-wan-02, site: OKC, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.8.0.2}
-- {name: okc-acc-01, site: OKC, role: access, platform: C9300-48P, mgmt_ip: 10.8.0.3}
-- {name: okc-acc-02, site: OKC, role: access, platform: C9300-48P, mgmt_ip: 10.8.0.4}
-- {name: okc-acc-03, site: OKC, role: access, platform: C9300-48P, mgmt_ip: 10.8.0.5}
-- {name: clt-wan-01, site: CLT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.21.0.1}
-- {name: clt-wan-02, site: CLT, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.21.0.2}
-- {name: clt-acc-01, site: CLT, role: access, platform: C9300-48P, mgmt_ip: 10.21.0.3}
-- {name: tul-wan-01, site: TUL, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.9.0.1}
-- {name: tul-acc-01, site: TUL, role: access, platform: C9300-48P, mgmt_ip: 10.9.0.2}
-- {name: tul-acc-02, site: TUL, role: access, platform: C9300-48P, mgmt_ip: 10.9.0.3}
-- {name: btr-wan-01, site: BTR, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.12.0.1}
-- {name: btr-acc-01, site: BTR, role: access, platform: C9300-48P, mgmt_ip: 10.12.0.2}
-- {name: btr-acc-02, site: BTR, role: access, platform: C9300-48P, mgmt_ip: 10.12.0.3}
-- {name: jax-wan-01, site: JAX, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.17.0.1}
-- {name: jax-acc-01, site: JAX, role: access, platform: C9300-48P, mgmt_ip: 10.17.0.2}
-- {name: jax-acc-02, site: JAX, role: access, platform: C9300-48P, mgmt_ip: 10.17.0.3}
-- {name: jax-acc-03, site: JAX, role: access, platform: C9300-48P, mgmt_ip: 10.17.0.4}
-- {name: rdu-wan-01, site: RDU, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.22.0.1}
-- {name: rdu-acc-01, site: RDU, role: access, platform: C9300-48P, mgmt_ip: 10.22.0.2}
-- {name: ftw-wan-01, site: FTW, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.6.0.1}
-- {name: ftw-acc-01, site: FTW, role: access, platform: C9300-48P, mgmt_ip: 10.6.0.2}
-- {name: mem-wan-01, site: MEM, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.13.0.1}
-- {name: mem-acc-01, site: MEM, role: access, platform: C9300-48P, mgmt_ip: 10.13.0.2}
-- {name: mem-acc-02, site: MEM, role: access, platform: C9300-48P, mgmt_ip: 10.13.0.3}
-- {name: bna-wan-01, site: BNA, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.14.0.1}
-- {name: bna-acc-01, site: BNA, role: access, platform: C9300-48P, mgmt_ip: 10.14.0.2}
-- {name: bna-acc-02, site: BNA, role: access, platform: C9300-48P, mgmt_ip: 10.14.0.3}
-- {name: hou-wsw-01, site: HOU, role: wan-edge, platform: C9300X-24Y, mgmt_ip: 10.3.0.1}
-- {name: hou-wsw-02, site: HOU, role: wan-edge, platform: C9300X-24Y, mgmt_ip: 10.3.0.2}
-- {name: hou-blu-01, site: HOU, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.3.0.3}
-- {name: hou-gry-01, site: HOU, role: distribution, platform: ISR4431, mgmt_ip: 10.3.0.4}
-- {name: hou-gsw-01, site: HOU, role: access, platform: C9200-24T, mgmt_ip: 10.3.0.5}
-- {name: tpa-wsw-01, site: TPA, role: wan-edge, platform: C9300X-24Y, mgmt_ip: 10.19.0.1}
-- {name: tpa-gsw-01, site: TPA, role: access, platform: C9200-24T, mgmt_ip: 10.19.0.2}
-- {name: tpa-gry-01, site: TPA, role: distribution, platform: ISR4431, mgmt_ip: 10.19.0.3}
-- {name: atl-blu-01, site: ATL, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.15.0.5}
-- {name: atl-gry-01, site: ATL, role: distribution, platform: ISR4431, mgmt_ip: 10.15.0.6}
-- {name: atl-gsw-01, site: ATL, role: access, platform: C9200-24T, mgmt_ip: 10.15.0.7}
-- {name: okc-blu-01, site: OKC, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.8.0.6}
-- {name: okc-gry-01, site: OKC, role: distribution, platform: ISR4431, mgmt_ip: 10.8.0.7}
-- {name: okc-gsw-01, site: OKC, role: access, platform: C9200-24T, mgmt_ip: 10.8.0.8}
-- {name: clt-blu-01, site: CLT, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.21.0.4}
-- {name: clt-gry-01, site: CLT, role: distribution, platform: ISR4431, mgmt_ip: 10.21.0.5}
-- {name: clt-gsw-01, site: CLT, role: access, platform: C9200-24T, mgmt_ip: 10.21.0.6}
-- {name: mem-bl2-01, site: MEM, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.13.0.4}
-- {name: mem-gry-01, site: MEM, role: distribution, platform: ISR4431, mgmt_ip: 10.13.0.5}
-- {name: mem-gsw-01, site: MEM, role: access, platform: C9200-24T, mgmt_ip: 10.13.0.6}
-- {name: bna-bl2-01, site: BNA, role: wan-edge, platform: ISR4451-X, mgmt_ip: 10.14.0.4}
-- {name: bna-gry-01, site: BNA, role: distribution, platform: ISR4431, mgmt_ip: 10.14.0.5}
-- {name: bna-gsw-01, site: BNA, role: access, platform: C9200-24T, mgmt_ip: 10.14.0.6}
-- {name: rdu-gry-01, site: RDU, role: distribution, platform: ISR4431, mgmt_ip: 10.22.0.3}
-- {name: rdu-gsw-01, site: RDU, role: access, platform: C9200-24T, mgmt_ip: 10.22.0.4}
-- {name: anx-wan-01, site: ANX, role: wan-edge, platform: ASR1001-X, mgmt_ip: 10.23.0.1}
+- {name: dal-wan-01, hostname: DAL-WAN-01, fqdn: dal-wan-01.dal.example.net, site: DAL, role: wan-edge, pid: ASR1001-X, model_name: ASR
+    1001-X, platform: cisco_ios, mgmt_ip: 10.1.0.1, location: Hall A}
+- {name: dal-wan-02, hostname: DAL-WAN-02, fqdn: dal-wan-02.dal.example.net, site: DAL, role: wan-edge, pid: ASR1001-X, model_name: ASR
+    1001-X, platform: cisco_ios, mgmt_ip: 10.1.0.2, location: Hall A}
+- {name: dal-core-01, site: DAL, role: core, pid: N9K-C9364C, model_name: Nexus 9364C, platform: cisco_nxos, mgmt_ip: 10.1.0.3,
+  location: Hall A}
+- {name: dal-core-02, site: DAL, role: core, pid: N9K-C9364C, model_name: Nexus 9364C, platform: cisco_nxos, mgmt_ip: 10.1.0.4,
+  location: Hall A}
+- {name: dal-dist-01, site: DAL, role: distribution, pid: C9500-48Y4C, model_name: Catalyst 9500, platform: cisco_ios, mgmt_ip: 10.1.0.5,
+  location: Hall B}
+- {name: dal-dist-02, site: DAL, role: distribution, pid: C9500-48Y4C, model_name: Catalyst 9500, platform: cisco_ios, mgmt_ip: 10.1.0.6,
+  location: Hall B}
+- {name: dal-acc-01, site: DAL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.1.0.7,
+  location: Hall B}
+- {name: dal-acc-02, site: DAL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.1.0.8,
+  location: Hall B}
+- {name: dal-acc-03, site: DAL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.1.0.9,
+  location: Hall B}
+- {name: dal-blu-01, site: DAL, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.1.0.10,
+  location: Hall A}
+- {name: dal-gry-01, site: DAL, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.1.0.11,
+  location: Hall B}
+- {name: dal-gsw-01, site: DAL, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.1.0.12,
+  location: Hall B}
+- {name: dal-bl2-01, site: DAL, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.1.0.13,
+  location: Hall A}
+- {name: iad-wan-01, hostname: IAD-WAN-01, fqdn: iad-wan-01.iad.example.net, site: IAD, role: wan-edge, pid: ASR1001-X, model_name: ASR
+    1001-X, platform: cisco_ios, mgmt_ip: 10.2.0.1, location: Hall A}
+- {name: iad-wan-02, hostname: IAD-WAN-02, fqdn: iad-wan-02.iad.example.net, site: IAD, role: wan-edge, pid: ASR1001-X, model_name: ASR
+    1001-X, platform: cisco_ios, mgmt_ip: 10.2.0.2, location: Hall A}
+- {name: iad-core-01, site: IAD, role: core, pid: N9K-C9364C, model_name: Nexus 9364C, platform: cisco_nxos, mgmt_ip: 10.2.0.3,
+  location: Hall A}
+- {name: iad-core-02, site: IAD, role: core, pid: N9K-C9364C, model_name: Nexus 9364C, platform: cisco_nxos, mgmt_ip: 10.2.0.4,
+  location: Hall A}
+- {name: iad-dist-01, site: IAD, role: distribution, pid: C9500-48Y4C, model_name: Catalyst 9500, platform: cisco_ios, mgmt_ip: 10.2.0.5,
+  location: Hall B}
+- {name: iad-dist-02, site: IAD, role: distribution, pid: C9500-48Y4C, model_name: Catalyst 9500, platform: cisco_ios, mgmt_ip: 10.2.0.6,
+  location: Hall B}
+- {name: iad-acc-01, site: IAD, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.2.0.7,
+  location: Hall B}
+- {name: iad-acc-02, site: IAD, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.2.0.8,
+  location: Hall B}
+- {name: iad-acc-03, site: IAD, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.2.0.9,
+  location: Hall B}
+- {name: iad-blu-01, site: IAD, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.2.0.10,
+  location: Hall A}
+- {name: iad-gry-01, site: IAD, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.2.0.11,
+  location: Hall B}
+- {name: iad-gsw-01, site: IAD, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.2.0.12,
+  location: Hall B}
+- {name: aus-wan-01, site: AUS, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.4.0.1}
+- {name: aus-wan-02, site: AUS, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.4.0.2}
+- {name: aus-acc-01, site: AUS, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.4.0.3}
+- {name: sat-wan-01, site: SAT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.5.0.1}
+- {name: sat-wan-02, site: SAT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.5.0.2}
+- {name: sat-acc-01, site: SAT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.5.0.3}
+- {name: sat-acc-02, site: SAT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.5.0.4}
+- {name: sat-acc-03, site: SAT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.5.0.5}
+- {name: elp-wan-01, site: ELP, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.7.0.1}
+- {name: elp-wan-02, site: ELP, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.7.0.2}
+- {name: elp-acc-01, site: ELP, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.7.0.3}
+- {name: elp-acc-02, site: ELP, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.7.0.4}
+- {name: elp-acc-03, site: ELP, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.7.0.5}
+- {name: lit-wan-01, site: LIT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.10.0.1}
+- {name: lit-wan-02, site: LIT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.10.0.2}
+- {name: lit-acc-01, site: LIT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.10.0.3}
+- {name: lit-acc-02, site: LIT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.10.0.4}
+- {name: lit-acc-03, site: LIT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.10.0.5}
+- {name: msy-wan-01, site: MSY, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.11.0.1}
+- {name: msy-wan-02, site: MSY, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.11.0.2}
+- {name: msy-acc-01, site: MSY, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.11.0.3}
+- {name: msy-acc-02, site: MSY, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.11.0.4}
+- {name: bhm-wan-01, site: BHM, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.16.0.1}
+- {name: bhm-wan-02, site: BHM, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.16.0.2}
+- {name: bhm-acc-01, site: BHM, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.16.0.3}
+- {name: mco-wan-01, site: MCO, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.18.0.1}
+- {name: mco-wan-02, site: MCO, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.18.0.2}
+- {name: mco-acc-01, site: MCO, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.18.0.3}
+- {name: mco-acc-02, site: MCO, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.18.0.4}
+- {name: mco-acc-03, site: MCO, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.18.0.5}
+- {name: mia-wan-01, site: MIA, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.20.0.1}
+- {name: mia-wan-02, site: MIA, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.20.0.2}
+- {name: mia-acc-01, site: MIA, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.20.0.3}
+- {name: mia-acc-02, site: MIA, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.20.0.4}
+- {name: atl-wan-01, site: ATL, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.15.0.1}
+- {name: atl-wan-02, site: ATL, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.15.0.2}
+- {name: atl-acc-01, site: ATL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.15.0.3}
+- {name: atl-acc-02, site: ATL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.15.0.4}
+- {name: okc-wan-01, site: OKC, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.8.0.1}
+- {name: okc-wan-02, site: OKC, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.8.0.2}
+- {name: okc-acc-01, site: OKC, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.8.0.3}
+- {name: okc-acc-02, site: OKC, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.8.0.4}
+- {name: okc-acc-03, site: OKC, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.8.0.5}
+- {name: clt-wan-01, site: CLT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.21.0.1}
+- {name: clt-wan-02, site: CLT, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.21.0.2}
+- {name: clt-acc-01, site: CLT, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.21.0.3}
+- {name: tul-wan-01, site: TUL, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.9.0.1}
+- {name: tul-acc-01, site: TUL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.9.0.2}
+- {name: tul-acc-02, site: TUL, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.9.0.3}
+- {name: btr-wan-01, site: BTR, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.12.0.1}
+- {name: btr-acc-01, site: BTR, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.12.0.2}
+- {name: btr-acc-02, site: BTR, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.12.0.3}
+- {name: jax-wan-01, site: JAX, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.17.0.1}
+- {name: jax-acc-01, site: JAX, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.17.0.2}
+- {name: jax-acc-02, site: JAX, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.17.0.3}
+- {name: jax-acc-03, site: JAX, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.17.0.4}
+- {name: rdu-wan-01, site: RDU, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.22.0.1}
+- {name: rdu-acc-01, site: RDU, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.22.0.2}
+- {name: ftw-wan-01, site: FTW, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.6.0.1}
+- {name: ftw-acc-01, site: FTW, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.6.0.2}
+- {name: mem-wan-01, site: MEM, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.13.0.1}
+- {name: mem-acc-01, site: MEM, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.13.0.2}
+- {name: mem-acc-02, site: MEM, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.13.0.3}
+- {name: bna-wan-01, site: BNA, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.14.0.1}
+- {name: bna-acc-01, site: BNA, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.14.0.2}
+- {name: bna-acc-02, site: BNA, role: access, pid: C9300-48P, model_name: Catalyst 9300, platform: cisco_ios, mgmt_ip: 10.14.0.3}
+- {name: hou-wsw-01, site: HOU, role: wan-edge, pid: C9300X-24Y, model_name: Catalyst 9300X, platform: cisco_ios, mgmt_ip: 10.3.0.1}
+- {name: hou-wsw-02, site: HOU, role: wan-edge, pid: C9300X-24Y, model_name: Catalyst 9300X, platform: cisco_ios, mgmt_ip: 10.3.0.2}
+- {name: hou-blu-01, site: HOU, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.3.0.3}
+- {name: hou-gry-01, site: HOU, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.3.0.4}
+- {name: hou-gsw-01, site: HOU, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.3.0.5}
+- {name: tpa-wsw-01, site: TPA, role: wan-edge, pid: C9300X-24Y, model_name: Catalyst 9300X, platform: cisco_ios, mgmt_ip: 10.19.0.1}
+- {name: tpa-gsw-01, site: TPA, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.19.0.2}
+- {name: tpa-gry-01, site: TPA, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.19.0.3}
+- {name: atl-blu-01, site: ATL, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.15.0.5}
+- {name: atl-gry-01, site: ATL, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.15.0.6}
+- {name: atl-gsw-01, site: ATL, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.15.0.7}
+- {name: okc-blu-01, site: OKC, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.8.0.6}
+- {name: okc-gry-01, site: OKC, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.8.0.7}
+- {name: okc-gsw-01, site: OKC, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.8.0.8}
+- {name: clt-blu-01, site: CLT, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.21.0.4}
+- {name: clt-gry-01, site: CLT, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.21.0.5}
+- {name: clt-gsw-01, site: CLT, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.21.0.6}
+- {name: mem-bl2-01, site: MEM, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.13.0.4}
+- {name: mem-gry-01, site: MEM, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.13.0.5}
+- {name: mem-gsw-01, site: MEM, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.13.0.6}
+- {name: bna-bl2-01, site: BNA, role: wan-edge, pid: ISR4451-X, model_name: ISR 4451-X, platform: cisco_ios, mgmt_ip: 10.14.0.4}
+- {name: bna-gry-01, site: BNA, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.14.0.5}
+- {name: bna-gsw-01, site: BNA, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.14.0.6}
+- {name: rdu-gry-01, site: RDU, role: distribution, pid: ISR4431, model_name: ISR 4431, platform: cisco_ios, mgmt_ip: 10.22.0.3}
+- {name: rdu-gsw-01, site: RDU, role: access, pid: C9200-24T, model_name: Catalyst 9200, platform: cisco_ios, mgmt_ip: 10.22.0.4}
+- {name: anx-wan-01, site: ANX, role: wan-edge, pid: ASR1001-X, model_name: ASR 1001-X, platform: cisco_ios, mgmt_ip: 10.23.0.1}
 links:
 - a: {device: dal-wan-01, interface: TenGigabitEthernet0/1/0}
   b: {device: dal-core-01, interface: TenGigabitEthernet0/1/0}
@@ -1580,16 +1601,16 @@ externals:
   reached_over: [INET]
   description: Email and calendars
 - {name: Acme Logistics, kind: partner, description: Freight partner; runs its own VPN gateway}
-- {name: alpha-dal-1, kind: tenant, tenant: Alpha, network: red-alpha, platform: Inline encryptor}
-- {name: alpha-hou-1, kind: tenant, tenant: Alpha, network: red-alpha, platform: Inline encryptor}
-- {name: alpha-atl-1, kind: tenant, tenant: Alpha, network: red-alpha, platform: Inline encryptor}
-- {name: alpha-okc-1, kind: tenant, tenant: Alpha, network: red-alpha, platform: Inline encryptor}
-- {name: alpha-tpa-1, kind: tenant, tenant: Alpha, network: red-alpha, platform: Inline encryptor}
-- {name: bravo-iad-1, kind: tenant, tenant: Bravo, network: red-bravo, platform: Inline encryptor}
-- {name: bravo-atl-1, kind: tenant, tenant: Bravo, network: red-bravo, platform: Inline encryptor}
-- {name: bravo-clt-1, kind: tenant, tenant: Bravo, network: red-bravo, platform: Inline encryptor}
-- {name: bravo-mem-1, kind: tenant, tenant: Bravo, network: red-bravo, platform: Inline encryptor}
-- {name: bravo-tpa-1, kind: tenant, tenant: Bravo, network: red-bravo, platform: Inline encryptor}
+- {name: alpha-dal-1, kind: tenant, tenant: Alpha, network: red-alpha, model_name: Inline encryptor}
+- {name: alpha-hou-1, kind: tenant, tenant: Alpha, network: red-alpha, model_name: Inline encryptor}
+- {name: alpha-atl-1, kind: tenant, tenant: Alpha, network: red-alpha, model_name: Inline encryptor}
+- {name: alpha-okc-1, kind: tenant, tenant: Alpha, network: red-alpha, model_name: Inline encryptor}
+- {name: alpha-tpa-1, kind: tenant, tenant: Alpha, network: red-alpha, model_name: Inline encryptor}
+- {name: bravo-iad-1, kind: tenant, tenant: Bravo, network: red-bravo, model_name: Inline encryptor}
+- {name: bravo-atl-1, kind: tenant, tenant: Bravo, network: red-bravo, model_name: Inline encryptor}
+- {name: bravo-clt-1, kind: tenant, tenant: Bravo, network: red-bravo, model_name: Inline encryptor}
+- {name: bravo-mem-1, kind: tenant, tenant: Bravo, network: red-bravo, model_name: Inline encryptor}
+- {name: bravo-tpa-1, kind: tenant, tenant: Bravo, network: red-bravo, model_name: Inline encryptor}
 tenants:
 - {name: Alpha, description: Tenant with its own encryptors}
 - {name: Bravo, description: Tenant with its own encryptors}

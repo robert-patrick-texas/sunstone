@@ -18,7 +18,7 @@ const SEEN: SeenLink[] = [
 		b: { device: 'lab-sw-01', interface: 'GigabitEthernet0/1' },
 		known: false,
 		finding: 'unknown-device:y',
-		platform: 'WS-C2960X-24TS'
+		pid: 'WS-C2960X-24TS'
 	}
 ];
 

@@ -59,9 +59,9 @@ from sunstone.model import (
 )
 from sunstone.problems import natural
 
-UNKNOWN_PLATFORM = "WS-C2960X-24TS"
+UNKNOWN_PID = "WS-C2960X-24TS"
 # A device inline on a cable, answering LLDP itself while CDP passes through.
-INLINE_PLATFORM = "WAN optimizer"
+INLINE_PID = "WAN optimizer"
 # Lab switches are plugged in, or not, for blocks this long.
 LAB_BLOCK = timedelta(hours=3)
 
@@ -77,8 +77,9 @@ class Cable:
     documented, a link made up for it."""
     documented: bool
     """It stands for a documented link, wherever its ends really are."""
-    platform: str | None = None
-    """The far end's platform, when the far end is not in the topology."""
+    pid: str | None = None
+    """The far end's PID as CDP reports it, when the far end is not in the
+    topology."""
     temporary: bool = False
     """It is plugged in only some of the time."""
     hidden: bool = False
@@ -124,7 +125,7 @@ class Cabling:
         management address, while CDP sends the new one: the old name."""
         self.inline: dict[frozenset[tuple[str, str]], tuple[str, str]] = {}
         """Cables, by their two ports, with a device inline that answers
-        LLDP itself while CDP passes through it: its name and platform."""
+        LLDP itself while CDP passes through it: its name and PID."""
         self._used: dict[str, set[str]] = {}
         for ln in topology.links:
             for end in (ln.a, device_b(ln)):
@@ -364,7 +365,7 @@ class Cabling:
                     Endpoint(
                         device=f"lab-sw-{i + 1:02d}", interface="GigabitEthernet0/1"
                     ),
-                    UNKNOWN_PLATFORM,
+                    UNKNOWN_PID,
                 )
         spare = [d for d in switches if d.name not in taken]
         if spare:
@@ -394,9 +395,9 @@ class Cabling:
             ports = frozenset(
                 {(ln.a.device, ln.a.interface), (ln.b.device, ln.b.interface)}
             )
-            self.inline[ports] = (f"{site}-wanopt-01", INLINE_PLATFORM)
+            self.inline[ports] = (f"{site}-wanopt-01", INLINE_PID)
 
-    def _cable(self, a: Endpoint, b: Endpoint, platform: str | None = None) -> None:
+    def _cable(self, a: Endpoint, b: Endpoint, pid: str | None = None) -> None:
         link = Link(a=a, b=b, speed_mbps=1_000)
         # Lab switches, the ones not in the topology, come and go.
         self.extra.append(
@@ -405,8 +406,8 @@ class Cabling:
                 b=b,
                 link=link,
                 documented=False,
-                platform=platform,
-                temporary=platform is not None,
+                pid=pid,
+                temporary=pid is not None,
             )
         )
 
@@ -423,7 +424,7 @@ class Shown:
     interface: str
     remote: str
     remote_port: str
-    platform: str | None
+    pid: str | None
     capabilities: tuple[str, ...]
     needs: tuple[tuple[str, str], ...] = ()
     """Ports beyond the reporting one that must be up for it to be seen:
@@ -435,9 +436,9 @@ class Shown:
     or over a tunnel."""
 
 
-NTU_PLATFORM = "Ethernet NTU"
+NTU_PID = "Ethernet NTU"
 # Endpoints on access ports: phones over LLDP-MED, and printers.
-PHONE_PLATFORM, PRINTER_PLATFORM = "IP Phone 8865", "Printer"
+PHONE_PID, PRINTER_PID = "IP Phone 8865", "Printer"
 
 
 class Beyond:
@@ -653,7 +654,7 @@ class Beyond:
                     interface=end.interface,
                     remote=_ntu(link, "" if len(ends) == 1 else "az"[i]),
                     remote_port="LAN1",
-                    platform=NTU_PLATFORM,
+                    pid=NTU_PID,
                     capabilities=("switch",),
                 )
                 for i, end in enumerate(ends)
@@ -672,7 +673,7 @@ class Beyond:
                     remote=f"{b.external.split()[0].lower()}-edge-"
                     f"{link.a.device.split('-')[0]}",
                     remote_port=b.interface or "Ethernet1",
-                    platform=external.platform if external else None,
+                    pid=(external.pid or external.model_name) if external else None,
                     capabilities=("router",),
                     cdp_only="provider" in real,
                 )
@@ -696,7 +697,7 @@ class Beyond:
                     interface=link.a.interface,
                     remote=far.device,
                     remote_port=far.interface,
-                    platform=None,
+                    pid=None,
                     capabilities=("router",),
                     needs=((far.device, far.interface),),
                     tunnel=t.name,
@@ -743,7 +744,7 @@ class Beyond:
                         interface=here_port,
                         remote=there,
                         remote_port=there_port,
-                        platform=None,
+                        pid=None,
                         capabilities=("router",),
                         tunnel=t.name,
                         cdp_only=True,
@@ -775,13 +776,13 @@ class Beyond:
                         interface=f"GigabitEthernet1/0/{port}",
                         remote=f"SEP0040{mac}" if phone else f"prn-{d.name}-{i + 1}",
                         remote_port="Port 1",
-                        platform=PHONE_PLATFORM if phone else PRINTER_PLATFORM,
+                        pid=PHONE_PID if phone else PRINTER_PID,
                         capabilities=("phone",) if phone else ("host",),
                     )
                 )
                 port += 1
         phones = sorted(
-            (i for i, e in enumerate(self.endpoints) if e.platform == PHONE_PLATFORM),
+            (i for i, e in enumerate(self.endpoints) if e.pid == PHONE_PID),
             key=lambda i: zlib.crc32(self.endpoints[i].remote.encode()),
         )
         for i in phones[: max(2, len(self.topology.links) // 1000)]:
@@ -801,7 +802,7 @@ def _across(
         interface=here.a.interface,
         remote=there.a.device,
         remote_port=there.a.interface,
-        platform=None,
+        pid=None,
         capabilities=("router",),
         needs=((there.a.device, there.a.interface),) if needs else (),
         cdp_only=cdp_only,

@@ -192,7 +192,7 @@ class TestCompare:
                 remote="lab-sw-01",
                 remote_port="Gi0/1",
                 protocol="cdp",
-                platform="WS-C2960X-24TS",
+                pid="WS-C2960X-24TS",
             )
         )
         result = compare(topology, run(found))
@@ -530,7 +530,7 @@ class TestSimulated:
             "wrong-port",
         ]
         lab = next(s for s in result.seen if s.b.device.startswith("lab-"))
-        assert (lab.b.device, lab.platform) == ("lab-sw-01", "WS-C2960X-24TS")
+        assert (lab.b.device, lab.pid) == ("lab-sw-01", "WS-C2960X-24TS")
 
     def test_the_lab_switch_comes_and_goes(self, topology: Topology) -> None:
         state = AllUp(topology)

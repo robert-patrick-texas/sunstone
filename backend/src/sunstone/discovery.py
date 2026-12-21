@@ -46,7 +46,7 @@ from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict
 
-from sunstone.cabling import NTU_PLATFORM, Beyond, Cabling, Shown
+from sunstone.cabling import NTU_PID, Beyond, Cabling, Shown
 from sunstone.live import NetworkState, StateSource
 from sunstone.model import (
     Device,
@@ -152,7 +152,7 @@ class Neighbor(_Record):
     sends no system name, its chassis ID."""
     remote_port: str
     protocol: Literal["lldp", "cdp"]
-    platform: str | None = None
+    pid: str | None = None
     capabilities: list[Capability] = []
     """What the neighbor says it is, as LLDP and CDP report it."""
     mgmt_address: str | None = None
@@ -355,7 +355,7 @@ class SeenLink(_Record):
     """``b`` is a device in the topology too."""
     finding: str
     """The finding it belongs to."""
-    platform: str | None = None
+    pid: str | None = None
 
 
 class Comparison(_Record):
@@ -525,14 +525,14 @@ class _Seen:
         self,
         ends: tuple[Port, Port],
         known: bool,
-        platform: str | None,
+        pid: str | None,
         capabilities: list[Capability],
         protocols: frozenset[str] = frozenset(),
     ) -> None:
         self.ends = ends
         self.known = known
         """Both ends are devices in the topology."""
-        self.platform = platform
+        self.pid = pid
         self.capabilities = capabilities
         self.protocols = protocols
 
@@ -699,7 +699,7 @@ def _adjacencies(
                         Port(device=far, interface=first.remote_port),
                     ),
                     remote is not None,
-                    next((n.platform for n, _ in group if n.platform), None),
+                    next((n.pid for n, _ in group if n.pid), None),
                     [c for c in CAPABILITIES_ALL if c in said],
                     frozenset(n.protocol for n, _ in group),
                 )
@@ -846,7 +846,7 @@ def compare(
     def observe(
         link: Link, kind: Neighbors, here: Port, there: Port, seen: _Seen
     ) -> None:
-        sighting = (here, there, None if seen.known else seen.platform)
+        sighting = (here, there, None if seen.known else seen.pid)
         observed.setdefault(link.id, {}).setdefault(kind, sighting)
 
     def drawn(seen: _Seen, finding: str) -> None:
@@ -858,7 +858,7 @@ def compare(
                 b=v,
                 known=seen.known,
                 finding=finding,
-                platform=None if seen.known else seen.platform,
+                pid=None if seen.known else seen.pid,
             )
         )
 
@@ -867,9 +867,7 @@ def compare(
         end = device_b(link) if a else link.a
         return Port(device=end.device, interface=end.interface)
 
-    def contradicted(
-        link: Link, here: Port, there: Port, seen_platform: str | None
-    ) -> None:
+    def contradicted(link: Link, here: Port, there: Port, seen_pid: str | None) -> None:
         """A documented link between two devices whose port here is seen
         connected elsewhere."""
         if link.id in findings:
@@ -893,11 +891,11 @@ def compare(
                 f"Documented: {_name(expected.device, expected.interface)}; seen: "
                 f"{_name(there.device, there.interface)}"
                 + (
-                    f" ({seen_platform}, not in the topology)"
-                    if unknown and seen_platform
+                    f" ({seen_pid}, not in the topology)"
+                    if unknown and seen_pid
                     else ""
                 )
-                + (" (not in the topology)" if unknown and not seen_platform else "")
+                + (" (not in the topology)" if unknown and not seen_pid else "")
             )
         involved = [here.device, expected.device]
         if there.device in known:
@@ -1013,9 +1011,8 @@ def compare(
         if got:
             sightings = [got[k] for k in _SAID if k in got]
             saw = " and ".join(
-                _name(there.device, there.interface)
-                + (f" ({platform})" if platform else "")
-                for _, there, platform in sightings
+                _name(there.device, there.interface) + (f" ({pid})" if pid else "")
+                for _, there, pid in sightings
             )
             here = sightings[0][0]
             saw = f"{_name(here.device, here.interface)} sees {saw}"
@@ -1073,7 +1070,7 @@ def compare(
         if not seen.known:
             if isinstance(b, Endpoint) and not _carrier(link):
                 # Our own cable, or a cross-connect: another device on the port.
-                contradicted(link, here, there, seen.platform)
+                contradicted(link, here, there, seen.pid)
             elif isinstance(b, ExternalEnd):
                 said = shows(link)
                 theirs: Neighbors = (
@@ -1088,7 +1085,7 @@ def compare(
         elif across(link, there, there_link):
             observe(link, "far-end", here, there, seen)
         elif isinstance(b, Endpoint):
-            contradicted(link, here, there, seen.platform)
+            contradicted(link, here, there, seen.pid)
         elif _leaves(link, there_link, transports):
             assert there_link is not None
             return leaked(link, there_link, here, there)
@@ -1210,7 +1207,7 @@ def compare(
                     kind="unknown-device",
                     title=f"Unknown neighbor {v.device} on {u.device}",
                     detail=between
-                    + (f" · {seen.platform}" if seen.platform else "")
+                    + (f" · {seen.pid}" if seen.pid else "")
                     + " · not in the topology",
                     seen=[u, v],
                     devices=[u.device],
@@ -1475,7 +1472,7 @@ class SimulatedDiscovery:
     links to someone else's device, it reports what ``Beyond`` says is
     really there: the provider's NTU, someone else's device, our router
     across a layer-2 path, or nothing; and the phones and printers on access
-    ports. Some devices report over CDP with their platform and full port
+    ports. Some devices report over CDP with their PID and full port
     names, others over LLDP with their DNS name (or their name and a domain)
     and short port names. A cable unplugged at the time is not seen.
     """
@@ -1567,19 +1564,19 @@ class SimulatedDiscovery:
                     here.interface,
                     there,
                     devices.get(there.device),
-                    cable.platform,
+                    cable.pid,
                     cdp_only,
                     self.cabling.renamed.get(there.device),
                 )
                 if inline is not None:
-                    name, platform = inline
+                    name, pid = inline
                     rows[here.device].append(
                         Neighbor(
                             interface=here.interface,
                             remote=name,
                             remote_port="wan0" if here is cable.a else "lan0",
                             protocol="lldp",
-                            platform=platform,
+                            pid=pid,
                             capabilities=["router"],
                             chassis_id=_mac(name),
                         )
@@ -1624,13 +1621,13 @@ def _beyond_row(shown: Shown) -> Neighbor:
     capabilities: list[Capability] = [
         c for c in CAPABILITIES_ALL if c in shown.capabilities
     ]
-    lldp = set(capabilities) <= ENDPOINT or shown.platform == NTU_PLATFORM
+    lldp = set(capabilities) <= ENDPOINT or shown.pid == NTU_PID
     return Neighbor(
         interface=shown.interface,
         remote=shown.remote,
         remote_port=shown.remote_port,
         protocol="lldp" if lldp else "cdp",
-        platform=shown.platform,
+        pid=shown.pid,
         capabilities=capabilities,
     )
 
@@ -1648,7 +1645,7 @@ def _rows(
     port: str,
     there: Endpoint,
     remote: Device | None,
-    platform: str | None,
+    pid: str | None,
     cdp_only: bool = False,
     old_name: str | None = None,
 ) -> list[Neighbor]:
@@ -1664,7 +1661,7 @@ def _rows(
         port: The reporting device's port.
         there: The neighbor's device and port.
         remote: The neighbor, if it is in the topology.
-        platform: The platform of a neighbor not in the topology.
+        pid: The PID of a neighbor not in the topology, as CDP reports it.
         cdp_only: Only CDP reaches the port, as across an NTU or a tunnel.
         old_name: The hostname the neighbor's LLDP still sends, without a
             management address, if it was renamed.
@@ -1680,7 +1677,7 @@ def _rows(
                 remote=there.device,
                 remote_port=there.interface,
                 protocol="cdp",
-                platform=platform,
+                pid=pid,
                 capabilities=["switch"],
             )
         ]
@@ -1691,11 +1688,11 @@ def _rows(
         remote=remote.name,
         remote_port=there.interface,
         protocol="cdp",
-        platform=remote.platform,
+        pid=remote.pid,
         capabilities=capabilities,
         mgmt_address=remote.mgmt_ip,
     )
-    nexus = (remote.platform or "").startswith("N9K")
+    nexus = remote.platform == "cisco_nxos"
     if cdp_only:
         return [cdp]
     if old_name:

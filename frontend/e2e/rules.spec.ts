@@ -93,13 +93,13 @@ test('a rule discovery offers sets aside daisy chains on port 48, as its preview
 	await expect(findings.filter({ hasText: CHAIN })).toHaveCount(1);
 });
 
-test('a label on two platforms, from the Overrides tab, shows in details and search', async ({
+test('a label on two PIDs, from the Overrides tab, shows in details and search', async ({
 	page
 }) => {
 	await page.keyboard.press('x');
 	await tab(page).getByRole('button', { name: 'New rule…' }).click();
 	await field(page, 'On').selectOption({ label: 'Devices' });
-	await field(page, 'Platform').fill('ISR4431, C9200-24T');
+	await field(page, 'PID').fill('ISR4431, C9200-24T');
 	await field(page, 'Does').selectOption({ label: 'Label' });
 	await field(page, 'Key').fill('lifecycle');
 	await field(page, 'Value').fill('EoL 2027');
@@ -142,7 +142,7 @@ test('an override on the object wins over a rule, and details say so', async ({
 	const made = await request.post('/api/rules', {
 		data: {
 			name: 'EoL 2027',
-			match: { of: 'device', platform: ['C9200-24T'] },
+			match: { of: 'device', pid: ['C9200-24T'] },
 			kind: 'label',
 			key: 'lifecycle',
 			value: 'EoL 2027',

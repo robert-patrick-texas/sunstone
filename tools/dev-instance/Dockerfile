@@ -3,11 +3,11 @@
 # source. uv brings the Python that backend/.python-version names. The
 # working tree is mounted at run time (compose.yaml), never copied in.
 
-# uv 0.13.16, pinned by image digest.
-FROM ghcr.io/astral-sh/uv:0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09 AS uv
+# uv 0.14.0, pinned by image digest.
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
-# Node.js 26.15.0, frontend/.node-version, pinned by image digest.
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+# Node.js 26.15.1, frontend/.node-version, pinned by image digest.
+FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends rsync \
     && rm -rf /var/lib/apt/lists/*

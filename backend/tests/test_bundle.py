@@ -108,6 +108,9 @@ def bundle() -> dict:
                 "exa-rtr-01",
                 10,
                 function="edge",
+                pid="C8300-1N1S-6T",
+                model_name="Catalyst 8300",
+                platform="cisco_ios",
                 location_id=hid(22),
                 management_addresses=[
                     {"address": "2001:db8:10::10", "primary": False},
@@ -229,6 +232,9 @@ def test_every_record_kind_is_written_with_its_hid(bundle: dict) -> None:
         "site": "exa",
         "site_hid": hid(10),
         "role": "wan-edge",
+        "pid": "C8300-1N1S-6T",
+        "model_name": "Catalyst 8300",
+        "platform": "cisco_ios",
         "mgmt_ip": "192.0.2.10",
         "location": "Rack 1",
     }

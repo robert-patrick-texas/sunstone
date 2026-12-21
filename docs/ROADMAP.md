@@ -15,10 +15,12 @@ Started 2026-12-19. Sunstone reads hirdir's bundle, and keeps what people saved 
 - [x] The first match (D-07): the first import proposes a match for each device and site written by hand, and a person confirms them in one file.
 - [x] A device watched by ping alone counts as usual, and the page shows its links as not monitored.
 - [x] The import names each circuit drawn at 1000 Mb/s for want of a speed, and each device of a circuit it leaves off; `sunstone check` warns of each such circuit (the owner's answers of 2026-12-19).
+- [x] A device's and an external node's model in hirdir's fields, `pid` and `model_name`, and `platform` for the operating system family, which the import copies from hirdir (the owner, 2026-12-20).
 
 ### Next release
 
-- [ ] TypeScript, held at 6.0.3. For 0.15.0, 7.1 is still only a release candidate (7.1.1-rc), so 7 was not tried again. SvelteKit 3.5.3 and svelte-check 4.8.1 take TypeScript 6, or 7.1 and later. For 0.14.0, 7.0.2 failed: svelte-check and openapi-typescript 7.13.0 need the JavaScript compiler API that 7.0 no longer has, so `npm run check` and `gen:api` stop. Try again when TypeScript 7.1 is out and those two accept it.
+- [ ] TypeScript, held at 6.0.3. For 0.16.0, 7.1.2 failed: svelte-check 4.8.1 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
+- [ ] Svelte, held at 5.61.1. 5.62.0 and 5.63.0 mark the `class:` directive as deprecated, and `npm run check` fails on the warnings. Move each `class:` to the `class` attribute, then take the newest Svelte.
 
 ## Not done yet
 
@@ -28,7 +30,7 @@ Started 2026-12-19. Sunstone reads hirdir's bundle, and keeps what people saved 
 
 ### Rules and overrides
 
-- [ ] Rules renaming by template ("BRV- as bravo-", "also `{name}.corp`"), and matching by label. Rules match on tags, platforms, roles, and names so far.
+- [ ] Rules renaming by template ("BRV- as bravo-", "also `{name}.corp`"), and matching by label. Rules match on tags, PIDs, models, platforms, roles, and names so far.
 - [ ] What started or stopped matching each rule in a shift, in the handover. It lists rules made, withdrawn, and expired so far.
 
 ### Paging and on-call
@@ -54,7 +56,7 @@ Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr").
 SI-01 and SI-09 are built in milestone 37 (under Next), on hirdir 0.9.27's bundle. SI-08 waits for vakr's integration reader.
 
 - [ ] SI-01's rest: `external_ids` for a record matched to vakr's without hirdir (D-02), and discovery findings that name a device kept by its HID; an expected mark on one is lost when hirdir renames the device.
-- [ ] SI-04: a device's model and type from hirdir's catalog, and its role from its function.
+- [ ] SI-04: a device's vendor and type from hirdir's catalog, and its role from its function. Its `pid`, `model_name` and `platform` come from the bundle since milestone 37.
 - [ ] SI-06: stacks, clusters and controller domains from hirdir's device groups.
 - [ ] SI-07: operators, on-call people, teams and carriers' desks from hirdir.
 - [ ] SI-08: live state from vakr as a `StateSource`, with sources set in the settings file, read with vakr's integration reader and never a kiosk token. Until then, a busy or congested link's problem names the link's speed; vakr's percentages, of a circuit's rate where it gives one, come with SI-08. The page matches a live reading to its link by the port's name as written, so vakr's port names need the one rule there too (SI-05).
