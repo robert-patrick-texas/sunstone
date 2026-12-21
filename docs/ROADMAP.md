@@ -2,20 +2,11 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.15.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.15.0).
+The latest release is [v0.16.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.16.0).
 
 ## Next
 
-### Milestone 37: hirdir's bundle, and its HID as the key
-
-Started 2026-12-19. Sunstone reads hirdir's bundle, and keeps what people saved about a record through a rename in hirdir.
-
-- [x] SI-09: `sunstone import` writes the topology's generated part from hirdir's bundle (any full bundle of contract 1.x), and the loader joins it with Sunstone's own part.
-- [x] SI-01: hirdir's HID as the key beside the name (`hid`, a device's `site_hid`, a circuit's `circuit_hid` and `carrier_hid`), with link ids made of each end's key and port (D-12), and saved state keyed by it, moved to the new HID when a device is replaced.
-- [x] The first match (D-07): the first import proposes a match for each device and site written by hand, and a person confirms them in one file.
-- [x] A device watched by ping alone counts as usual, and the page shows its links as not monitored.
-- [x] The import names each circuit drawn at 1000 Mb/s for want of a speed, and each device of a circuit it leaves off; `sunstone check` warns of each such circuit (the owner's answers of 2026-12-19).
-- [x] A device's and an external node's model in hirdir's fields, `pid` and `model_name`, and `platform` for the operating system family, which the import copies from hirdir (the owner, 2026-12-20).
+Milestone 38 is not chosen yet.
 
 ### Next release
 
@@ -53,7 +44,7 @@ Started 2026-12-19. Sunstone reads hirdir's bundle, and keeps what people saved 
 
 Proposed on 2026-11-26 (DECISIONS.md, "Proposed: working with hirdir and vakr"). SI-02, SI-03, and SI-05 were built in milestone 36 (v0.15.0, under Done). Since 2026-12-12 the projects share records as a bundle in one format, kept in [netops-contract](https://github.com/robert-patrick-texas/netops-contract) with the decisions that bind every project (D-01 and on).
 
-SI-01 and SI-09 are built in milestone 37 (under Next), on hirdir 0.9.27's bundle. SI-08 waits for vakr's integration reader.
+SI-01 and SI-09 were built in milestone 37 (v0.16.0, under Done), on hirdir 0.9.27's bundle. SI-08 waits for vakr's integration reader.
 
 - [ ] SI-01's rest: `external_ids` for a record matched to vakr's without hirdir (D-02), and discovery findings that name a device kept by its HID; an expected mark on one is lost when hirdir renames the device.
 - [ ] SI-04: a device's vendor and type from hirdir's catalog, and its role from its function. Its `pid`, `model_name` and `platform` come from the bundle since milestone 37.
@@ -88,6 +79,13 @@ SI-01 and SI-09 are built in milestone 37 (under Next), on hirdir 0.9.27's bundl
 ## Done
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
+
+### v0.16.0 (2026-12-20)
+
+- [x] Milestone 37: hirdir's bundle read by `sunstone import` into a generated part beside Sunstone's own (SI-09), and hirdir's HID as the key (SI-01): link ids made of each end's key and port, saved state that follows a rename or a replacement, and the first matches confirmed in one file.
+- [x] A device watched by ping alone counts as usual; the import names each circuit drawn at 1000 Mb/s for want of a speed, and each device it leaves off a circuit.
+- [x] A device's and an external node's model in hirdir's fields, `pid` and `model_name`, and `platform` for the operating system family.
+- [x] Every component and dependency at its newest release but TypeScript and Svelte.
 
 ### v0.15.0 (2026-12-16)
 
