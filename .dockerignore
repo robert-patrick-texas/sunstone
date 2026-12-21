@@ -1,0 +1,21 @@
+# Kept out of the build context of scripts/e2e.Dockerfile. The package
+# builds read their Dockerfiles with no context.
+.git/
+.github/
+.claude/
+_site/
+dist/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+backend/.venv/
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local notes and Claude Code files: never in an image.
+STATUS.md
+CLAUDE.local.md
+local-notes/

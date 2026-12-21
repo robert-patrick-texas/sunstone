@@ -17,14 +17,21 @@
 
 ## Testing
 
-`make test` runs backend tests (pytest), ruff, ty, svelte-check, prettier, frontend unit tests (Vitest), the release tool's tests, and the tests of `scripts/build_docs.py`'s command line. CI runs it for every push to `main`. `make e2e` builds the UI and runs Playwright tests against the real backend. `make package-test` builds three test releases signed with a throwaway key, one that fails to start, and two that must be refused, then installs, runs, updates, rolls back, and removes them in a container booted with systemd; and runs the daily timer's update against a stand-in for GitHub whose certificate only a test CA in `/etc/sunstone/ca.d` vouches for, as behind an inspecting proxy: the broken release rolls back and is not tried again, the hold keeps the next back, and lifting it installs it.
+`make test` runs backend tests (pytest), ruff, ty, svelte-check, prettier, frontend unit tests (Vitest), the release tool's tests, and the tests of `scripts/build_docs.py`'s command line. CI runs it for every push to `main`. `make e2e` runs the Playwright tests against the real backend, in a container (below). `make package-test` builds three test releases signed with a throwaway key, one that fails to start, and two that must be refused, then installs, runs, updates, rolls back, and removes them in a container booted with systemd; and runs the daily timer's update against a stand-in for GitHub whose certificate only a test CA in `/etc/sunstone/ca.d` vouches for, as behind an inspecting proxy: the broken release rolls back and is not tried again, the hold keeps the next back, and lifting it installs it.
 
-Where Chromium's system libraries are missing, run the browser in the Playwright container and point the tests at it:
+**The browser tests run in a container.** `scripts/e2e.py` builds the image of `scripts/e2e.Dockerfile` from the working tree, web UI included. It then runs `npx playwright test` in a container of it with no network but its own loopback (`--network=none`): the test servers and the browser are both inside. Other work on a host starts and stops containers, and each one changes the host's network. A browser on the host then ends the requests it has in flight (`net::ERR_NETWORK_CHANGED`), and tests fail at random. The container's network stays as it is. The run adds no network interface to the host either: the image build fetches everything before it copies the source, and it builds the web UI with no network.
+
+- Arguments for `playwright test` go in `E2E_ARGS`: `make e2e E2E_ARGS="e2e/search.spec.ts --no-deps"`.
+- After a failure, the traces are in `frontend/test-results`.
+- Each run tags its image `sunstone-e2e:run-<process id>` and removes that tag at its end. `sunstone-e2e` stays, as the next build's cache. The next run removes a tag that a killed run left.
+- `SUNSTONE_E2E_CONTAINER=0 make e2e` builds the UI and runs the tests on the host instead.
+
+On the host, where Chromium's system libraries are missing, run the browser in the Playwright container and point the tests at it:
 
 ```console
 $ docker run --rm --network host --init mcr.microsoft.com/playwright:v1.66.1-noble \
     /bin/sh -c "cd /tmp && npx -y playwright@1.66.1 run-server --port 3124 --host 127.0.0.1" &
-$ PW_WS_ENDPOINT=ws://127.0.0.1:3124/ make e2e
+$ SUNSTONE_E2E_CONTAINER=0 PW_WS_ENDPOINT=ws://127.0.0.1:3124/ make e2e
 ```
 
 ## Shared data
@@ -42,7 +49,7 @@ Two kinds of data in the backend package come from elsewhere. Neither changes by
 
 ## Measuring speed
 
-Open the app with `?perf` (for example http://127.0.0.1:8000/?perf) to show, in a corner: frames per second, the worst frame in the last second, the longest stretch the page was blocked, and timings of the heavy work (layouts, drawing, live updates, map updates). `make bench` runs the same measurements over scripted scenarios on the large sample (zooming the map, live updates, expanding every site in the hierarchy and topology views) and prints a table. It takes `PW_WS_ENDPOINT` like `make e2e`, and `BENCH_HEADED=1` to watch it in a browser window.
+Open the app with `?perf` (for example http://127.0.0.1:8000/?perf) to show, in a corner: frames per second, the worst frame in the last second, the longest stretch the page was blocked, and timings of the heavy work (layouts, drawing, live updates, map updates). `make bench` runs the same measurements over scripted scenarios on the large sample (zooming the map, live updates, expanding every site in the hierarchy and topology views) and prints a table. It runs on the host and takes `PW_WS_ENDPOINT` as `make e2e` does there, and `BENCH_HEADED=1` to watch it in a browser window.
 
 The Playwright container draws without a GPU, so its frame rates say little about real screens: run `make bench`, or open `?perf`, on the machines people will use. Measured in the container on the large sample, before and after this round of work:
 

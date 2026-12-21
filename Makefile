@@ -38,8 +38,8 @@ test: ## Unit tests, linters, formatters, and type checks
 	python3 scripts/build_docs.py
 	cd frontend && npm run check && npm run format:check && npm test
 
-e2e: build ## Browser tests; set PW_WS_ENDPOINT to use the Playwright container
-	cd frontend && npx playwright test
+e2e: ## Browser tests, in a container with no network (SUNSTONE_E2E_CONTAINER=0 runs them here)
+	python3 scripts/e2e.py $(E2E_ARGS)
 
 bench: build ## Time the large sample in a browser and print a table (see docs/DEVELOPMENT.md)
 	cd frontend && npx playwright test --config playwright.bench.config.ts

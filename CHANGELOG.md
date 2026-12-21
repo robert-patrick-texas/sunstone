@@ -39,8 +39,8 @@ page.
 | Web UI | 105 | 21,440 | 4,500 | 1,245 |
 | Packaging and CI | 15 | 784 | 240 | 94 |
 | Tools | 36 | 2,901 | 2,624 | 1,332 |
-| Documentation | 9 | 2,130 | 0 | 339 |
-| **Total** | **298** | **57,588** | **13,150** | **8,129** |
+| Documentation | 9 | 2,135 | 0 | 341 |
+| **Total** | **298** | **57,593** | **13,150** | **8,131** |
 
 Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
 
