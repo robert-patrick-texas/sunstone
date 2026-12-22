@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixture, fixtureIndex, layeredFixture, layeredIndex } from '../test-fixture.ts';
-import { DEPTH_COLOR, IMPACT_COLOR, TUNNEL_COLOR } from '../theme.ts';
+import { DEPTH_COLOR, IMPACT_COLOR, TUNNEL_COLOR } from '../theme.svelte.ts';
 import type { NetworkState } from '../api/state.ts';
 import type { StatusReport } from '../api/status.ts';
 import type { Resource, Site, Topology } from '../api/topology.ts';

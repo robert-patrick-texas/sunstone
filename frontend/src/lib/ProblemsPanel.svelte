@@ -28,7 +28,8 @@ showing the impact.
 	import { scopeOf } from './scope.ts';
 	import type { StatusReport } from './api/status.ts';
 	import { select, showNetwork, showProblem, ui } from './state.svelte.ts';
-	import { needing, STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusWord } from './status.ts';
+	import { needing, STATUS_GLYPH, STATUS_LABEL, statusColor, statusWord } from './status.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
@@ -104,7 +105,7 @@ showing the impact.
 							ui.networks[0] === n.network}
 						onclick={() => (n.network ? showNetwork(n.network) : (ui.networks = []))}
 					>
-						<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+						<i style:--c={statusColor(n.status)} aria-hidden="true">
 							{STATUS_GLYPH[n.status] || '*'}
 						</i>
 						<span>
@@ -128,7 +129,7 @@ showing the impact.
 						aria-pressed={ui.selection?.kind === 'resource' && ui.selection.id === r.name}
 						onclick={() => select({ kind: 'resource', id: r.name }, true)}
 					>
-						<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
+						<i style:--c={statusColor(r.status)} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
 						<span>
 							<span class="title">{r.name} {STATUS_LABEL[r.status].toLowerCase()}</span>
 							{#if r.reasons.length}<span class="detail">{named(r.reasons[0] ?? '')}</span>{/if}
@@ -153,7 +154,7 @@ showing the impact.
 						aria-pressed={ui.problem === problem.id}
 						onclick={() => showProblem(problem)}
 					>
-						<i style:--c={MARK[problem.kind].color} aria-hidden="true">
+						<i style:--c={HEALTH_COLOR[MARK[problem.kind].health]} aria-hidden="true">
 							{MARK[problem.kind].glyph}
 						</i>
 						<span>

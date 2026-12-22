@@ -18,7 +18,7 @@ Press `/` or Ctrl+K to get here.
 	import type { OnCall } from './api/oncall.ts';
 	import type { Window } from './api/operations.ts';
 	import type { Command, CommandId } from './commands.ts';
-	import { deviceHealth, type LiveIndex } from './live.ts';
+	import { deviceHealth, type DeviceHealth, type LiveIndex } from './live.ts';
 	import { effectsKey } from './overrides.svelte.ts';
 	import { timed } from './perf.ts';
 	import { MARK } from './problem-kinds.ts';
@@ -41,7 +41,7 @@ Press `/` or Ctrl+K to get here.
 		ui,
 		type Selection
 	} from './state.svelte.ts';
-	import { HEALTH_COLOR, HEALTH_GLYPH } from './theme.ts';
+	import { HEALTH_COLOR, HEALTH_GLYPH } from './theme.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
@@ -169,13 +169,13 @@ Press `/` or Ctrl+K to get here.
 	}
 
 	/** A device's health, as a mark, when live state is on. */
-	function mark(entry: Entry): { color: string; glyph: string; hollow: boolean } | null {
+	function mark(entry: Entry): { health: DeviceHealth; glyph: string; hollow: boolean } | null {
 		const target = entry.target;
 		if (target.kind === 'problem') return { ...MARK[target.problem.kind], hollow: false };
 		if (!live || target.kind !== 'item' || target.item.kind !== 'device') return null;
 		const health = deviceHealth(live, target.item.id);
 		return {
-			color: HEALTH_COLOR[health],
+			health,
 			glyph: HEALTH_GLYPH[health],
 			hollow: health === 'unmonitored'
 		};
@@ -240,7 +240,11 @@ Press `/` or Ctrl+K to get here.
 									onclick={() => choose(entry)}
 								>
 									<span class="mark">
-										{#if m}<i class={{ hollow: m.hollow }} style:--c={m.color} aria-hidden="true">
+										{#if m}<i
+												class={{ hollow: m.hollow }}
+												style:--c={HEALTH_COLOR[m.health]}
+												aria-hidden="true"
+											>
 												{m.glyph}
 											</i>{/if}
 									</span>

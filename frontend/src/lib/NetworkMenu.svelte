@@ -8,10 +8,10 @@ says how deep it sits. A network's name selects it.
 <script lang="ts">
 	import type { StatusReport } from './api/status.ts';
 	import { layersOf } from './layers.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, statusOf, statusWord } from './status.ts';
+	import { STATUS_GLYPH, statusInk, statusOf, statusWord } from './status.ts';
 	import { select, ui } from './state.svelte.ts';
 	import { term } from './terms.ts';
-	import { depthColor } from './theme.ts';
+	import { depthColor } from './theme.svelte.ts';
 	import { compareNatural, type TopologyIndex } from './topology.ts';
 
 	const { index, status = null }: { index: TopologyIndex; status?: StatusReport | null } = $props();
@@ -84,7 +84,7 @@ says how deep it sits. A network's name selects it.
 							· {n.sites.size} sites
 						</span>
 						{#if statusOf(status, n.name)}{const now = $derived(statusOf(status, n.name)!)}
-							<span class="status" style:--c={STATUS_COLOR[now.status]}>
+							<span class="status" style:--c={statusInk(now.status)}>
 								<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i>{statusWord(now)}
 							</span>
 						{/if}

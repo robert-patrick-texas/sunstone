@@ -60,8 +60,7 @@ the local time there.
 		type Selection
 	} from './state.svelte.ts';
 	import LayerDetails from './LayerDetails.svelte';
-	import { siteStatus, STATUS_COLOR, statusOf } from './status.ts';
-	import { depthColor } from './theme.ts';
+	import { siteStatus, statusInk, statusOf } from './status.ts';
 	import { layersOf } from './layers.ts';
 	import { term } from './terms.ts';
 	import DiscoveryFor from './DiscoveryFor.svelte';
@@ -80,7 +79,15 @@ the local time there.
 	import Routing from './Routing.svelte';
 	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
-	import { HEALTH_COLOR, HEALTH_GLYPH, ROLE_COLOR, SERIES_COLOR, utilColor } from './theme.ts';
+	import {
+		COLOR,
+		depthColor,
+		HEALTH_COLOR,
+		HEALTH_GLYPH,
+		ROLE_COLOR,
+		SERIES_COLOR,
+		utilColor
+	} from './theme.svelte.ts';
 	import TimeChart from './TimeChart.svelte';
 	import { clock, zoneLabel, zoneName } from './time.svelte.ts';
 	import {
@@ -246,9 +253,9 @@ the local time there.
 
 	/** History is fetched again this often while the same device stays selected. */
 	const HISTORY_REFRESH_MS = 5 * 60_000;
-	const DOWN = { label: 'Down', color: HEALTH_COLOR.down };
-	const NODATA = { label: 'No data', color: HEALTH_COLOR.nodata };
-	const LOSS = { label: 'Packet loss', color: HEALTH_COLOR.degraded };
+	const DOWN = $derived({ label: 'Down', color: HEALTH_COLOR.down });
+	const NODATA = $derived({ label: 'No data', color: HEALTH_COLOR.nodata });
+	const LOSS = $derived({ label: 'Packet loss', color: HEALTH_COLOR.degraded });
 
 	// The device whose last day to chart: the selected device, or the end of
 	// the selected link that the source monitors.
@@ -434,7 +441,7 @@ the local time there.
 					{const here = $derived(siteStatus(status.whole, code))}
 					<tr>
 						<td class="nowrap">{status.whole.name}</td>
-						<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
+						<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
 						<td class="muted">{named(here.reason)}</td>
 					</tr>
 				{/if}
@@ -447,7 +454,7 @@ the local time there.
 							></span>{name}
 						</td>
 						{#if here}
-							<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
+							<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
 							<td class="muted">{named(here.reason)}</td>
 						{/if}
 					</tr>
@@ -478,7 +485,7 @@ the local time there.
 								style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
 							></span>{/if}{l.name}
 					</td>
-					<td class="nowrap" style:color={STATUS_COLOR[l.after]}>{l.status}</td>
+					<td class="nowrap" style:color={statusInk(l.after)}>{l.status}</td>
 					<td class="muted">{lineDetail(l)}</td>
 				</tr>
 			{/each}
@@ -506,7 +513,7 @@ the local time there.
 			{#each resources.map(resourceLine) as l (l.name)}
 				<tr onclick={() => select({ kind: 'resource', id: l.name }, true)}>
 					<td class="nowrap">{l.name}</td>
-					<td class="nowrap" style:color={STATUS_COLOR[l.after]}>{l.status}</td>
+					<td class="nowrap" style:color={statusInk(l.after)}>{l.status}</td>
 					<td class="muted">{l.detail}</td>
 				</tr>
 			{/each}

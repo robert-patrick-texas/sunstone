@@ -52,6 +52,11 @@ the details panel); expanded sites show devices in tier rows.
 		return () => c.destroy();
 	});
 
+	// Another theme: the same picture in its colors.
+	$effect(() => {
+		canvas?.restyle();
+	});
+
 	$effect(() => {
 		const c = canvas;
 		if (!c) return;

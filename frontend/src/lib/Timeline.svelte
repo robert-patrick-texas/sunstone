@@ -11,7 +11,7 @@ forward a step a second until it catches up.
 	import type { TopologyIndex } from './topology.ts';
 	import { downsBySteps, STEP_MS } from './history.ts';
 	import { ui } from './state.svelte.ts';
-	import { HEALTH_COLOR } from './theme.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import { clock, zoneName } from './time.svelte.ts';
 
 	const { log, index = null }: { log: EventLog; index?: TopologyIndex | null } = $props();

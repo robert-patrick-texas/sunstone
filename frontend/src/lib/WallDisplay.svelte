@@ -12,7 +12,7 @@ leaves.
 -->
 <script lang="ts">
 	import type { StatusReport } from './api/status.ts';
-	import { needing, STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL } from './status.ts';
+	import { needing, STATUS_GLYPH, STATUS_LABEL, statusColor } from './status.ts';
 	import { onMount, untrack } from 'svelte';
 	import { asset } from '$app/paths';
 	import type { Problem } from './api/analysis.ts';
@@ -23,6 +23,7 @@ leaves.
 	import { MARK } from './problem-kinds.ts';
 	import { resourcesNeeding } from './resources.ts';
 	import { select, ui, type Selection } from './state.svelte.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import { clock, zoneName } from './time.svelte.ts';
 	import { deviceEnds, siteOf, type TopologyIndex } from './topology.ts';
 	import { slidesFor, tally, type Slide } from './wall.ts';
@@ -174,14 +175,16 @@ leaves.
 			</span>{/if}
 		{#each counts.kinds as k (k.kind)}
 			<span class="count">
-				<i style:--c={MARK[k.kind].color} aria-hidden="true">{MARK[k.kind].glyph}</i>{k.count}
+				<i style:--c={HEALTH_COLOR[MARK[k.kind].health]} aria-hidden="true">
+					{MARK[k.kind].glyph}
+				</i>{k.count}
 				{k.short}
 			</span>
 		{/each}
 		{#if counts.handled}<span class="handled">{counts.handled} being handled</span>{/if}
 		{#each troubled as n (n.network ?? '')}
 			<span class="count">
-				<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+				<i style:--c={statusColor(n.status)} aria-hidden="true">
 					{STATUS_GLYPH[n.status]}
 				</i>{n.name}
 				{STATUS_LABEL[n.status].toLowerCase()}
@@ -189,7 +192,7 @@ leaves.
 		{/each}
 		{#each resources as r (r.name)}
 			<span class="count">
-				<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+				<i style:--c={statusColor(r.status)} aria-hidden="true">
 					{STATUS_GLYPH[r.status]}
 				</i>{r.name}
 				{STATUS_LABEL[r.status].toLowerCase()}
@@ -230,7 +233,7 @@ leaves.
 		{:else}
 			<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
 			<p class="what">
-				<i style:--c={MARK[slide.problem.kind].color} aria-hidden="true">
+				<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
 					{MARK[slide.problem.kind].glyph}
 				</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
 					slide.problem.title

@@ -146,6 +146,11 @@ the backend and opened again later.
 		return () => c.destroy();
 	});
 
+	// Another theme: the same picture in its colors.
+	$effect(() => {
+		canvas?.restyle();
+	});
+
 	$effect(() => {
 		const c = canvas;
 		const g = graph;

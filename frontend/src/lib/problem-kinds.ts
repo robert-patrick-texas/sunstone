@@ -5,9 +5,8 @@
  * networks chosen.
  */
 import type { Problem, ProblemKind } from './api/analysis.ts';
-import { CRITICAL_PCT, HIGH_PCT } from './live.ts';
+import { CRITICAL_PCT, HIGH_PCT, type DeviceHealth } from './live.ts';
 import { NO_REGION, type Scope } from './scope.ts';
-import { HEALTH_COLOR } from './theme.ts';
 import { siteOf, type TopologyIndex } from './topology.ts';
 
 /** Kinds in the order the server ranks them, with a heading and a short name for each. */
@@ -20,14 +19,14 @@ export const KINDS: { kind: ProblemKind; label: string; short: string }[] = [
 	{ kind: 'nodata', label: 'No recent data', short: 'no data' }
 ];
 
-// Status colors, each with its own mark, so color is never the only cue.
-export const MARK: Record<ProblemKind, { color: string; glyph: string }> = {
-	outage: { color: HEALTH_COLOR.down, glyph: '×' },
-	'link-down': { color: HEALTH_COLOR.down, glyph: '×' },
-	congested: { color: HEALTH_COLOR.down, glyph: '%' },
-	loss: { color: HEALTH_COLOR.degraded, glyph: '!' },
-	busy: { color: HEALTH_COLOR.degraded, glyph: '%' },
-	nodata: { color: HEALTH_COLOR.nodata, glyph: '?' }
+// The health whose color each takes, and its own mark, so color is never the only cue.
+export const MARK: Record<ProblemKind, { health: DeviceHealth; glyph: string }> = {
+	outage: { health: 'down', glyph: '×' },
+	'link-down': { health: 'down', glyph: '×' },
+	congested: { health: 'down', glyph: '%' },
+	loss: { health: 'degraded', glyph: '!' },
+	busy: { health: 'degraded', glyph: '%' },
+	nodata: { health: 'nodata', glyph: '?' }
 };
 
 /** 0 for a problem no one is on, 1 acknowledged, 2 accounted for by planned work. */

@@ -30,8 +30,8 @@ import { drawnLinks } from '../graph/drawn.ts';
 import { beneath, fabricTunnels, layersOf, type Slice } from '../layers.ts';
 import { hiddenOnMap } from '../overrides.svelte.ts';
 import { membersOf } from '../resources.ts';
-import { STATUS_COLOR, STATUS_GLYPH } from '../status.ts';
-import { COLOR, depthColor } from '../theme.ts';
+import { STATUS_GLYPH, statusColor } from '../status.ts';
+import { COLOR, depthColor } from '../theme.svelte.ts';
 import { deviceEnds, isDeviceEnd, nodeKey, siteOf, type TopologyIndex } from '../topology.ts';
 
 export interface LogicalGraph {
@@ -316,7 +316,7 @@ function resourceParts(
 			site: '',
 			w: RESOURCE_W,
 			h: RESOURCE_H,
-			tint: status ? STATUS_COLOR[status] : COLOR.muted
+			tint: status ? statusColor(status) : COLOR.muted
 		});
 		const inner = r.resources.filter(shows).map((n) => `resource:${n}`);
 		for (const target of [...(at.get(r.name) ?? []), ...inner]) {

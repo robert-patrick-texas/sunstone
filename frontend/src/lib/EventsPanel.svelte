@@ -21,7 +21,8 @@ listed.
 	import { named } from './overrides.svelte.ts';
 	import { scopeOf } from './scope.ts';
 	import { select, ui } from './state.svelte.ts';
-	import { HEALTH_COLOR } from './theme.ts';
+	import type { DeviceHealth } from './live.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
@@ -32,16 +33,16 @@ listed.
 	}: { index: TopologyIndex; log: EventLog | null; problem: string | null } = $props();
 
 	const PAGE = 200;
-	const RESOLVED = { color: HEALTH_COLOR.up, glyph: '✓' };
-	// Status colors, each with its own mark, so color is never the only cue.
-	const MARK: Record<EventKind, { color: string; glyph: string }> = {
-		down: { color: HEALTH_COLOR.down, glyph: '×' },
-		'link-down': { color: HEALTH_COLOR.down, glyph: '×' },
-		'tunnel-down': { color: HEALTH_COLOR.down, glyph: '×' },
-		congested: { color: HEALTH_COLOR.down, glyph: '%' },
-		busy: { color: HEALTH_COLOR.degraded, glyph: '%' },
-		loss: { color: HEALTH_COLOR.degraded, glyph: '!' },
-		nodata: { color: HEALTH_COLOR.nodata, glyph: '?' },
+	const RESOLVED = { health: 'up', glyph: '✓' } as const;
+	// The health whose color each takes, and its own mark, so color is never the only cue.
+	const MARK: Record<EventKind, { health: DeviceHealth; glyph: string }> = {
+		down: { health: 'down', glyph: '×' },
+		'link-down': { health: 'down', glyph: '×' },
+		'tunnel-down': { health: 'down', glyph: '×' },
+		congested: { health: 'down', glyph: '%' },
+		busy: { health: 'degraded', glyph: '%' },
+		loss: { health: 'degraded', glyph: '!' },
+		nodata: { health: 'nodata', glyph: '?' },
 		up: RESOLVED,
 		'link-up': RESOLVED,
 		'tunnel-up': RESOLVED,
@@ -120,7 +121,9 @@ listed.
 					onclick={() => replay(row)}
 				>
 					<time datetime={row.at}>{clock(row.at)}</time>
-					<i style:--c={MARK[row.kind].color} aria-hidden="true">{MARK[row.kind].glyph}</i>
+					<i style:--c={HEALTH_COLOR[MARK[row.kind].health]} aria-hidden="true">
+						{MARK[row.kind].glyph}
+					</i>
 					<span>
 						{named(row.title)}{#if row.planned}<b class="planned">planned</b>{/if}
 					</span>

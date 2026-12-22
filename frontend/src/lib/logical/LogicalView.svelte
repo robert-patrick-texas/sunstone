@@ -109,6 +109,11 @@ go without moving the view. Finished layouts are kept while the page is open.
 		return () => c.destroy();
 	});
 
+	// Another theme: the same picture in its colors.
+	$effect(() => {
+		canvas?.restyle();
+	});
+
 	$effect(() => {
 		const c = canvas;
 		const g = graph;

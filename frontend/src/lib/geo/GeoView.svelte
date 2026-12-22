@@ -23,18 +23,21 @@ a link's camera, if any, is where the map opens.
 		Map as MapLibre,
 		NavigationControl,
 		setWorkerUrl,
+		type AddLayerObject,
 		type ExpressionSpecification,
 		type FilterSpecification,
 		type GeoJSONSource,
 		type MapGeoJSONFeature,
-		type PointLike
+		type PointLike,
+		type SourceSpecification,
+		type StyleSpecification
 	} from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	// MapLibre looks for its worker next to its own module, which bundling moves;
 	// hand it the worker's emitted URL instead.
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 	import type { Comparison } from '../api/discovery.ts';
-	import type { StatusReport } from '../api/status.ts';
+	import type { Status, StatusReport } from '../api/status.ts';
 	import { drawnLinks } from '../graph/drawn.ts';
 	import type { Impact } from '../impact.ts';
 	import { overrides } from '../overrides.svelte.ts';
@@ -43,18 +46,16 @@ a link's camera, if any, is where the map opens.
 	import type { PathResult } from '../paths.ts';
 	import { fromLink, isPhysical, select, ui, type AnySelection } from '../state.svelte.ts';
 	import { footprint } from '../layers.ts';
-	import { STATUS_COLOR } from '../status.ts';
+	import { STATUS_GLYPH, statusColor } from '../status.ts';
 	import {
 		COLOR,
-		DRIFT_COLOR,
 		HEALTH_COLOR,
 		IMPACT_COLOR,
-		LINK_NODATA,
-		LINK_UNMONITORED,
-		NEEDS_LOCATION_COLOR,
+		isDark,
+		LINK_COLOR,
 		ROLE_COLOR,
-		UTIL_BANDS
-	} from '../theme.ts';
+		utilBands
+	} from '../theme.svelte.ts';
 	import { deviceEnds, siteOf, type TopologyIndex } from '../topology.ts';
 	import {
 		DEVICE_ZOOM,
@@ -93,7 +94,9 @@ a link's camera, if any, is where the map opens.
 
 	setWorkerUrl(workerUrl);
 
-	const STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+	/** The map's own style, for a dark theme or a light one. */
+	const styleUrl = (dark: boolean) =>
+		`https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'positron'}`;
 	const SITE_FOCUS_ZOOM = 15;
 	// Extra room at the bottom keeps sites clear of the legend.
 	const FIT_PADDING = { top: 60, right: 60, bottom: 100, left: 60 };
@@ -146,7 +149,7 @@ a link's camera, if any, is where the map opens.
 		new Map(pairs.flatMap((p) => p.linkIds.map((id) => [id, p.key] as const)))
 	);
 
-	const roleColor: ExpressionSpecification = [
+	const roleColor: ExpressionSpecification = $derived([
 		'match',
 		['get', 'role'],
 		'wan-edge',
@@ -158,7 +161,7 @@ a link's camera, if any, is where the map opens.
 		'access',
 		ROLE_COLOR.access,
 		COLOR.muted
-	];
+	]);
 	const isSelected: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false];
 	const needsLocation: ExpressionSpecification = ['has', 'needsLocation'];
 	/**
@@ -183,7 +186,7 @@ a link's camera, if any, is where the map opens.
 	// Live styling applies only to features that carry live properties.
 	const hasLive: ExpressionSpecification = ['has', 'health'];
 	const healthIs = (h: string): ExpressionSpecification => ['==', ['get', 'health'], h];
-	const healthFill: ExpressionSpecification = [
+	const healthFill: ExpressionSpecification = $derived([
 		'match',
 		['get', 'health'],
 		'up',
@@ -195,27 +198,22 @@ a link's camera, if any, is where the map opens.
 		'nodata',
 		HEALTH_COLOR.nodata,
 		'rgba(0, 0, 0, 0)'
-	];
-	const loadColor = [
+	]);
+	const loadColor = $derived([
 		'match',
 		['get', 'health'],
 		'down',
 		HEALTH_COLOR.down,
 		'nodata',
-		LINK_NODATA,
+		LINK_COLOR.nodata,
 		'unmonitored',
-		LINK_UNMONITORED,
-		[
-			'step',
-			['coalesce', ['get', 'util'], 0],
-			UTIL_BANDS[0]?.[1] ?? COLOR.lan,
-			...UTIL_BANDS.slice(1).flat()
-		]
-	] as ExpressionSpecification;
+		LINK_COLOR.unmonitored,
+		['step', ['coalesce', ['get', 'util'], 0], utilBands()[0][1], ...utilBands().slice(1).flat()]
+	] as ExpressionSpecification);
 	// Impact styling applies only to features an impact touches.
 	const hasImpact: ExpressionSpecification = ['has', 'impact'];
 	const impactIs = (i: string): ExpressionSpecification => ['==', ['get', 'impact'], i];
-	const impactFill: ExpressionSpecification = [
+	const impactFill: ExpressionSpecification = $derived([
 		'match',
 		['get', 'impact'],
 		'failed',
@@ -223,14 +221,14 @@ a link's camera, if any, is where the map opens.
 		'exposed',
 		IMPACT_COLOR.exposed,
 		COLOR.background
-	];
-	const impactLine: ExpressionSpecification = [
+	]);
+	const impactLine: ExpressionSpecification = $derived([
 		'match',
 		['get', 'impact'],
 		'lost',
 		IMPACT_COLOR.failed,
 		IMPACT_COLOR.exposed
-	];
+	]);
 	const valueIn = (key: string, values: string[]): ExpressionSpecification => [
 		'in',
 		['coalesce', ['get', key], ''],
@@ -264,20 +262,26 @@ a link's camera, if any, is where the map opens.
 		// A link's camera wins over everything else, once.
 		const camera = fromLink.camera;
 		fromLink.camera = null;
+		let dark = isDark();
 		const m = new MapLibre({
 			container,
-			style: STYLE_URL,
+			style: styleUrl(dark),
 			...(camera
 				? { center: [camera.lon, camera.lat] as LonLat, zoom: camera.zoom }
 				: { bounds: allSitesBounds(), fitBoundsOptions: { padding: FIT_PADDING } }),
 			attributionControl: { compact: true }
 		});
 		m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-		m.on('load', () => {
-			addLayers(
+		const draw = () => {
+			drawLayers(
 				m,
 				untrack(() => live)
 			);
+			map = m;
+		};
+		m.on('load', () => {
+			draw();
+			m.on('style.load', draw);
 			m.on('click', (e) => onClick(featureAt(m, e.point)));
 			m.on('mousemove', (e) => {
 				m.getCanvas().style.cursor = featureAt(m, e.point) ? 'pointer' : '';
@@ -286,36 +290,86 @@ a link's camera, if any, is where the map opens.
 				const c = m.getCenter();
 				ui.camera = { lon: c.lng, lat: c.lat, zoom: m.getZoom() };
 			});
-			map = m;
 			// On opening, a shown path matters more than the selection (often its end).
 			if (camera) return;
 			if (path) fitDevices(m, [...path.devices.keys()]);
 			else if (ui.selection) focus(m, ui.selection);
 		});
-		return () => m.remove();
+
+		// A new theme draws the layers here in its colors. From a dark one to a
+		// light one, or back, the map's own style is loaded first; when that fails,
+		// the map stays as it is.
+		const closed = new AbortController();
+		const { signal } = closed;
+		const restyle = async () => {
+			const wanted = isDark();
+			if (wanted === dark) {
+				if (map) draw();
+				return;
+			}
+			let style: StyleSpecification;
+			try {
+				const response = await fetch(styleUrl(wanted), { signal });
+				if (!response.ok) return;
+				style = await response.json();
+			} catch {
+				return;
+			}
+			// The theme may have changed again while it loaded.
+			if (isDark() !== wanted || dark === wanted) return;
+			dark = wanted;
+			map = null;
+			m.setStyle(style, { diff: false });
+		};
+		window.addEventListener('themechange', restyle, { signal });
+		return () => {
+			closed.abort();
+			m.remove();
+		};
 	});
 
-	function addLayers(m: MapLibre, l: LiveIndex | null): void {
+	/**
+	 * Draw everything over the map's own style. What is there already only
+	 * takes the colors of the theme on the page: what is faded, selected, or
+	 * shown stays so.
+	 */
+	function drawLayers(m: MapLibre, l: LiveIndex | null): void {
 		const i = untrack(() => impact);
-		m.addSource('site-links', {
+		const addSource = (id: string, source: SourceSpecification) => {
+			if (!m.getSource(id)) m.addSource(id, source);
+		};
+		const addImage = (id: string, image: ImageData) => {
+			if (m.hasImage(id)) m.updateImage(id, image);
+			else m.addImage(id, image, { pixelRatio: 2 });
+		};
+		const addLayer = (layer: AddLayerObject) => {
+			if (!m.getLayer(layer.id)) {
+				m.addLayer(layer);
+				return;
+			}
+			for (const [name, value] of Object.entries('paint' in layer ? (layer.paint ?? {}) : {})) {
+				if (name.endsWith('-color')) m.setPaintProperty(layer.id, name as 'line-color', value);
+			}
+		};
+		addSource('site-links', {
 			type: 'geojson',
 			data: sitePairFeatures(index, pairs, l, i),
 			promoteId: 'key'
 		});
-		m.addSource('sites', { type: 'geojson', data: siteFeatures(index, l, i), promoteId: 'code' });
-		m.addSource('device-links', {
+		addSource('sites', { type: 'geojson', data: siteFeatures(index, l, i), promoteId: 'code' });
+		addSource('device-links', {
 			type: 'geojson',
 			data: linkFeatures(drawnLinks(index), positions, l, i),
 			promoteId: 'id'
 		});
-		m.addSource('devices', {
+		addSource('devices', {
 			type: 'geojson',
 			data: deviceFeatures(index, positions, l, i),
 			promoteId: 'name'
 		});
 		for (const style of LINE_STYLES) {
 			const dash = LINE_DASH[style];
-			m.addLayer({
+			addLayer({
 				id: `site-links${style}`,
 				type: 'line',
 				source: 'site-links',
@@ -330,7 +384,7 @@ a link's camera, if any, is where the map opens.
 						onPath,
 						COLOR.path,
 						drifted,
-						DRIFT_COLOR,
+						COLOR.drift,
 						hasImpact,
 						impactLine,
 						hasLive,
@@ -354,7 +408,7 @@ a link's camera, if any, is where the map opens.
 			});
 		}
 		// Resources: dotted leaders from each to its members' sites, under the sites.
-		m.addSource('resources', {
+		addSource('resources', {
 			type: 'geojson',
 			data: resourceFeatures(
 				index,
@@ -363,7 +417,7 @@ a link's camera, if any, is where the map opens.
 			),
 			promoteId: 'id'
 		});
-		m.addLayer({
+		addLayer({
 			id: 'resource-leaders',
 			type: 'line',
 			source: 'resources',
@@ -378,7 +432,7 @@ a link's camera, if any, is where the map opens.
 			}
 		});
 		// Tunnels of the networks shown, as arcs between their sites.
-		m.addSource('network-arcs', {
+		addSource('network-arcs', {
 			type: 'geojson',
 			data: networkArcs(
 				index,
@@ -387,7 +441,7 @@ a link's camera, if any, is where the map opens.
 			),
 			promoteId: 'id'
 		});
-		m.addLayer({
+		addLayer({
 			id: 'network-arcs',
 			type: 'line',
 			source: 'network-arcs',
@@ -401,7 +455,7 @@ a link's camera, if any, is where the map opens.
 		});
 		for (const style of LINE_STYLES) {
 			const dash = LINE_DASH[style];
-			m.addLayer({
+			addLayer({
 				id: `device-links${style}`,
 				type: 'line',
 				source: 'device-links',
@@ -415,7 +469,7 @@ a link's camera, if any, is where the map opens.
 						onPath,
 						COLOR.path,
 						drifted,
-						DRIFT_COLOR,
+						COLOR.drift,
 						hasImpact,
 						impactLine,
 						hasLive,
@@ -436,7 +490,7 @@ a link's camera, if any, is where the map opens.
 			onPath,
 			COLOR.path,
 			onDrift,
-			DRIFT_COLOR,
+			COLOR.drift,
 			impactIs('cutoff'),
 			IMPACT_COLOR.cutoff,
 			hasImpact,
@@ -447,7 +501,7 @@ a link's camera, if any, is where the map opens.
 			COLOR.text,
 			COLOR.background
 		];
-		m.addLayer({
+		addLayer({
 			id: 'sites',
 			type: 'circle',
 			source: 'sites',
@@ -483,7 +537,7 @@ a link's camera, if any, is where the map opens.
 				]
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'devices',
 			type: 'circle',
 			source: 'devices',
@@ -510,7 +564,7 @@ a link's camera, if any, is where the map opens.
 				]
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'device-glyphs',
 			type: 'symbol',
 			source: 'devices',
@@ -526,7 +580,7 @@ a link's camera, if any, is where the map opens.
 			paint: { 'text-color': COLOR.background }
 		});
 		// What discovery sees that the documentation does not have, over the rest.
-		m.addSource('seen', {
+		addSource('seen', {
 			type: 'geojson',
 			data: seenFeatures(
 				index,
@@ -534,15 +588,15 @@ a link's camera, if any, is where the map opens.
 				positions
 			)
 		});
-		m.addLayer({
+		addLayer({
 			id: 'seen-lines',
 			type: 'line',
 			source: 'seen',
 			minzoom: DEVICE_ZOOM,
 			filter: ['==', ['geometry-type'], 'LineString'],
-			paint: { 'line-color': DRIFT_COLOR, 'line-width': 2, 'line-dasharray': [2, 1.5] }
+			paint: { 'line-color': COLOR.drift, 'line-width': 2, 'line-dasharray': [2, 1.5] }
 		});
-		m.addLayer({
+		addLayer({
 			id: 'seen-points',
 			type: 'circle',
 			source: 'seen',
@@ -551,11 +605,11 @@ a link's camera, if any, is where the map opens.
 			paint: {
 				'circle-radius': ['interpolate', ['linear'], ['zoom'], DEVICE_ZOOM, 3, 18, 9],
 				'circle-color': COLOR.background,
-				'circle-stroke-color': DRIFT_COLOR,
+				'circle-stroke-color': COLOR.drift,
 				'circle-stroke-width': 2
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'seen-labels',
 			type: 'symbol',
 			source: 'seen',
@@ -574,7 +628,7 @@ a link's camera, if any, is where the map opens.
 				'text-halo-width': 1.5
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'site-labels',
 			type: 'symbol',
 			source: 'sites',
@@ -592,7 +646,7 @@ a link's camera, if any, is where the map opens.
 			}
 		});
 		// The transports each site has circuits into, under its name.
-		m.addLayer({
+		addLayer({
 			id: 'site-transports',
 			type: 'symbol',
 			source: 'sites',
@@ -613,12 +667,11 @@ a link's camera, if any, is where the map opens.
 		});
 		// A site that needs a location, over the other sites' labels: its mark
 		// and its label are always shown, and labels they meet give way.
-		m.addImage(
+		addImage(
 			'needs-location',
-			unplacedMark(NEEDS_LOCATION_COLOR, COLOR.background, NEEDS_LOCATION_RADIUS),
-			{ pixelRatio: 2 }
+			unplacedMark(COLOR.needsLocation, COLOR.background, NEEDS_LOCATION_RADIUS)
 		);
-		m.addLayer({
+		addLayer({
 			id: 'site-needs-location',
 			type: 'symbol',
 			source: 'sites',
@@ -630,7 +683,7 @@ a link's camera, if any, is where the map opens.
 				'icon-allow-overlap': true
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'site-needs-location-labels',
 			type: 'symbol',
 			source: 'sites',
@@ -644,26 +697,20 @@ a link's camera, if any, is where the map opens.
 				'text-allow-overlap': true
 			},
 			paint: {
-				'text-color': NEEDS_LOCATION_COLOR,
+				'text-color': COLOR.needsLocation,
 				'text-halo-color': COLOR.background,
 				'text-halo-width': 1.5
 			}
 		});
 		// Resources' hexagons over everything at their zoom: a ring under one selected,
 		// the status color and glyph with live state, and the name beside it.
-		m.addImage('resource-none', hexagon(COLOR.muted, COLOR.background, HEX_RADIUS), {
-			pixelRatio: 2
-		});
-		for (const [s, color] of Object.entries(STATUS_COLOR)) {
-			m.addImage(`resource-${s}`, hexagon(color, COLOR.background, HEX_RADIUS), {
-				pixelRatio: 2
-			});
+		addImage('resource-none', hexagon(COLOR.muted, COLOR.background, HEX_RADIUS));
+		for (const s of Object.keys(STATUS_GLYPH) as Status[]) {
+			addImage(`resource-${s}`, hexagon(statusColor(s), COLOR.background, HEX_RADIUS));
 		}
-		m.addImage('resource-ring', hexagon(COLOR.selected, COLOR.selected, HEX_RADIUS + 3), {
-			pixelRatio: 2
-		});
+		addImage('resource-ring', hexagon(COLOR.selected, COLOR.selected, HEX_RADIUS + 3));
 		const resourcePoint: FilterSpecification = ['==', ['geometry-type'], 'Point'];
-		m.addLayer({
+		addLayer({
 			id: 'resource-rings',
 			type: 'symbol',
 			source: 'resources',
@@ -676,7 +723,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: { 'icon-opacity': ['case', isSelected, 1, 0] }
 		});
-		m.addLayer({
+		addLayer({
 			id: 'resources',
 			type: 'symbol',
 			source: 'resources',
@@ -694,7 +741,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: { 'text-color': COLOR.background }
 		});
-		m.addLayer({
+		addLayer({
 			id: 'resource-labels',
 			type: 'symbol',
 			source: 'resources',
@@ -713,7 +760,7 @@ a link's camera, if any, is where the map opens.
 				'text-halo-width': 1.5
 			}
 		});
-		m.addLayer({
+		addLayer({
 			id: 'device-labels',
 			type: 'symbol',
 			source: 'devices',

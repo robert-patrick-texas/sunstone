@@ -61,7 +61,8 @@ is on.
 		type AnySelection,
 		type Selection
 	} from './state.svelte.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusWord } from './status.ts';
+	import { STATUS_GLYPH, STATUS_LABEL, statusInk, statusWord } from './status.ts';
+	import { HEALTH_INK } from './theme.svelte.ts';
 	import { clock, clockSpan, zoneNames } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 	import { DEFAULT_HANDOVER_H } from './url.ts';
@@ -568,7 +569,9 @@ is on.
 							<li>
 								<button class={['row', { open: !handled }]} onclick={() => goProblem(p)}>
 									<span class="what">
-										<i style:--c={MARK[p.kind].color} aria-hidden="true">{MARK[p.kind].glyph}</i>
+										<i style:--c={HEALTH_INK[MARK[p.kind].health]} aria-hidden="true">
+											{MARK[p.kind].glyph}
+										</i>
 										{#if p.priority === 'high'}<b class="high-mark">High</b>{/if}
 										{named(p.title)}
 										{#if p.detail}<span class="muted"> · {named(p.detail)}</span>{/if}
@@ -589,7 +592,7 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goNetwork(n.network)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+											<i style:--c={statusInk(n.status)} aria-hidden="true">
 												{STATUS_GLYPH[n.status] || '*'}
 											</i>
 											{n.name}
@@ -613,7 +616,7 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goResource(r.name)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+											<i style:--c={statusInk(r.status)} aria-hidden="true">
 												{STATUS_GLYPH[r.status]}
 											</i>
 											{r.name}
