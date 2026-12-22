@@ -98,6 +98,7 @@ the local time there.
 		endName,
 		isDeviceEnd,
 		formatSpeed,
+		linkEnds,
 		linkName,
 		neighborsOf,
 		ROLE_LABEL,
@@ -1093,7 +1094,9 @@ the local time there.
 					{const ends = $derived(endLetters(links))}
 					{const total = $derived(links.reduce((s, l) => s + l.speed_mbps, 0))}
 					{const of = $derived(targetOf(selection))}
-					<h2>{links.length === 1 ? 'Link' : `${links.length} links`}</h2>
+					{const only = $derived(links.length === 1 ? links[0] : undefined)}
+					{#if only}<p class="kind">Link</p>{/if}
+					<h2>{only ? named(linkEnds(only)) : `${links.length} links`}</h2>
 					{#if of}{@render overridden(of)}{/if}
 					<p class="muted">
 						{formatSpeed(total)} total capacity
@@ -1353,6 +1356,10 @@ the local time there.
 		font-size: 20px;
 		color: var(--ink-muted);
 		cursor: pointer;
+	}
+	.kind {
+		color: var(--ink-muted);
+		font-size: 12px;
 	}
 	h2 {
 		margin: 0 24px 6px 0;

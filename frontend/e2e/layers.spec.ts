@@ -77,7 +77,7 @@ test('a transport lists its circuits, and a circuit names its transport', async 
 	await expect(details(page).getByText('Outside the boundary')).toBeVisible();
 	await expect(details(page).getByText(/from 20 sites/)).toBeVisible();
 	await details(page).getByRole('row').filter({ hasText: 'hou-wsw-02 Gi0/0/1' }).click();
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('hou-wsw-02 – INET');
 	// A circuit's ends are its A and Z sides, as carriers name them.
 	await expect(details(page).getByRole('columnheader', { name: 'A side' })).toBeVisible();
 	await expect(details(page).getByRole('columnheader', { name: 'Z side' })).toBeVisible();
@@ -109,7 +109,7 @@ test('a fabric lists its hubs and spokes', async ({ page }) => {
 test("a cable's ends are its A and B ends", async ({ page }) => {
 	await searchFor(page, 'tpa-wsw-01');
 	await details(page).getByRole('row').filter({ hasText: 'tpa-gry-01' }).click();
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('tpa-wsw-01 – tpa-gry-01');
 	await expect(details(page).getByRole('columnheader', { name: 'A end' })).toBeVisible();
 	await expect(details(page).getByRole('columnheader', { name: 'B end' })).toBeVisible();
 });
@@ -163,7 +163,7 @@ test('a circuit offers what if for each of its carriers, the local ones too', as
 		[circuit?.carrier, ...(circuit?.carriers ?? []).map((c) => c.carrier)].includes('Pecos Bell')
 	);
 	await searchFor(page, 'AUS-SAT-01');
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('aus-wan-01 – sat-wan-02');
 	await expect(
 		details(page).getByRole('button', { name: 'What if Mesa Carrier fails?' })
 	).toBeVisible();
@@ -374,7 +374,7 @@ test("a network's details say what kind of place is not working", async ({ page 
 test('a circuit says what it is for at the edge, and the IDs it goes by', async ({ page }) => {
 	// A circuit with our CID, the carrier's, and a local carrier's at each side.
 	await searchFor(page, 'AUS-SAT-01');
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('aus-wan-01 – sat-wan-02');
 	const facts = details(page).locator('dd');
 	await expect(facts.filter({ hasText: 'AUS-SAT-01' })).toBeVisible();
 	await expect(facts.filter({ hasText: 'ME-502327' })).toBeVisible();
@@ -474,7 +474,7 @@ test('a port channel has a CID of its own, and MACsec on each member', async ({ 
 	const members = details(page).getByRole('table').filter({ hasText: 'Member' });
 	await expect(members.getByRole('row')).toHaveCount(3);
 	await members.getByRole('row').filter({ hasText: 'DAL-IAD-01' }).click();
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('dal-wan-02 – iad-wan-02');
 	const facts = details(page).locator('dd');
 	await expect(facts.filter({ hasText: 'E-Line · VPWS' })).toBeVisible();
 	await expect(facts.filter({ hasText: 'DAL-IAD-PO01 · 2 members' })).toBeVisible();
@@ -536,17 +536,17 @@ test('a resource lists its members, and a circuit its priority and resources', a
 	await expect(heading(page)).toHaveText('Global Access');
 	// A member circuit: the enterprise's to answer for, at the default for its role.
 	await details(page).getByRole('button', { name: 'DAL-REN-01' }).click();
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('dal-wan-01 – Prairie REN');
 	await expect(details(page).getByText('Medium · open, by default')).toBeVisible();
 	await expect(details(page).getByRole('button', { name: 'Global Access' })).toBeVisible();
 });
 
 test("high is the admins' to set; access is low, its tenant's first", async ({ page }) => {
 	await searchFor(page, 'DAL-IAD-01');
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('dal-wan-02 – iad-wan-02');
 	await expect(details(page).getByText('High · set on the link')).toBeVisible();
 	await searchFor(page, 'DAL-C0022');
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('dal-gsw-01 – alpha-dal-1');
 	await expect(details(page).getByText('Low · access, by default')).toBeVisible();
 	await expect(details(page).getByText('Alpha (tenant)')).toBeVisible();
 });

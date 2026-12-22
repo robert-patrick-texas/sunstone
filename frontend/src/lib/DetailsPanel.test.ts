@@ -44,6 +44,24 @@ afterEach(() => {
 	ui.whatIf = [];
 });
 
+describe('the title of a connection', () => {
+	const title = (...ids: string[]) => {
+		ui.selection = { kind: 'links', ids };
+		return words().slice(0, 3);
+	};
+	const cable = 'c-acc-01:Te1/0/49--c-wan-01:Te1/0/1';
+	const circuit = 'a-wan-01:GigabitEthernet0/0/0--transport:INET';
+
+	it('names both ends', () => {
+		expect(title(cable)).toEqual(['×', 'Link', 'c-wan-01 – c-acc-01']);
+		expect(title(circuit)).toEqual(['×', 'Link', 'a-wan-01 – INET']);
+	});
+
+	it('counts several', () => {
+		expect(title(cable, circuit).slice(0, 2)).toEqual(['×', '2 links']);
+	});
+});
+
 describe('the count of the networks', () => {
 	it('is the count of the rows under it, the whole network among them', () => {
 		ui.selection = { kind: 'site', id: 'A' };

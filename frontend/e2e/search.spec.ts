@@ -21,7 +21,7 @@ test('finds a circuit by either CID and a link by the interface at one end', asy
 	await box(page).fill('me-595185');
 	await expect(results(page).getByRole('option').first()).toContainText('Circuit HOU-DAL-01');
 	await page.keyboard.press('Enter');
-	await expect(heading(page)).toHaveText('Link');
+	await expect(heading(page)).toHaveText('hou-wan-01 – dal-wan-01');
 	await expect(details(page)).toContainText('ME-595185');
 	await box(page).fill('hou-dal-01');
 	await expect(results(page).getByRole('option').first()).toContainText('Circuit HOU-DAL-01');

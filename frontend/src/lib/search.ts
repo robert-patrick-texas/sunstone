@@ -70,6 +70,7 @@ import {
 	endName,
 	formatSpeed,
 	isDeviceEnd,
+	linkEnds,
 	linkName,
 	portName,
 	ROLE_LABEL,
@@ -546,9 +547,7 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 			key,
 			label: named(link.circuit ? linkName(link) : ends),
 			detail: link.circuit
-				? [link.circuit.carrier, named(`${link.a.device} – ${endName(link.b)}`), speed, edges]
-						.filter(Boolean)
-						.join(' · ')
+				? [link.circuit.carrier, named(linkEnds(link)), speed, edges].filter(Boolean).join(' · ')
 				: [speed, lag, link.cable_id, edges].filter(Boolean).join(' · ')
 		},
 		target,

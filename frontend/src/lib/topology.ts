@@ -221,6 +221,16 @@ export function cidOf(link: Link): string | null {
 }
 
 /**
+ * A link's two ends.
+ *
+ * @param link - The link.
+ * @returns For example `dal-wan-01 – aus-wan-01`, or `dal-wan-01 – INET`.
+ */
+export function linkEnds(link: Link): string {
+	return `${link.a.device} – ${endName(link.b)}`;
+}
+
+/**
  * A short name for a link.
  *
  * @param link - The link.
@@ -229,7 +239,7 @@ export function cidOf(link: Link): string | null {
  */
 export function linkName(link: Link): string {
 	const id = cidOf(link);
-	if (!link.circuit || !id) return `${link.a.device} – ${endName(link.b)}`;
+	if (!link.circuit || !id) return linkEnds(link);
 	return `${link.circuit.type === 'cross-connect' ? 'Cross-connect' : 'Circuit'} ${id}`;
 }
 

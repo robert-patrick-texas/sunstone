@@ -120,6 +120,7 @@
 - **A count is the count of the rows under it.** The whole network is a row in a site's networks and in a "what if", so the number in the heading takes it in. The number on the header's **Networks** button is another count on purpose: its menu lists only the named networks, so it counts those that are not operational, and its title says that the whole network is not counted.
 - **A cover changes who is on call, or it is refused.** The server refuses a cover by the person who is the team's primary already for all of its time, and the form says so. It works out who is primary from the rotation and the covers there are. So a primary can take back a turn that someone else covers, and a cover that runs into the next person's turn is good.
 - **A list of what can be down says which are, in a column of its own.** With live state, the circuits of a transport, the tunnels of a network or to an external node, and the members of a fabric have a column **Now**: the mark and the word that a device has elsewhere, in color only when it is not up. Before, only the circuits had it, with no mark.
+- **The title of a connection is its two ends.** A link's details are titled as a cable is named elsewhere, "tpa-wsw-01 – tpa-gry-01", with the kind, "Link", above it, as a transport's or a tunnel's details have theirs. A circuit's title is its ends too, not its CID: the CID is a fact of its own below, and the ends say where it goes. Several links chosen together keep their count, "2 links".
 
 ## Proposed: working with hirdir and vakr
 
