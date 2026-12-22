@@ -434,7 +434,7 @@ the local time there.
 	{const { networksAt, slices } = $derived(layersOf(index))}
 	{const names = $derived(networksAt.get(code) ?? [])}
 	{#if names.length}
-		<h3>Networks ({names.length})</h3>
+		<h3>Networks ({names.length + (status ? 1 : 0)})</h3>
 		<table class="site-networks">
 			<tbody>
 				{#if status}
@@ -472,7 +472,7 @@ the local time there.
 			(n) => n.network !== null && n.tunnels_lost.length && !ui.networks.includes(n.network)
 		)
 	)}
-	<h3>Networks ({lines.filter((l) => l.network !== null).length})</h3>
+	<h3>Networks ({lines.length})</h3>
 	{#if fixing}<p class="muted">{FIXING}</p>{/if}
 	<table class="across">
 		<tbody>

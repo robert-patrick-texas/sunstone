@@ -2,6 +2,7 @@
  * A tiny topology for unit tests: hubs A and B (with a core tier) and
  * branch C, which is dual-homed to both hubs over WAN links.
  */
+import type { NetworkStatus } from './api/status.ts';
 import type { Link, Site, Topology } from './api/topology.ts';
 import { indexTopology, type TopologyIndex } from './topology.ts';
 
@@ -196,4 +197,23 @@ export const layeredFixture: Topology = {
 
 export function layeredIndex(): TopologyIndex {
 	return indexTopology(structuredClone(layeredFixture));
+}
+
+/** How one network stands, or the whole with no name: operational, unless told otherwise. */
+export function standing(
+	network: string | null,
+	extra: Partial<NetworkStatus> = {}
+): NetworkStatus {
+	return {
+		network,
+		name: network ?? 'Enterprise',
+		status: 'operational',
+		reasons: [],
+		caveats: [],
+		groups: [],
+		sites: 3,
+		reached: 3,
+		tunnels_down: [],
+		...extra
+	};
 }

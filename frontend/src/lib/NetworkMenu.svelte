@@ -51,7 +51,10 @@ says how deep it sits. A network's name selects it.
 		title="Show named networks in every view"
 		onclick={() => (open = !open)}
 	>
-		{label}{#if troubled}<span class="count t-badge t-error" title="Networks not operational">
+		{label}{#if troubled}<span
+				class="count t-badge t-error"
+				title="Named networks not operational (the whole network is not counted)"
+			>
 				{troubled}
 			</span>{/if}
 	</button>
