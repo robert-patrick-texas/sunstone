@@ -2,7 +2,7 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.16.1](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.16.1).
+The latest release is [v0.17.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.17.0).
 
 ## Next
 
