@@ -16,6 +16,7 @@ from fastapi import Path as PathParam
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.types import Scope
 
 from sunstone.across import Across, Before, Failing, LayeredWhatIf, RiskReport
 from sunstone.cabling import Beyond, Cabling
@@ -308,6 +309,19 @@ class _Documented:
             ),
             default=None,
         )
+
+
+class _WebFiles(StaticFiles):
+    """The built web UI. The theme files keep their names from release to
+    release, unlike the rest of it, so the browser asks each time whether one
+    changed: it never mixes the files of two releases."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        """Answer as usual, with ``no-cache`` on what is under ``themes/``."""
+        response = await super().get_response(path, scope)
+        if path.startswith("themes/"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(
@@ -1582,7 +1596,7 @@ def create_app(
             raise HTTPException(404, f"No saved layout named {name!r}")
 
     if web_dir is not None:
-        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
+        app.mount("/", _WebFiles(directory=web_dir, html=True), name="web")
     # Once everything it calls is defined.
     start(docs)
     return app
