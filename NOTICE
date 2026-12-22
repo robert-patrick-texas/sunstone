@@ -9,3 +9,6 @@ built by tools/gazetteer.
 
 This product includes netops-contract's table of port names, under the MIT
 License: backend/src/sunstone/netops-contract/, with its LICENSE.md.
+
+The files in frontend/static/themes/ are copies from texas2step-themes, by the
+same copyright holder and under the same license as Sunstone.
