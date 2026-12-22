@@ -14,9 +14,10 @@ One look for Sunstone, hirdir, and vakr, from [the decisions](DECISIONS.md) of 2
 
 - [x] The seven shared themes in `frontend/static/themes`, copied whole, with a test that they stay unchanged.
 - [x] The theme menu in the header, its command in search, and its key, `t`. The browser keeps the choice; Dark is the default.
-- [ ] Every color of the page from the theme: the header, buttons, lists, forms, and reports.
-- [ ] The map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
-- [ ] The wall display Dark whatever is saved, and reports printed black on white.
+- [x] Every color of the page from the theme: the header, buttons, lists, forms, and reports.
+- [x] The map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
+- [x] The wall display Dark whatever is saved, from its first paint.
+- [ ] Reports printed black on white. Their colors are done, but the shift handover and an incident print as an empty page, as they did before the themes: each hides the other on paper (`HandoverReport.svelte`, `IncidentReport.svelte`).
 
 ### Next release
 
