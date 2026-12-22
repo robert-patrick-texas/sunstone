@@ -308,8 +308,7 @@ do, as the details panel does.
 							{const first = $derived(risk.items[0])}
 							<tr>
 								<td>
-									{#if risk.new}<span class="tag new">New</span>
-									{/if}{@render riskItems(risk)}
+									{#if risk.new}<span class="tag new">New</span>{' '}{/if}{@render riskItems(risk)}
 								</td>
 								<td class="muted">{riskSummary(index, risk, own.tunnels)}</td>
 								<td class="nowrap">
@@ -687,8 +686,7 @@ do, as the details panel does.
 						{const others = $derived(risk.tunnels.filter((t) => t !== tunnel.name))}
 						<tr>
 							<td>
-								{#if risk.new}<span class="tag new">New</span>
-								{/if}{@render riskItems(risk)}
+								{#if risk.new}<span class="tag new">New</span>{' '}{/if}{@render riskItems(risk)}
 							</td>
 							<td class="muted">
 								with {named(others.slice(0, 2).map(tunnelName).join(', '))}{others.length > 2

@@ -159,8 +159,9 @@ showing the impact.
 						</i>
 						<span>
 							<span class="title">
-								{#if problem.priority === 'high'}<b class="high-mark">High</b>
-								{/if}{named(problem.title)}
+								{#if problem.priority === 'high'}<b class="high-mark">High</b>{' '}{/if}{named(
+									problem.title
+								)}
 							</span>
 							{#if problem.detail}<span class="detail">{named(problem.detail)}</span>{/if}
 							{#if across}<span class="detail">{named(across)}</span>{/if}
