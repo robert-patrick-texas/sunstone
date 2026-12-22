@@ -44,11 +44,13 @@ GENERATED = (
     "data/sample/",
     "backend/src/sunstone/gazetteer/",
     "backend/src/sunstone/netops-contract/",
+    "frontend/static/themes/",
 )
 """Tracked files that tools write, not people: lockfiles, the OpenAPI schema
 and the types made from it, the build pins, mockgen's sample data, and the
 place data made from the Census files; and the port-name table copied from
-netops-contract, which is not Sunstone's own."""
+netops-contract and the themes copied from texas2step-themes, which are not
+Sunstone's own."""
 
 
 def _is_test(path: str) -> bool:

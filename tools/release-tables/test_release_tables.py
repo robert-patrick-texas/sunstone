@@ -80,6 +80,7 @@ CHANGELOG = """# Changelog
         ("data/sample/small.yaml", None),
         ("backend/src/sunstone/gazetteer/zip.txt", None),
         ("backend/src/sunstone/netops-contract/interface-names.json", None),
+        ("frontend/static/themes/themes.css", None),
         ("LICENSE", None),
     ],
 )
