@@ -17,7 +17,8 @@ One look for Sunstone, hirdir, and vakr, from [the decisions](DECISIONS.md) of 2
 - [x] Every color of the page from the theme: the header, buttons, lists, forms, and reports.
 - [x] The map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
 - [x] The wall display Dark whatever is saved, from its first paint.
-- [ ] Reports printed black on white. Their colors are done, but the shift handover and an incident print as an empty page, as they did before the themes: each hides the other on paper (`HandoverReport.svelte`, `IncidentReport.svelte`).
+- [x] Reports printed black on white. The shift handover and an incident no longer print as an empty page: each hid the other on paper.
+- [x] The menu of saved layouts and the search results stay inside a window 1366 pixels wide.
 
 ### Next release
 

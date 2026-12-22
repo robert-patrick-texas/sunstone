@@ -9,10 +9,12 @@ test('a problem becomes an incident, with notes, a timeline, and a postmortem', 
 	// The last problem, so as not to share one with tests that acknowledge the first.
 	const problems = page.getByRole('region', { name: 'Problems' });
 	const last = problems.getByRole('button').last();
-	const title = (await last.locator('.title').textContent()) ?? '';
+	// Its name, without how busy it is: "at 94%" can change while the test runs.
+	const title = ((await last.locator('.title').textContent()) ?? '').replace(/ at \d+%$/, '');
 	await last.click();
 	const impact = page.getByRole('region', { name: 'Impact' });
-	await expect(impact.getByLabel('Incident title')).toHaveValue(title);
+	const titled = new RegExp(`^${title.replace(/[^\w\s]/g, '\\$&')}( at \\d+%)?$`);
+	await expect(impact.getByLabel('Incident title')).toHaveValue(titled);
 	await impact.getByLabel('Incident title').fill('Branch circuits');
 	await impact.getByLabel('Opened by').fill('Pat');
 	await impact.getByRole('button', { name: 'Open incident' }).click();
@@ -31,13 +33,18 @@ test('a problem becomes an incident, with notes, a timeline, and a postmortem', 
 	await notes.getByRole('button', { name: 'Add note' }).click();
 	await expect(timeline).toContainText('Carrier says fiber cut near the branch (Pat)');
 
+	// On paper it stands alone.
+	await page.emulateMedia({ media: 'print' });
+	await expect(report.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(timeline).toBeVisible();
+	await expect(page.locator('.app > header')).toBeHidden();
+	await page.emulateMedia({ media: 'screen' });
+
 	// Closed, the report leaves the problem marked as in the incident.
 	await report.getByRole('button', { name: 'Close', exact: true }).click();
 	await expect(report).toHaveCount(0);
 	await expect(
-		problems
-			.getByRole('button')
-			.filter({ has: page.locator('.title').getByText(title, { exact: true }) })
+		problems.getByRole('button').filter({ has: page.locator('.title').getByText(titled) })
 	).toContainText(/Incident \d+/);
 	await expect(impact.getByRole('button', { name: 'Show it' })).toBeVisible();
 

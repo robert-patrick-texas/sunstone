@@ -1023,7 +1023,9 @@ is on.
 		:global(body) {
 			height: auto;
 		}
-		:global(.app > :not(.handover)) {
+		/* Both reports' rules are always loaded, so each acts only while its report is open.
+		   With both open, the incident is on top, and its rule hides this one. */
+		:global(.app:has(> .handover) > :not(.handover, .incident)) {
 			display: none !important;
 		}
 		.handover {

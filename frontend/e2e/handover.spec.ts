@@ -37,6 +37,17 @@ test('the shift handover opens with h, covers 12 or 8 hours, and closes again', 
 	await expect(report).toBeVisible();
 });
 
+test('on paper the handover stands alone', async ({ page }) => {
+	await page.goto('/?handover=12');
+	const report = page.getByLabel('Shift handover');
+	await expect(report.getByRole('region', { name: 'Open now' })).toBeVisible();
+	await page.emulateMedia({ media: 'print' });
+	await expect(report.getByRole('heading', { name: 'Shift handover' })).toBeVisible();
+	await expect(report.getByRole('region', { name: 'Open now' })).toBeVisible();
+	await expect(page.locator('.app > header')).toBeHidden();
+	await expect(page.locator('.app > main')).toBeHidden();
+});
+
 test('an outage in the handover replays the moment it began', async ({ page }) => {
 	await page.goto('/?handover=12');
 	const outages = page.getByLabel('Shift handover').getByRole('region', { name: 'Outages' });

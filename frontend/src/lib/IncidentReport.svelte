@@ -621,7 +621,8 @@ of the timeline leaves it and replays that moment.
 		:global(body) {
 			height: auto;
 		}
-		:global(.app > :not(.incident)) {
+		/* Only while this report is open: see HandoverReport. */
+		:global(.app:has(> .incident) > :not(.incident)) {
 			display: none !important;
 		}
 		.incident {
