@@ -118,6 +118,7 @@ from sunstone.oncall import (
     PageIn,
     RoutedProblem,
     RoutedProblemList,
+    already_on,
     escalation,
     load_directory,
     on_call,
@@ -1161,10 +1162,19 @@ def create_app(
     def add_cover(cover: CoverIn) -> Cover:
         """Put someone on call in place of a team's primary for a while."""
         found, _ = need_directory()
-        if found.team(cover.team) is None:
+        team = found.team(cover.team)
+        if team is None:
             raise HTTPException(422, f"No team {cover.team!r}")
-        if cover.person not in {p.id for p in found.people}:
+        names = {p.id: p.name for p in found.people}
+        if cover.person not in names:
             raise HTTPException(422, f"No person {cover.person!r}")
+        covers = operations.covers()
+        if already_on(team, cover.person, cover.start, cover.end, covers):
+            raise HTTPException(
+                409,
+                f"{names[cover.person]} is on call for {team.name} already "
+                "for all of that time",
+            )
         try:
             return operations.save_cover(cover)
         except OperationsFull as e:

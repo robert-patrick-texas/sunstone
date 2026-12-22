@@ -86,3 +86,21 @@ test('someone covers a shift, then the cover is removed', async ({ page }) => {
 	await team.getByRole('button', { name: 'Remove' }).click();
 	await expect(team.getByText('(covering)')).toHaveCount(0);
 });
+
+test('a cover by whoever is on call already is refused, at the form', async ({ page }) => {
+	await page.keyboard.press('o');
+	const team = oncall(page).locator('[data-team="wan"]');
+	const phone = team.getByRole('definition').first().getByRole('link');
+	const primary = (await team.getByRole('definition').first().innerText())
+		.replace(await phone.innerText(), '')
+		.trim();
+	await team.getByRole('button', { name: 'Cover…' }).click();
+	const form = page.getByRole('form', { name: 'Cover WAN and carriers' });
+	await form.getByLabel('Who').selectOption({ label: primary });
+	await form.getByLabel('Your name').fill('Pat');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form.getByRole('alert')).toHaveText(
+		`${primary} is on call for WAN and carriers already for all of that time`
+	);
+	await expect(team.getByText('(covering)')).toHaveCount(0);
+});

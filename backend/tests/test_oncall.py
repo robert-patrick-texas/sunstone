@@ -23,6 +23,7 @@ from sunstone.oncall import (
     Rotation,
     Step,
     Team,
+    already_on,
     describe,
     escalation,
     load_directory,
@@ -146,6 +147,25 @@ class TestShift:
         assert shift(team(), MONDAY, [covering]).until == covering.start
         after = shift(team(), MONDAY + timedelta(hours=4), [covering])
         assert after.primary == "a"
+
+    def test_someone_is_on_already_only_for_all_of_the_time(self) -> None:
+        def on(person: str, start: int, end: int, covers: list[Cover]) -> bool:
+            hours = [MONDAY + timedelta(hours=h) for h in (start, end)]
+            return already_on(team(), person, hours[0], hours[1], covers)
+
+        week = 7 * 24
+        assert on("a", 0, week, [])
+        assert not on("a", 0, week + 1, [])
+        assert not on("b", 0, 1, [])
+        # While someone else covers, the primary may take the turn back.
+        z = cover("z", MONDAY + timedelta(hours=2), MONDAY + timedelta(hours=6))
+        assert on("z", 2, 6, [z])
+        assert on("a", 0, 2, [z])
+        assert not on("a", 1, 3, [z])
+        # A later cover takes over from one that is not done yet.
+        y = cover("y", MONDAY + timedelta(hours=3), MONDAY + timedelta(hours=4))
+        assert not on("z", 2, 6, [z, y])
+        assert on("z", 4, 6, [z, y])
 
     def test_the_secondary_covering_keeps_the_secondary(self) -> None:
         covering = cover("a", MONDAY, MONDAY + timedelta(hours=1))
@@ -495,6 +515,33 @@ class TestApi:
         )
         backwards = {**cover_in, "end": cover_in["start"]}
         assert client.post("/api/covers", json=backwards).status_code == 422
+
+    def test_a_cover_by_whoever_is_on_already_is_refused(
+        self, topology: Topology, tmp_path: Path
+    ) -> None:
+        client = make_client(topology, tmp_path)
+        oncall = client.get("/api/oncall").json()
+        wan = next(t for t in oncall["teams"] if t["id"] == "wan")
+        on, until = wan["now"]["primary"], wan["now"]["until"]
+        name = next(p["name"] for p in oncall["people"] if p["id"] == on)
+        cover_in = {
+            "team": "wan",
+            "person": on,
+            "start": wan["now"]["since"],
+            "end": until,
+            "by": "Pat",
+        }
+        refused = client.post("/api/covers", json=cover_in)
+        assert refused.status_code == 409
+        assert refused.json()["detail"] == (
+            f"{name} is on call for WAN and carriers already for all of that time"
+        )
+        assert client.get("/api/oncall").json()["covers"] == []
+
+        # Into the next person's turn, it changes who is on call.
+        longer = datetime.fromisoformat(until) + timedelta(hours=1)
+        made = client.post("/api/covers", json={**cover_in, "end": longer.isoformat()})
+        assert made.status_code == 201
 
     def test_without_a_directory_routing_is_off(
         self, topology: Topology, tmp_path: Path

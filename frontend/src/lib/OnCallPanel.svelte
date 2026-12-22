@@ -41,6 +41,9 @@ highlighted and brought into view.
 	const HOUR_MS = 60 * 60_000;
 
 	let draft = $state<Draft | null>(null);
+	/** Why the draft was not saved, said at its form. */
+	let refusal = $state<string | null>(null);
+	/** Why a cover was not removed. */
 	let failure = $state<string | null>(null);
 	let list: HTMLElement;
 	const escalating = $derived(problems.filter((p) => p.paging && !p.paging.stopped));
@@ -63,7 +66,7 @@ highlighted and brought into view.
 			end: new Date(Math.min(Date.parse(team.now.until), now + 4 * HOUR_MS)).toISOString(),
 			note: ''
 		};
-		failure = null;
+		refusal = failure = null;
 	}
 
 	async function save(e: SubmitEvent): Promise<void> {
@@ -71,7 +74,7 @@ highlighted and brought into view.
 		if (!draft) return;
 		rememberName(ui.person.trim());
 		if (!draft.start || !draft.end) {
-			failure = 'From or Until is not a date and time.';
+			refusal = 'From or Until is not a date and time.';
 			return;
 		}
 		try {
@@ -84,10 +87,9 @@ highlighted and brought into view.
 				by: ui.person
 			});
 			draft = null;
-			failure = null;
 			onchange();
 		} catch (err) {
-			failure = err instanceof Error ? err.message : String(err);
+			refusal = err instanceof Error ? err.message : String(err);
 		}
 	}
 
@@ -215,6 +217,7 @@ highlighted and brought into view.
 								Your name
 								<input bind:value={ui.person} required maxlength="64" autocomplete="name" />
 							</label>
+							{#if refusal}<p class="notice t-message t-error" role="alert">{refusal}</p>{/if}
 							<p class="actions">
 								<button type="submit" class="t-primary">Save</button>
 								<button type="button" onclick={() => (draft = null)}>Cancel</button>

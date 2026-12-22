@@ -441,6 +441,21 @@ def shift(team: Team, at: datetime, covers: list[Cover]) -> Shift:
     )
 
 
+def already_on(
+    team: Team, person: str, start: datetime, end: datetime, covers: list[Cover]
+) -> bool:
+    """Whether someone is a team's primary already for all of a stretch of time."""
+    at = start
+    while at < end:
+        on = shift(team, at, covers)
+        if on.primary != person:
+            return False
+        # A later cover takes over even from one that is not done yet.
+        later = [c.start for c in covers if c.team == team.id and c.start > at]
+        at = min([on.until, *later])
+    return True
+
+
 def _who(team: Team, to: Duty, at: datetime, covers: list[Cover]) -> str | None:
     if to == "manager":
         return team.manager
