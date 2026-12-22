@@ -12,9 +12,19 @@ body,
 	margin: 0;
 }
 
-button {
+button,
+input,
+select,
+textarea {
 	font: inherit;
+}
+
+button {
 	padding: 4px 10px;
+}
+
+select {
+	padding: 4px 6px;
 }
 
 /* A row of buttons acting as one choice; the pressed one is highlighted. */

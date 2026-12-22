@@ -491,7 +491,6 @@ the backend and opened again later.
 		color: var(--ink-muted);
 	}
 	select {
-		font: inherit;
 		padding: 3px 6px;
 	}
 	.status {

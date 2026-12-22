@@ -924,7 +924,6 @@ is on.
 	}
 	.write input {
 		flex: 1 1 260px;
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

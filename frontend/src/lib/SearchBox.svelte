@@ -293,7 +293,6 @@ Press `/` or Ctrl+K to get here.
 		width: 100%;
 		box-sizing: border-box;
 		padding: 6px 10px;
-		font: inherit;
 	}
 	.results {
 		position: absolute;

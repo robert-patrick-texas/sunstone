@@ -442,7 +442,6 @@ see an exported snippet that holds a $derived declaration. -->
 		font-size: 12px;
 	}
 	input {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

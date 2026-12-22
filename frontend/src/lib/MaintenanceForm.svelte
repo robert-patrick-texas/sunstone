@@ -167,7 +167,6 @@ everyone; Check impact first shows what the work would take down.
 	}
 	input,
 	textarea {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

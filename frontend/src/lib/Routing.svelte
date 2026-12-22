@@ -197,7 +197,6 @@ the page as it stood then, without the buttons.
 	}
 	.page-form input {
 		flex: 1 1 120px;
-		font: inherit;
 		padding: 3px 6px;
 	}
 	.mono {

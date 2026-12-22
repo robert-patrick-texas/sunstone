@@ -535,7 +535,6 @@ of the timeline leaves it and replays that moment.
 	.write input,
 	.write textarea {
 		flex: 1 1 260px;
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

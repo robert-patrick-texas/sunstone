@@ -1311,7 +1311,6 @@ the local time there.
 	}
 	.ack-form input {
 		flex: 1 1 120px;
-		font: inherit;
 		padding: 3px 6px;
 	}
 	.failures,

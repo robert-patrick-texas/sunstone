@@ -220,7 +220,6 @@ on the ports it is about, and a note saying why, which it needs.
 		color: var(--ink-muted);
 	}
 	input {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

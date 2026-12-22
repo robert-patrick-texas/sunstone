@@ -315,7 +315,6 @@ highlighted and brought into view.
 	.cover-form input,
 	.cover-form select {
 		min-width: 0;
-		font: inherit;
 		padding: 2px 4px;
 	}
 	.actions {

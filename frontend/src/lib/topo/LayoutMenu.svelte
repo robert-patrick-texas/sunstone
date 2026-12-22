@@ -138,7 +138,6 @@ saved one. The backend keeps them, so they outlast the page.
 		flex: 1;
 		min-width: 0;
 		padding: 4px 8px;
-		font: inherit;
 	}
 	ul {
 		list-style: none;

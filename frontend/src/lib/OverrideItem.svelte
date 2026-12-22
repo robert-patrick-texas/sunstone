@@ -187,7 +187,6 @@ with everyone, and where asked, making a rule like it.
 		color: var(--ink-muted);
 	}
 	select {
-		font: inherit;
 		padding: 2px 4px;
 	}
 </style>

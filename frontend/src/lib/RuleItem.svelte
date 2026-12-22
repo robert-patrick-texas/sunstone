@@ -243,7 +243,6 @@ everyone.
 		color: var(--ink-muted);
 	}
 	select {
-		font: inherit;
 		padding: 2px 4px;
 	}
 </style>

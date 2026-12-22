@@ -246,7 +246,6 @@ lock of a field, a label of a key) takes the place of the one there.
 	input,
 	select,
 	textarea {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

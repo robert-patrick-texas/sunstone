@@ -430,7 +430,6 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	input,
 	select,
 	textarea {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}

@@ -295,7 +295,6 @@ as two overrides made together, with a note that names the service.
 		font-size: 12px;
 	}
 	input {
-		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
 	}
