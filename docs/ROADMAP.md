@@ -6,7 +6,17 @@ The latest release is [v0.16.1](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-Milestone 38 is not chosen yet.
+The themes come first, before milestone 38 (the owner, 2026-12-21). Milestone 38 is not chosen yet.
+
+### Themes
+
+One look for Sunstone, hirdir, and vakr, from [the decisions](DECISIONS.md) of 2026-12-21. The layout of each view stays as it is.
+
+- [x] The seven shared themes in `frontend/static/themes`, copied whole, with a test that they stay unchanged.
+- [x] The theme menu in the header, its command in search, and its key, `t`. The browser keeps the choice; Dark is the default.
+- [ ] Every color of the page from the theme: the header, buttons, lists, forms, and reports.
+- [ ] The map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
+- [ ] The wall display Dark whatever is saved, and reports printed black on white.
 
 ### Next release
 
