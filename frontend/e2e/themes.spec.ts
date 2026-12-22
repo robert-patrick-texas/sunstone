@@ -1,0 +1,200 @@
+/**
+ * Themes: the menu, what the browser keeps of the choice, and what follows it.
+ * On the small sample, with no live state, so the hour changes nothing here.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+const button = (page: Page) => page.getByRole('button', { name: /^Theme: / });
+const menu = (page: Page) => page.getByRole('menu', { name: 'Theme' });
+const option = (page: Page, name: string) =>
+	menu(page).getByRole('menuitemradio', { name, exact: true });
+const view = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const heading = (page: Page) =>
+	page.getByRole('complementary', { name: 'Details' }).getByRole('heading', { level: 2 });
+/** The theme on the page: the one its colors come from. */
+const shown = (page: Page) => page.evaluate(() => window.theme.shown);
+/** The color behind everything, as the browser works it out. */
+const behind = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+/** What this browser keeps of the choice. */
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem('sunstone.theme'));
+
+async function open(page: Page, address = '/'): Promise<void> {
+	await page.goto(address);
+	await expect(page.getByText('5 sites · 52 devices · 106 links')).toBeVisible();
+}
+
+async function choose(page: Page, name: string): Promise<void> {
+	await button(page).click();
+	await option(page, name).click();
+	await expect(menu(page)).toBeHidden();
+	await expect(button(page)).toHaveAccessibleName(`Theme: ${name}`);
+}
+
+test('Dark at first, whatever the device prefers, unless it is to match the device', async ({
+	page
+}) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await open(page);
+	await expect(button(page)).toHaveAccessibleName('Theme: Dark');
+	expect(await shown(page)).toBe('dark');
+	const dark = await behind(page);
+
+	await choose(page, 'Match system');
+	expect(await shown(page)).toBe('light');
+	expect(await behind(page)).not.toBe(dark);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect.poll(() => shown(page)).toBe('dark');
+	expect(await behind(page)).toBe(dark);
+});
+
+test('the choice stays after a reload, from before anything is drawn', async ({ page }) => {
+	// Nothing is drawn before there is a body: note the theme as it appears.
+	await page.addInitScript(() => {
+		new MutationObserver((_, watching) => {
+			if (!document.body) return;
+			watching.disconnect();
+			Object.assign(window, { atFirst: document.documentElement.dataset['theme'] });
+		}).observe(document, { childList: true, subtree: true });
+	});
+	const atFirst = () => page.evaluate(() => (window as { atFirst?: string }).atFirst);
+	await open(page);
+	expect(await atFirst()).toBe('dark');
+	const dark = await behind(page);
+
+	await choose(page, 'Texas');
+	const texas = await behind(page);
+	expect(texas).not.toBe(dark);
+	await page.reload();
+	await expect(button(page)).toHaveAccessibleName('Theme: Texas');
+	expect(await atFirst()).toBe('texas');
+	expect(await behind(page)).toBe(texas);
+
+	// The browser keeps it, and nothing else does: no cookie, and not the link.
+	expect(await kept(page)).toBe('texas');
+	expect(await page.context().cookies()).toEqual([]);
+	expect(page.url()).not.toMatch(/theme|texas/);
+});
+
+test('t opens the menu, and the keys of the page wait while it is open', async ({ page }) => {
+	await open(page);
+	await page.getByRole('combobox', { name: 'Search' }).fill('dal-core-01');
+	await page.keyboard.press('Enter');
+	await expect(heading(page)).toHaveText('dal-core-01');
+
+	await page.keyboard.press('t');
+	await expect(menu(page)).toBeVisible();
+	await expect(button(page)).toBeFocused();
+	// On the button and in the menu, neither 2 nor l does what it does on the page.
+	await page.keyboard.press('2');
+	await page.keyboard.press('ArrowDown');
+	await expect(option(page, 'Dark')).toBeFocused();
+	await page.keyboard.press('l');
+	await expect(view(page, 'Geographic')).toHaveAttribute('aria-pressed', 'true');
+	await expect(view(page, 'Live')).toHaveAttribute('aria-pressed', 'false');
+
+	// Escape closes the menu alone, and leaves the theme and the selection.
+	await page.keyboard.press('Escape');
+	await expect(menu(page)).toBeHidden();
+	await expect(button(page)).toBeFocused();
+	await expect(heading(page)).toHaveText('dal-core-01');
+	expect(await shown(page)).toBe('dark');
+
+	await page.keyboard.press('t');
+	await expect(menu(page)).toBeVisible();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowDown');
+	await expect(option(page, 'America')).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(menu(page)).toBeHidden();
+	await expect(button(page)).toHaveAccessibleName('Theme: America');
+	// And the keys of the page work again.
+	await page.keyboard.press('2');
+	await expect(view(page, 'Hierarchy')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('search finds the theme menu, and a click there leaves it open', async ({ page }) => {
+	await open(page);
+	await page.getByRole('combobox', { name: 'Search' }).fill('dark');
+	const found = page.getByRole('listbox', { name: 'Search results' }).getByRole('option');
+	await expect(found.first()).toContainText('Theme menu');
+	await expect(found.first().locator('kbd')).toHaveText('t');
+	await found.first().click();
+	await expect(menu(page)).toBeVisible();
+	await expect(button(page)).toBeFocused();
+	await option(page, 'Federal').click();
+	expect(await shown(page)).toBe('federal');
+});
+
+test('with storage blocked, the choice lasts for the page', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(window, 'localStorage', {
+			get: () => {
+				throw new DOMException('Storage is blocked', 'SecurityError');
+			}
+		});
+	});
+	await open(page);
+	await choose(page, 'Energy');
+	await page.keyboard.press('2');
+	await expect(view(page, 'Hierarchy')).toHaveAttribute('aria-pressed', 'true');
+	expect(await shown(page)).toBe('energy');
+	await page.reload();
+	await expect(button(page)).toHaveAccessibleName('Theme: Dark');
+});
+
+test('the wall display is Dark, and gives the choice back when it closes', async ({ page }) => {
+	await open(page);
+	const dark = await behind(page);
+	await choose(page, 'Light');
+	const light = await behind(page);
+
+	await page.goto('/?wall=1');
+	await expect(page.getByText('Network map')).toBeVisible();
+	await expect(button(page)).toHaveCount(0);
+	expect(await shown(page)).toBe('dark');
+	expect(await behind(page)).toBe(dark);
+	expect(await kept(page)).toBe('light');
+
+	await page.keyboard.press('Escape');
+	await expect(button(page)).toHaveAccessibleName('Theme: Light');
+	expect(await shown(page)).toBe('light');
+	expect(await behind(page)).toBe(light);
+});
+
+test('a graph takes the new colors, and keeps its layout and selection', async ({ page }) => {
+	/** What Cytoscape draws: where each node is, what is marked, and one node's colors. */
+	const drawn = () =>
+		page.locator('.graph').evaluate((container) => {
+			const { cy } = (container as unknown as { _cyreg: { cy: import('cytoscape').Core } })._cyreg;
+			const selected = cy.getElementById('dal-core-01');
+			return {
+				kept: {
+					zoom: cy.zoom(),
+					pan: { ...cy.pan() },
+					places: cy.nodes().map((n) => [n.id(), n.position('x'), n.position('y')]),
+					marks: cy.elements().map((e) => [e.id(), e.classes()])
+				},
+				colors: [selected.style('color'), selected.style('border-color')] as string[]
+			};
+		});
+	await open(page, '/?view=topology&select=device:dal-core-01');
+	await expect(page.getByRole('status')).toHaveText('5 sites, 5 expanded');
+	// The layout moves into place: wait until two looks in a row are the same.
+	let before = await drawn();
+	await expect
+		.poll(
+			async () => {
+				const last = before;
+				before = await drawn();
+				return JSON.stringify(last.kept) === JSON.stringify(before.kept);
+			},
+			{ intervals: [500] }
+		)
+		.toBe(true);
+	expect(before.kept.marks).toContainEqual(['dal-core-01', expect.arrayContaining(['selected'])]);
+
+	await choose(page, 'Light');
+	await expect.poll(async () => (await drawn()).colors).not.toEqual(before.colors);
+	expect((await drawn()).kept).toEqual(before.kept);
+	await expect(heading(page)).toHaveText('dal-core-01');
+});

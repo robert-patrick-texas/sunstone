@@ -15,6 +15,7 @@ describe('commandFor', () => {
 		expect(commandFor(press('L'))).toBe('live');
 		expect(commandFor(press('2'))).toBe('view-hierarchy');
 		expect(commandFor(press('?'))).toBe('help');
+		expect(commandFor(press('t'))).toBe('theme');
 		expect(commandFor(press('Escape'))).toBe('clear');
 	});
 
