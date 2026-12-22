@@ -9,8 +9,9 @@ is part of.
 What is outside the boundary says so. With live state, a network's status:
 operational, degraded, or offline, why, what is degraded beneath it, and
 its regions, sites, and locations that are not operational; a tunnel's
-state; a fabric's tunnels down and those built spoke to spoke now; and a
-resource's status, why, and each member's.
+state; a fabric's tunnels down and those built spoke to spoke now; which of
+the circuits, tunnels, and members listed are down; and a resource's status,
+why, and each member's.
 Names are links that select and bring that item into view, by the names they
 go by here; a network can be shown in every view from here. All but a tenant
 list their overrides, to make, renew, or withdraw them, and say what they
@@ -32,7 +33,13 @@ do, as the details panel does.
 	import { membersOf, resourcesHolding, resourceStatus, type Member } from './resources.ts';
 	import type { StatusReport } from './api/status.ts';
 	import { tunnelName } from './history.ts';
-	import { HEALTH_LABEL, linkLive, type LiveIndex } from './live.ts';
+	import {
+		deviceHealth,
+		HEALTH_LABEL,
+		linkLive,
+		type DeviceHealth,
+		type LiveIndex
+	} from './live.ts';
 	import { STATUS_GLYPH, STATUS_LABEL, statusInk, statusOf, statusWord } from './status.ts';
 	import {
 		checkImpact,
@@ -43,7 +50,7 @@ do, as the details panel does.
 		type LayerSelection
 	} from './state.svelte.ts';
 	import { term } from './terms.ts';
-	import { depthColor } from './theme.svelte.ts';
+	import { depthColor, HEALTH_GLYPH, HEALTH_INK } from './theme.svelte.ts';
 	import { clock } from './time.svelte.ts';
 	import {
 		cidOf,
@@ -129,10 +136,10 @@ do, as the details panel does.
 		return { kind: m.kind, id: m.name };
 	}
 
-	function circuitState(link: Link): string {
-		if (!live) return '';
-		const health = linkLive(live, link).health;
-		return health === 'ok' ? 'up' : (HEALTH_LABEL[health as keyof typeof HEALTH_LABEL] ?? health);
+	/** A circuit's health, in the words of a device's. */
+	function circuitHealth(live: LiveIndex, link: Link): DeviceHealth {
+		const { health } = linkLive(live, link);
+		return health === 'ok' ? 'up' : health;
 	}
 </script>
 
@@ -179,6 +186,18 @@ do, as the details panel does.
 			</button>{:else}{item.id}{/if}{/each}{#if risk.items.length > ITEMS_NAMED}<span class="muted">
 			{` and ${risk.items.length - ITEMS_NAMED} more`}
 		</span>{/if}
+{/snippet}
+
+<!-- How one row of a list is now: a mark and a word. -->
+{#snippet nowCell(health: DeviceHealth, word: string = HEALTH_LABEL[health])}
+	<td style:color={health === 'up' ? undefined : HEALTH_INK[health]}>
+		{#if HEALTH_GLYPH[health]}<b aria-hidden="true">{HEALTH_GLYPH[health]}</b>{'\xa0'}{/if}{word}
+	</td>
+{/snippet}
+
+{#snippet tunnelNow(live: LiveIndex, name: string)}
+	{const now = $derived(live.tunnels.get(name))}
+	{#if now}{@render nowCell(now.status)}{:else}{@render nowCell('unmonitored', 'Not reported')}{/if}
 {/snippet}
 
 {#snippet boundary(outside: boolean)}
@@ -360,7 +379,11 @@ do, as the details panel does.
 		{#if slice.tunnels.length}
 			<h3>{term(index, 'tunnel', true)}</h3>
 			<table>
-				<thead><tr><th>Name</th><th>Ends</th><th>Over</th></tr></thead>
+				<thead>
+					<tr>
+						<th>Name</th><th>Ends</th><th>Over</th>{#if live}<th>Now</th>{/if}
+					</tr>
+				</thead>
 				<tbody>
 					{#each slice.tunnels as t (t.name)}
 						<tr onclick={() => select({ kind: 'tunnel', id: t.name }, true)}>
@@ -371,6 +394,7 @@ do, as the details panel does.
 									: shown(t.b.external)}
 							</td>
 							<td>{t.rides}</td>
+							{#if live}{@render tunnelNow(live, t.name)}{/if}
 						</tr>
 					{/each}
 				</tbody>
@@ -402,6 +426,9 @@ do, as the details panel does.
 	{const transport = $derived(index.transports.get(selection.id))}
 	{#if transport}
 		{const circuits = $derived(index.linksByNode.get(nodeKey({ transport: transport.name })) ?? [])}
+		{const down = $derived(
+			live ? circuits.filter((l) => circuitHealth(live, l) === 'down').length : 0
+		)}
 		{const of = $derived(target('transport', transport.name))}
 		<p class="kind">{term(index, 'transport')}</p>
 		<h2>{transport.name}</h2>
@@ -433,7 +460,10 @@ do, as the details panel does.
 			{#if transport.network}<dt>{term(index, 'network')}</dt>
 				<dd>{@render networkLink(transport.network)}</dd>{/if}
 			<dt>Circuits</dt>
-			<dd>{circuits.length} from {sitesOf(circuits.map((l) => l.a.device)).length} sites</dd>
+			<dd>
+				{circuits.length} from {sitesOf(circuits.map((l) => l.a.device)).length} sites
+				{#if down}<span style:color={HEALTH_INK.down}>· {down} down</span>{/if}
+			</dd>
 		</dl>
 		{@render facts(of, transport.tags)}
 		<h3>Circuits</h3>
@@ -459,7 +489,7 @@ do, as the details panel does.
 								{'transport' in link.b && link.b.role === 'root' ? 'Root' : 'Leaf'}
 							</td>{/if}
 						<td>{formatSpeed(link.speed_mbps)}</td>
-						{#if live}<td>{circuitState(link)}</td>{/if}
+						{#if live}{@render nowCell(circuitHealth(live, link))}{/if}
 					</tr>
 				{/each}
 			</tbody>
@@ -576,6 +606,7 @@ do, as the details panel does.
 							<td>{t.name}</td>
 							<td>{@render deviceLink(t.a.device)}</td>
 							<td class="mono">{'peer' in t.b ? (t.b.peer ?? '') : ''}</td>
+							{#if live}{@render tunnelNow(live, t.name)}{/if}
 						</tr>
 					{/each}
 				</tbody>
@@ -736,7 +767,11 @@ do, as the details panel does.
 		<ConnectionFacts {index} item={{ kind: 'fabric', fabric }} />
 		<h3>Members ({fabric.members.length})</h3>
 		<table>
-			<thead><tr><th>Device</th><th>Site</th><th>Role</th><th>Interface</th></tr></thead>
+			<thead>
+				<tr>
+					<th>Device</th><th>Site</th><th>Role</th><th>Interface</th>{#if live}<th>Now</th>{/if}
+				</tr>
+			</thead>
 			<tbody>
 				{#each fabric.members as m (m.device)}
 					<tr onclick={() => select({ kind: 'device', id: m.device }, true)}>
@@ -744,6 +779,7 @@ do, as the details panel does.
 						<td>{siteOf(index, m.device)}</td>
 						<td class={{ hub: m.role === 'hub' }}>{m.role}</td>
 						<td class="mono">{m.interface}</td>
+						{#if live}{@render nowCell(deviceHealth(live, m.device))}{/if}
 					</tr>
 				{/each}
 			</tbody>
