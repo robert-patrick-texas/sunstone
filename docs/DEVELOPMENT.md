@@ -57,8 +57,8 @@ The menu takes its list from the files, so a new theme needs no change here.
 
 - **Loading.** `src/app.html` loads the files in the page's head, before Sunstone's own styles, so Sunstone's rules win. `theme.js` puts the saved theme on `<html>` before anything is drawn. It keeps the choice in local storage as `sunstone.theme`, and Dark stands in for none.
 - **Styles.** Use the theme's own names, such as `var(--ink)` on `var(--surface)`, and write no color out. The README of texas2step-themes lists each name and says which may carry words.
-- **Code.** `window.theme` says which theme is shown, and `themechange` on `window` says that it changed. What draws on a canvas takes its colors again then.
-- **Tests.** `src/lib/themes.test.ts` fails when a file differs from its sum, and when a color the page uses cannot be read on what is behind it in one of the themes: under 4.5 to 1 for text, or 3 to 1 for an edge. `e2e/themes.spec.ts` tests the menu, the saved choice, and the wall display in a browser.
+- **Code.** `window.theme` says which theme is shown, and `themechange` on `window` says that it changed. `src/lib/theme.svelte.ts` holds the colors that the map, the graphs, and the charts draw with, and gives each for the theme on the page.
+- **Tests.** `src/lib/themes.test.ts` fails when a file differs from its sum, and when a color the page uses cannot be read on what is behind it in one of the themes: under 4.5 to 1 for text, or 3 to 1 for an edge. `src/lib/theme-colors.test.ts` checks the colors of `theme.svelte.ts` the same way, and that they can be told apart. `e2e/themes.spec.ts` tests the menu, the saved choice, and the wall display in a browser.
 
 ## Documentation site
 
