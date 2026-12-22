@@ -47,8 +47,8 @@ vi.stubGlobal(
 );
 vi.stubGlobal('document', { documentElement: null });
 vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: valueOf }));
-const { COLOR, DEPTH_COLOR, HEALTH_COLOR, ROLE_COLOR, SERIES_COLOR, utilBands } =
-	await import('./theme.svelte.ts');
+const colors = await import('./theme.svelte.ts');
+const { COLOR, DEPTH_COLOR, HEALTH_COLOR, ROLE_COLOR, SERIES_COLOR, utilBands } = colors;
 
 function show(theme: (typeof THEMES)[number]): void {
 	page = theme;
@@ -156,6 +156,13 @@ test('every theme is checked', () => {
 		'military',
 		'texas'
 	]);
+});
+
+test.each(THEMES)('$id: every color is one', (theme) => {
+	show(theme);
+	const { IMPACT_COLOR, LINK_COLOR, TUNNEL_COLOR } = colors;
+	const all = { ...COLOR, ...HEALTH_COLOR, ...IMPACT_COLOR, ...LINK_COLOR, ...TUNNEL_COLOR };
+	expect(Object.entries(all).filter(([, color]) => !/^#[0-9a-f]{6}$/.test(color))).toEqual([]);
 });
 
 test.each(THEMES)('$id: words read, and marks show', (theme) => {

@@ -204,3 +204,37 @@ test('a graph takes the new colors, and keeps its layout and selection', async (
 	expect((await drawn()).kept).toEqual(before.kept);
 	await expect(heading(page)).toHaveText('dal-core-01');
 });
+
+test('the map takes the light or dark style, and draws the network on it again', async ({
+	page
+}) => {
+	// Stand in for the tile service: a style with nothing in it but where its letters are.
+	const asked: string[] = [];
+	await page.route('https://tiles.openfreemap.org/**', async (route) => {
+		const [, kind = '', name = ''] = new URL(route.request().url()).pathname.split('/');
+		asked.push(`${kind} ${name}`);
+		const glyphs = `https://tiles.openfreemap.org/letters/${name}/{fontstack}/{range}`;
+		if (kind === 'styles')
+			await route.fulfill({ json: { version: 8, glyphs, sources: {}, layers: [] } });
+		else await route.fulfill({ body: '' });
+	});
+	const styles = () => asked.filter((a) => a.startsWith('styles'));
+	// Dallas is in the middle of the map: a click there finds it only where it is drawn.
+	const clickDallas = async () => {
+		await page.keyboard.press('Escape');
+		await expect(heading(page)).toHaveCount(0);
+		await page.getByRole('region', { name: 'Map', exact: true }).click();
+		await expect(heading(page)).toHaveText(/^DAL/);
+	};
+	await open(page, '/?map=-96.7970,32.7767,6');
+	// Our labels ask for letters once they are drawn on a style.
+	await expect.poll(() => asked).toContain('letters dark');
+	await clickDallas();
+
+	await choose(page, 'Light');
+	await expect.poll(() => asked).toContain('letters positron');
+	await clickDallas();
+	await choose(page, 'Federal');
+	await clickDallas();
+	expect(styles()).toEqual(['styles dark', 'styles positron']);
+});

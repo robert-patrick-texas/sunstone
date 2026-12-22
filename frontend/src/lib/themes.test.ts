@@ -183,6 +183,17 @@ describe("the page's own styles", () => {
 		expect(written).toEqual([]);
 	});
 
+	it.each([...themes])('name only what is there in %s', (_, values) => {
+		// A name no one gives draws nothing, and says nothing.
+		const unknown = own.flatMap(({ where, sets }) =>
+			[...[...sets.values()].join(' ').matchAll(/var\((--[\w-]+)/g)]
+				.map((m) => m[1]!)
+				.filter((name) => !values.has(name) && !fromCode.has(name))
+				.map((name) => `${where}: ${name}`)
+		);
+		expect(unknown).toEqual([]);
+	});
+
 	it.each([...themes])('can be read in %s', (_, values) => {
 		expect(own.flatMap((rule) => faint(rule, values))).toEqual([]);
 	});
