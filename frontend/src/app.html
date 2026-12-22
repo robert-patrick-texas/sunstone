@@ -3,12 +3,20 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="color-scheme" content="dark" />
+		<meta name="color-scheme" content="light dark" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="%sveltekit.assets%/themes/themes.css" />
+		<link rel="stylesheet" href="%sveltekit.assets%/themes/theme-parts.css" />
+		<link rel="stylesheet" href="%sveltekit.assets%/themes/theme-controls.css" />
+		<script
+			src="%sveltekit.assets%/themes/theme.js"
+			data-key="sunstone.theme"
+			data-default="dark"
+		></script>
 		<title>Sunstone</title>
 		%sveltekit.head%
 	</head>
-	<body>
+	<body class="t-page">
 		<div id="sunstone-root">%sveltekit.body%</div>
 	</body>
 </html>
