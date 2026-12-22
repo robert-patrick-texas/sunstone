@@ -725,14 +725,12 @@ master zone, unless the view picks another in the header.
 	}
 
 	/**
-	 * Open the theme menu, with the focus on its button, where the arrow keys go
+	 * Open the theme menu, which puts the focus on its button: the arrow keys go
 	 * on into the menu. Once the click that asked for it is over, that is: the
 	 * menu closes on any click outside it.
 	 */
 	function openThemeMenu(): void {
-		const button = themeMenu?.querySelector('button');
-		button?.focus();
-		setTimeout(() => button?.click());
+		setTimeout(() => themeMenu?.querySelector('button')?.click());
 	}
 
 	/** What each command does. */
@@ -896,7 +894,7 @@ master zone, unless the view picks another in the header.
 					: 'What the incoming shift needs to know about the last hours (h)'}
 				onclick={() => (ui.handover = DEFAULT_HANDOVER_H)}
 			>
-				Handover{#if unsigned}<span class="due-mark t-badge t-attention">{' · to sign'}</span>{/if}
+				Handover{#if unsigned}{' · '}<span class="due-mark t-badge t-attention">to sign</span>{/if}
 			</button>
 			<button title="Full-screen display for a NOC wall" onclick={enterWall}>Wall display</button>
 			<theme-menu bind:this={themeMenu}></theme-menu>
@@ -1139,7 +1137,6 @@ master zone, unless the view picks another in the header.
 		white-space: nowrap;
 	}
 	.due-mark {
-		margin-left: 4px;
 		padding: 0 5px;
 	}
 	/* Takes the room left over, and gives it up first. */

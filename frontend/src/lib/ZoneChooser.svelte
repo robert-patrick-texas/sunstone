@@ -82,6 +82,10 @@ moving the focus away closes the list.
 	button {
 		white-space: nowrap;
 	}
+	/* A badge has no look of its own under the pointer, and this one is a button. */
+	button.t-badge:hover {
+		text-decoration: underline;
+	}
 	.popover {
 		position: absolute;
 		top: calc(100% + 6px);
