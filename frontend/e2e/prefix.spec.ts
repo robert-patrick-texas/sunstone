@@ -24,6 +24,8 @@ test('works under a path, as behind a reverse proxy', async ({ page, baseURL }) 
 
 	await page.goto(`${PREFIX}/`);
 	await expect(page.getByText('5 sites · 52 devices · 106 links')).toBeVisible();
+	// The script that makes the theme menu came from under the path, as its files do.
+	await expect(page.getByRole('button', { name: 'Theme: Dark' })).toBeVisible();
 	await page.getByRole('combobox', { name: 'Search' }).fill('dal-core-01');
 	await page.keyboard.press('Enter');
 	const details = page.getByRole('complementary', { name: 'Details' });

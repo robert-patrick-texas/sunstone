@@ -71,6 +71,26 @@ def test_api_serves_web_dir(topology_file: Path, tmp_path: Path) -> None:
     assert client.get("/api/topology").status_code == 200
 
 
+def test_theme_files_are_asked_for_again_each_time(
+    topology_file: Path, tmp_path: Path
+) -> None:
+    web = tmp_path / "web"
+    (web / "themes").mkdir(parents=True)
+    (web / "index.html").write_text("<p>sunstone</p>", encoding="utf-8")
+    (web / "themes" / "theme.js").write_text("// themes", encoding="utf-8")
+    client = TestClient(create_app(topology_file, web, warm=False))
+    first = client.get("/themes/theme.js")
+    assert first.text == "// themes"
+    assert first.headers["cache-control"] == "no-cache"
+    # Unchanged, it is not sent again, and the answer still says to ask.
+    again = client.get(
+        "/themes/theme.js", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert again.status_code == 304
+    assert again.headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/").headers
+
+
 def test_api_serves_the_master_zone(
     topology_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -5,7 +5,7 @@
 | Path | What |
 |---|---|
 | `backend/` | Python, FastAPI, managed with uv. Model and validation (`model.py`), YAML loader, API, CLI, mock generators (`mockgen.py`, and `mocklayers.py` for the layered sample), where a site goes on the map (`places.py`), and the one rule for port names (`ports.py`, from netops-contract's table in `netops-contract/`). |
-| `frontend/` | SvelteKit single-page app (Svelte 5, TypeScript), built static and served by the backend. MapLibre GL for the map; Cytoscape.js with fcose for the graph views. `src/lib/graph/` is shared by the graph views, `hierarchy/`, `topo/`, and `logical/` are the three views; `layers.ts` works out each named network's slice. |
+| `frontend/` | SvelteKit single-page app (Svelte 5, TypeScript), built static and served by the backend. MapLibre GL for the map; Cytoscape.js with fcose for the graph views. `src/lib/graph/` is shared by the graph views, `hierarchy/`, `topo/`, and `logical/` are the three views; `layers.ts` works out each named network's slice. `static/themes/` is the copy of the shared themes ([Themes](#themes)). |
 | `data/sample/` | Mock topologies. |
 | `packaging/` | The Debian package: its spec (`nfpm.yaml`), the clean-container build, the service unit, account, directories, maintainer scripts, settings template, release keys, and the package tests. |
 | `tools/release/` | The release tool, copied from vakr, with Sunstone's `release.toml`. |
@@ -40,6 +40,25 @@ Two kinds of data in the backend package come from elsewhere. Neither changes by
 
 - **Port names.** `backend/src/sunstone/netops-contract/interface-names.json` is netops-contract's `contract/interface-names.json`, copied byte for byte, with netops-contract's `LICENSE.md` (MIT) beside it. `ports.py` reads it once. `backend/tests/test_ports.py` runs every test vector in it whose forms are not marked proposed.
 - **Place data.** A US site without coordinates is placed by its ZIP code, city, or state, from the US Census Bureau's 2025 gazetteer files, which the package carries, so no service is asked. `make places` downloads the gazetteer files from the Census Bureau again and rebuilds the table Sunstone reads. For a new year's files, change `YEAR` in `tools/gazetteer/gazetteer.py`, then run it.
+
+## Themes
+
+`frontend/static/themes/` holds the look that Sunstone, hirdir, and vakr share: the colors of the seven themes, one style for controls, and the theme menu. It is a copy of the `dist/shared/` folder of texas2step-themes, whole and unchanged. `SOURCE` in it names the version and the commit, and `SHA256SUMS` gives the sum of each file.
+
+**Never edit the copy.** To change a color or add a theme, change texas2step-themes, build it, and copy the files again. With both repositories side by side:
+
+```console
+$ python3 ../texas2step-themes/copy.py --check frontend/static/themes    # what differs
+$ python3 ../texas2step-themes/copy.py frontend/static/themes            # copy
+$ make test
+```
+
+The menu takes its list from the files, so a new theme needs no change here.
+
+- **Loading.** `src/app.html` loads the files in the page's head, before Sunstone's own styles, so Sunstone's rules win. `theme.js` puts the saved theme on `<html>` before anything is drawn. It keeps the choice in local storage as `sunstone.theme`, and Dark stands in for none.
+- **Styles.** Use the theme's own names, such as `var(--ink)` on `var(--surface)`, and write no color out. The README of texas2step-themes lists each name and says which may carry words.
+- **Code.** `window.theme` says which theme is shown, and `themechange` on `window` says that it changed. `src/lib/theme.svelte.ts` holds the colors that the map, the graphs, and the charts draw with, and gives each for the theme on the page.
+- **Tests.** `src/lib/themes.test.ts` fails when a file differs from its sum, and when a color the page uses cannot be read on what is behind it in one of the themes: under 4.5 to 1 for text, or 3 to 1 for an edge. `src/lib/theme-colors.test.ts` checks the colors of `theme.svelte.ts` the same way, and that they can be told apart. `e2e/themes.spec.ts` tests the menu, the saved choice, and the wall display in a browser.
 
 ## Documentation site
 

@@ -28,6 +28,7 @@ export type CommandId =
 	| 'oncall'
 	| 'discovery'
 	| 'discovery-map'
+	| 'theme'
 	| 'overrides'
 	| 'next-problem'
 	| 'previous-problem'
@@ -189,6 +190,13 @@ export const COMMANDS: Command[] = [
 		group: 'Views',
 		keys: [],
 		also: ['undocumented', 'cabling', 'lldp', 'drift', 'overlay']
+	},
+	{
+		id: 'theme',
+		label: 'Theme menu',
+		group: 'Views',
+		keys: ['t'],
+		also: ['colors', 'dark', 'light', 'appearance']
 	},
 	{
 		id: 'next-problem',
