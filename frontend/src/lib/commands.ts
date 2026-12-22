@@ -42,7 +42,8 @@ export type CommandId =
 
 /** What a command needs before it can run. */
 /** `item`: a device, site, or links, as opposed to a network or tunnel, say. */
-export type Need = 'selection' | 'item' | 'device' | 'live' | 'problems' | 'replay';
+/** `storage`: a browser that keeps what is chosen; it is the page's own answer, not the moment's. */
+export type Need = 'selection' | 'item' | 'device' | 'live' | 'problems' | 'replay' | 'storage';
 
 export interface Command {
 	id: CommandId;
@@ -196,7 +197,8 @@ export const COMMANDS: Command[] = [
 		label: 'Theme menu',
 		group: 'Views',
 		keys: ['t'],
-		also: ['colors', 'dark', 'light', 'appearance']
+		also: ['colors', 'dark', 'light', 'appearance'],
+		needs: ['storage']
 	},
 	{
 		id: 'next-problem',
@@ -268,6 +270,8 @@ export interface Context {
 	replaying: boolean;
 	/** How many problems the live state shows. */
 	problems: number;
+	/** The browser keeps what is chosen. Where it blocks storage, there is no theme menu. */
+	storage: boolean;
 }
 
 /**
@@ -284,6 +288,7 @@ export function available(command: Command, context: Context): boolean {
 		if (need === 'device') return context.selection?.kind === 'device';
 		if (need === 'live') return context.live;
 		if (need === 'problems') return context.problems > 0;
+		if (need === 'storage') return context.storage;
 		return context.replaying;
 	});
 }

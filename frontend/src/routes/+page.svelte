@@ -190,7 +190,8 @@ master zone, unless the view picks another in the header.
 		selection: ui.selection,
 		live: ui.live,
 		replaying: ui.at !== null,
-		problems: problems.length
+		problems: problems.length,
+		storage: !window.theme.blocked
 	});
 	// Search offers every command that can run now, except going to search itself.
 	const ready = $derived(COMMANDS.filter((c) => c.id !== 'search' && available(c, context)));

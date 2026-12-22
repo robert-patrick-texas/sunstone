@@ -129,7 +129,9 @@ test('search finds the theme menu, and a click there leaves it open', async ({ p
 	expect(await shown(page)).toBe('federal');
 });
 
-test('with storage blocked, the choice lasts for the page', async ({ page }) => {
+test('with storage blocked, there is no theme menu, and no key or command for it', async ({
+	page
+}) => {
 	await page.addInitScript(() => {
 		Object.defineProperty(window, 'localStorage', {
 			get: () => {
@@ -138,12 +140,18 @@ test('with storage blocked, the choice lasts for the page', async ({ page }) => 
 		});
 	});
 	await open(page);
-	await choose(page, 'Energy');
-	await page.keyboard.press('2');
-	await expect(view(page, 'Hierarchy')).toHaveAttribute('aria-pressed', 'true');
-	expect(await shown(page)).toBe('energy');
-	await page.reload();
-	await expect(button(page)).toHaveAccessibleName('Theme: Dark');
+	await expect(page.locator('theme-menu')).toBeHidden();
+	expect(await shown(page)).toBe('dark');
+
+	await page.keyboard.press('t');
+	await expect(menu(page)).toHaveCount(0);
+	await page.getByRole('combobox', { name: 'Search' }).fill('theme menu');
+	await expect(page.getByText('Nothing matches')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+	const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+	await expect(help.getByText('Hierarchy view')).toBeVisible();
+	await expect(help.getByText('Theme menu')).toHaveCount(0);
 });
 
 test('the wall display is Dark, and gives the choice back when it closes', async ({ page }) => {

@@ -35,7 +35,13 @@ describe('commandFor', () => {
 });
 
 describe('available', () => {
-	const none: Context = { selection: null, live: false, replaying: false, problems: 0 };
+	const none: Context = {
+		selection: null,
+		live: false,
+		replaying: false,
+		problems: 0,
+		storage: true
+	};
 	const byId = (id: string) => COMMANDS.find((c) => c.id === id)!;
 
 	it('needs a selection for what acts on one, and a device for a path', () => {
@@ -46,6 +52,11 @@ describe('available', () => {
 		expect(available(byId('path-from'), { ...none, selection: { kind: 'device', id: 'x' } })).toBe(
 			true
 		);
+	});
+
+	it('needs a browser that keeps the choice for the theme menu', () => {
+		expect(available(byId('theme'), none)).toBe(true);
+		expect(available(byId('theme'), { ...none, storage: false })).toBe(false);
 	});
 
 	it('needs live state, problems, or a replayed moment for what works on them', () => {

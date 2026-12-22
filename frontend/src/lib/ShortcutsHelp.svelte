@@ -5,14 +5,17 @@ search use, so the help cannot drift from what the keys do. Opened with `?`
 or the header's ? button; Escape or Close shuts it.
 -->
 <script lang="ts">
-	import { COMMANDS } from './commands.ts';
+	import { COMMANDS, type Command } from './commands.ts';
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
+
+	/** Not the key of a menu this browser never shows. What only waits for its moment is listed. */
+	const works = (c: Command) => !c.needs?.includes('storage') || !window.theme.blocked;
 
 	let dialog: HTMLDialogElement;
 	const groups = [...new Set(COMMANDS.map((c) => c.group))].map((group) => ({
 		group,
-		commands: COMMANDS.filter((c) => c.group === group && c.keys.length > 0)
+		commands: COMMANDS.filter((c) => c.group === group && c.keys.length > 0 && works(c))
 	}));
 
 	$effect(() => {
