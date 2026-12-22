@@ -158,7 +158,7 @@ the page as it stood then, without the buttons.
 		margin: 8px 0;
 		padding: 6px 8px;
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 	}
 	p {
 		margin: 4px 0;
@@ -167,24 +167,24 @@ the page as it stood then, without the buttons.
 		display: inline-block;
 		margin-right: 6px;
 		padding: 0 6px;
-		border-radius: 8px;
+		border-radius: var(--radius-pill);
 		border: 1px solid var(--border);
 		font-size: 11px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.phase.urgent {
-		border-color: var(--down);
-		color: var(--text);
+		border-color: var(--edge-error);
+		color: var(--ink);
 	}
 	.notices {
 		margin: 4px 0;
 		padding-left: 18px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.note {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 11px;
 	}
 	.page-form {
@@ -196,24 +196,10 @@ the page as it stood then, without the buttons.
 	.page-form input {
 		flex: 1 1 120px;
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 3px 6px;
 	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-	}
-	a {
-		color: var(--accent);
-	}
 	.mono {
-		font-family: ui-monospace, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
 </style>

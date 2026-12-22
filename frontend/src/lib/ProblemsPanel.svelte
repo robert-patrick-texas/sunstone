@@ -197,13 +197,13 @@ showing the impact.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 	.muted {
 		margin: 0 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.by {
@@ -213,13 +213,8 @@ showing the impact.
 	}
 	.by button {
 		padding: 1px 8px;
-		border-radius: 10px;
+		border-radius: var(--radius-pill);
 		font-size: 12px;
-		color: var(--muted);
-	}
-	.by button[aria-pressed='true'] {
-		color: var(--text);
-		border-color: var(--live);
 	}
 	ul {
 		list-style: none;
@@ -231,20 +226,17 @@ showing the impact.
 		gap: 8px;
 		width: 100%;
 		padding: 5px 6px;
-		border: 1px solid transparent;
-		background: none;
+		border-color: transparent;
 		text-align: left;
 	}
-	.problem:hover {
-		background: var(--panel-2);
-	}
-	/* High priority: a stripe in the accent, besides the mark in words. */
+	/* High priority: a stripe, besides the mark in words. */
 	.problem.high {
-		box-shadow: inset 3px 0 0 var(--accent);
+		box-shadow: inset 3px 0 0 var(--edge-attention);
 	}
 	.problem[aria-pressed='true'] {
-		background: var(--panel-2);
-		border-color: var(--selected);
+		color: var(--ink);
+		background: var(--fill-selected);
+		border-color: var(--action);
 	}
 	i {
 		flex: none;
@@ -255,7 +247,7 @@ showing the impact.
 		margin-top: 1px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
@@ -271,7 +263,7 @@ showing the impact.
 		display: block;
 		margin-top: 2px;
 		font-size: 11px;
-		color: var(--text);
+		color: var(--ink);
 	}
 	.tag::before {
 		content: '';
@@ -280,20 +272,20 @@ showing the impact.
 		height: 6px;
 		margin-right: 5px;
 		border-radius: 50%;
-		background: var(--live);
+		background: var(--series-in);
 	}
 	.tag.ack::before {
-		background: var(--selected);
+		background: var(--edge-attention);
 	}
 	.tag.paged::before {
 		background: var(--path);
 	}
 	.tag.incident::before {
-		background: var(--down);
+		background: var(--edge-error);
 	}
 	.detail {
 		display: block;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 </style>

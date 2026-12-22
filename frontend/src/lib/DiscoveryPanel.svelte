@@ -210,7 +210,7 @@ of them.
 			<p class="rules">
 				{#each rules as r (keyOf(r))}
 					<button
-						class="fix"
+						class="link"
 						aria-pressed={ruling?.offer === keyOf(r) && ruling.finding === null}
 						onclick={() => offerRule(r, null)}
 					>
@@ -239,7 +239,7 @@ of them.
 							<p class="offers">
 								{#if finding.fix}
 									<button
-										class="fix"
+										class="link"
 										aria-pressed={ui.fixing?.finding === finding.id && !ui.fixing.expect}
 										onclick={() => reviewFix(finding.id, findingTarget(finding))}
 									>
@@ -248,7 +248,7 @@ of them.
 								{/if}
 								{#if EXPECTABLE.has(finding.kind)}
 									<button
-										class="fix"
+										class="link"
 										aria-pressed={ui.fixing?.finding === finding.id && ui.fixing.expect}
 										onclick={() => reviewFix(finding.id, findingTarget(finding), true)}
 									>
@@ -257,7 +257,7 @@ of them.
 								{/if}
 								{#each offers as o (o.kind)}
 									<button
-										class="fix"
+										class="link"
 										aria-pressed={o === making}
 										onclick={() => {
 											ruling = null;
@@ -269,7 +269,7 @@ of them.
 								{/each}
 								{#each ruled as r (keyOf(r))}
 									<button
-										class="fix"
+										class="link"
 										aria-pressed={ruling?.offer === keyOf(r) && ruling.finding === finding.id}
 										onclick={() => offerRule(r, finding.id)}
 									>
@@ -367,7 +367,7 @@ of them.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -380,15 +380,12 @@ of them.
 		margin: 2px 4px 6px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.actions button {
 		padding: 2px 8px;
 		font-size: 12px;
-	}
-	.actions button[aria-pressed='true'] {
-		border-color: var(--selected);
 	}
 	.finding {
 		display: block;
@@ -396,10 +393,12 @@ of them.
 		margin: 0 0 4px;
 		padding: 5px 8px;
 		text-align: left;
-		border-radius: 4px;
+		border-color: var(--border);
 	}
 	.finding[aria-pressed='true'] {
-		border-color: var(--selected);
+		color: var(--ink);
+		background: var(--fill-selected);
+		border-color: var(--action);
 	}
 	.title {
 		display: block;
@@ -407,7 +406,7 @@ of them.
 	.detail,
 	.when {
 		display: block;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.when {
@@ -416,13 +415,8 @@ of them.
 	.gone {
 		opacity: 0.75;
 	}
-	.fix,
 	.link {
-		border: none;
-		background: none;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
+		font-size: 12px;
 	}
 	.offers {
 		display: flex;
@@ -435,21 +429,6 @@ of them.
 		display: flex;
 		flex-wrap: wrap;
 		gap: 2px 12px;
-	}
-	.fix {
-		padding: 0;
-		font-size: 12px;
-	}
-	.fix:hover,
-	.link:hover {
-		text-decoration: underline;
-	}
-	.fix[aria-pressed='true'] {
-		color: var(--selected);
-	}
-	.link {
-		padding: 0;
-		font-size: 12px;
 	}
 	.change {
 		display: flex;
@@ -466,11 +445,11 @@ of them.
 	.override {
 		margin: 0 0 8px;
 		padding: 4px 8px;
-		border: 1px solid var(--drift);
-		border-radius: 6px;
+		border: 1px solid var(--series-4);
+		border-radius: var(--radius-small);
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 </style>

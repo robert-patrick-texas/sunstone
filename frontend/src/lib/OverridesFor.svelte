@@ -396,7 +396,7 @@ see an exported snippet that holds a $derived declaration. -->
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -410,7 +410,7 @@ see an exported snippet that holds a $derived declaration. -->
 		margin: 8px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
@@ -418,15 +418,15 @@ see an exported snippet that holds a $derived declaration. -->
 	}
 	.muted,
 	.renamed {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.locked {
-		color: var(--accent);
+		color: var(--ink-attention);
 		font-size: 12px;
 	}
 	.note {
 		padding-left: 8px;
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--edge-attention);
 	}
 	.port {
 		display: flex;
@@ -438,16 +438,12 @@ see an exported snippet that holds a $derived declaration. -->
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.actions {
@@ -465,18 +461,9 @@ see an exported snippet that holds a $derived declaration. -->
 	}
 	.rule .link {
 		margin: 0;
-		border: none;
-		background: none;
-		padding: 0;
-		font: inherit;
-		color: var(--accent);
-		cursor: pointer;
-	}
-	.rule .link:hover {
-		text-decoration: underline;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 </style>

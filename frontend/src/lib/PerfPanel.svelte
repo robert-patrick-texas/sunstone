@@ -51,9 +51,9 @@ work, in a corner of the page. Shown only when the page is opened with
 		bottom: 8px;
 		z-index: 50;
 		padding: 6px 8px;
-		background: rgb(15 20 25 / 0.92);
+		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius-small);
 		font-size: 11px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -75,7 +75,6 @@ work, in a corner of the page. Shown only when the page is opened with
 		text-align: left;
 	}
 	th {
-		color: var(--muted);
 		font-weight: normal;
 	}
 </style>

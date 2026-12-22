@@ -179,11 +179,11 @@ from the map, how many, and a switch to show them anyway.
 		gap: 4px 14px;
 		max-width: min(calc(100% - 120px), 600px);
 		padding: 6px 10px;
-		background: rgb(22 28 36 / 0.85);
+		background: color-mix(in srgb, var(--surface) 85%, transparent);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius-small);
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	/* Clear of the map's attribution when the map is too narrow for both. */
 	.legend.map {
@@ -202,7 +202,7 @@ from the map, how many, and a switch to show them anyway.
 	.row > b {
 		width: 62px;
 		font-weight: 600;
-		color: var(--text);
+		color: var(--ink);
 	}
 	span,
 	label {
@@ -233,13 +233,13 @@ from the map, how many, and a switch to show them anyway.
 		font-style: normal;
 		font-size: 10px;
 		font-weight: 700;
-		color: var(--bg);
+		color: var(--page);
 	}
 	.outside {
 		display: inline-block;
 		width: 14px;
 		height: 9px;
-		border: 1.5px dashed var(--muted);
+		border: 1.5px dashed var(--edge-neutral);
 		border-radius: 50%;
 	}
 	.ring {
@@ -274,11 +274,11 @@ from the map, how many, and a switch to show them anyway.
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
-		color: var(--bg);
+		color: var(--page);
 	}
 	.dot.unmonitored {
 		box-sizing: border-box;
-		border: 1px solid var(--muted);
+		border: 1px solid var(--edge-neutral);
 	}
 	.dot.failed,
 	.dot.exposed {

@@ -244,11 +244,11 @@ go without moving the view. Finished layouts are kept while the page is open.
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.status {
 		margin: 6px 12px 0;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		min-height: 1.4em;
 	}
@@ -267,6 +267,6 @@ go without moving the view. Finished layouts are kept while the page is open.
 		transform: translateX(-50%);
 		max-width: 420px;
 		text-align: center;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 </style>

@@ -46,7 +46,7 @@ moving the focus away closes the list.
 <div class="menu" bind:this={root} onfocusout={onFocusOut}>
 	<button
 		bind:this={toggle}
-		class={{ away: !onMaster() }}
+		class={onMaster() ? undefined : 't-badge t-attention'}
 		aria-label={onMaster() ? undefined : `${zoneName()} · not master`}
 		aria-expanded={open}
 		title={onMaster()
@@ -58,7 +58,7 @@ moving the focus away closes the list.
 	</button>
 	{#if open}
 		<!-- Focusable, so a click on it where buttons take no focus keeps the focus here. -->
-		<div class="popover" role="dialog" aria-label="Time zone" tabindex="-1">
+		<div class="popover t-popup" role="dialog" aria-label="Time zone" tabindex="-1">
 			<p class="hint">Show times in</p>
 			<ul>
 				{#each choices as c (c.zone)}
@@ -82,10 +82,6 @@ moving the focus away closes the list.
 	button {
 		white-space: nowrap;
 	}
-	button.away {
-		border-color: var(--accent);
-		color: var(--accent);
-	}
 	.popover {
 		position: absolute;
 		top: calc(100% + 6px);
@@ -93,10 +89,6 @@ moving the focus away closes the list.
 		z-index: 20;
 		width: 260px;
 		padding: 10px;
-		background: var(--panel);
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 	}
 	ul {
 		list-style: none;
@@ -111,17 +103,19 @@ moving the focus away closes the list.
 		gap: 8px;
 		width: 100%;
 		margin: 1px 0;
+		border-color: var(--border);
 		text-align: left;
 	}
 	li button[aria-pressed='true'] {
-		background: var(--panel-2);
-		border-color: var(--live);
+		color: var(--ink);
+		background: var(--fill-selected);
+		border-color: var(--action);
 	}
 	b {
 		min-width: 3em;
 	}
 	.hint {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		margin: 0;
 	}

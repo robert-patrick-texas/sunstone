@@ -279,7 +279,7 @@ as two overrides made together, with a note that names the service.
 		margin: 4px 0;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	form {
 		display: flex;
@@ -291,16 +291,12 @@ as two overrides made together, with a note that names the service.
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	ol {
@@ -321,7 +317,7 @@ as two overrides made together, with a note that names the service.
 		font-size: 12px;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

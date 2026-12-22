@@ -109,7 +109,7 @@ forward a step a second until it catches up.
 		align-items: center;
 		gap: 6px;
 		padding: 4px 14px;
-		background: var(--panel);
+		background: var(--surface);
 		border-bottom: 1px solid var(--border);
 		font-size: 12px;
 	}
@@ -135,14 +135,13 @@ forward a step a second until it catches up.
 	input {
 		width: 100%;
 		margin: 0;
-		accent-color: var(--live);
 	}
 	.when {
 		min-width: 150px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		white-space: nowrap;
 	}
 	.when.past {
-		color: var(--selected);
+		color: var(--ink-attention);
 	}
 </style>

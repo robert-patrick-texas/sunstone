@@ -147,13 +147,8 @@ listed.
 	}
 	.filters button {
 		padding: 1px 8px;
-		border-radius: 10px;
+		border-radius: var(--radius-pill);
 		font-size: 12px;
-		color: var(--muted);
-	}
-	.filters button[aria-pressed='true'] {
-		color: var(--text);
-		border-color: var(--live);
 	}
 	.filters select {
 		padding: 0 4px;
@@ -161,7 +156,7 @@ listed.
 	}
 	.muted {
 		margin: 0 4px 6px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	ol {
@@ -178,20 +173,18 @@ listed.
 		border: none;
 		border-left: 2px solid transparent;
 		border-radius: 0;
-		background: none;
 		text-align: left;
-	}
-	.event:hover {
-		background: var(--panel-2);
 	}
 	/* Every row at the moment being replayed. */
 	.event[aria-pressed='true'] {
-		border-left-color: var(--selected);
+		color: var(--ink);
+		background: var(--fill-selected);
+		border-left-color: var(--action);
 	}
 	time {
 		flex: none;
 		width: 64px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-variant-numeric: tabular-nums;
 	}
 	i {
@@ -202,7 +195,7 @@ listed.
 		height: 16px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
@@ -213,11 +206,11 @@ listed.
 	.planned {
 		margin-left: 6px;
 		padding: 0 5px;
-		border: 1px solid var(--live);
-		border-radius: 8px;
+		border: 1px solid var(--series-in);
+		border-radius: var(--radius-pill);
 		font-size: 10px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.more {
 		margin: 8px 4px;

@@ -9,6 +9,7 @@ out every series at that time on the line above the chart; clicking, or
 Enter, replays that moment. The moment being replayed is marked.
 -->
 <script lang="ts">
+	import { COLOR } from './theme.svelte.ts';
 	import { clock, zoneName } from './time.svelte.ts';
 
 	interface Series {
@@ -159,7 +160,7 @@ Enter, replays that moment. The moment being replayed is marked.
 		</svg>
 		<span class="top">{top}{unit}</span>
 		{#if marked !== null && marked >= 0 && marked < count}
-			<div class="marker" style:left={left(marked)}></div>
+			<div class="marker" style:left={left(marked)} style:background={COLOR.selected}></div>
 		{/if}
 		{#if hover !== null}
 			<div class="cross" style:left={left(hover)}></div>
@@ -195,12 +196,8 @@ Enter, replays that moment. The moment being replayed is marked.
 	.plot {
 		position: relative;
 		height: 64px;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--chart-axis);
 		cursor: crosshair;
-	}
-	.plot:focus-visible {
-		outline: 1px solid var(--live);
-		outline-offset: 2px;
 	}
 	svg {
 		display: block;
@@ -216,7 +213,7 @@ Enter, replays that moment. The moment being replayed is marked.
 		stroke-linecap: round;
 	}
 	.level {
-		stroke: var(--border);
+		stroke: var(--chart-axis);
 		stroke-dasharray: 4 3;
 		vector-effect: non-scaling-stroke;
 	}
@@ -225,8 +222,8 @@ Enter, replays that moment. The moment being replayed is marked.
 		top: -2px;
 		left: 0;
 		font-size: 10px;
-		color: var(--muted);
-		background: var(--panel);
+		color: var(--ink-muted);
+		background: var(--surface);
 		padding-right: 4px;
 	}
 	.marker,
@@ -237,18 +234,15 @@ Enter, replays that moment. The moment being replayed is marked.
 		width: 1px;
 		pointer-events: none;
 	}
-	.marker {
-		background: var(--selected);
-	}
 	.cross {
-		background: var(--text);
+		background: var(--ink);
 		opacity: 0.6;
 	}
 	/* Holds its height while empty, so the chart does not jump on hover. */
 	.readout {
 		min-height: 16px;
 		font-size: 11px;
-		color: var(--text);
+		color: var(--ink);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -261,7 +255,7 @@ Enter, replays that moment. The moment being replayed is marked.
 		display: flex;
 		justify-content: space-between;
 		font-size: 10px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	figcaption {
 		display: flex;
@@ -269,7 +263,7 @@ Enter, replays that moment. The moment being replayed is marked.
 		gap: 2px 12px;
 		margin-top: 4px;
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	figcaption span {
 		display: inline-flex;

@@ -420,7 +420,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input,
@@ -428,10 +428,6 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	textarea {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	p {
@@ -439,7 +435,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	}
 	.hint,
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.preview {
@@ -448,7 +444,7 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		gap: 2px;
 		padding: 6px 8px;
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 		font-size: 13px;
 	}
 	.waiting {
@@ -460,13 +456,13 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		font-size: 12px;
 	}
 	.warning {
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	.reason {
 		white-space: pre-line;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

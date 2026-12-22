@@ -280,7 +280,7 @@ leaves.
 		align-items: center;
 		gap: 28px;
 		padding: 10px 20px;
-		background: var(--panel);
+		background: var(--surface);
 		border-bottom: 1px solid var(--border);
 		font-size: 20px;
 	}
@@ -303,7 +303,7 @@ leaves.
 	}
 	.clear,
 	.handled {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	i {
 		display: inline-grid;
@@ -312,7 +312,7 @@ leaves.
 		height: 24px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 16px;
 		font-weight: 700;
@@ -330,13 +330,13 @@ leaves.
 		margin-left: 8px;
 		font-size: 16px;
 		font-weight: 400;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.zone.away {
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	.time small {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 14px;
 	}
 	.caption {
@@ -348,18 +348,18 @@ leaves.
 		min-width: 420px;
 		max-width: min(900px, 90vw);
 		padding: 14px 22px 0;
-		background: rgb(15 20 25 / 0.92);
+		background: color-mix(in srgb, var(--page) 92%, transparent);
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius-small);
 		overflow: hidden;
 	}
 	.caption p {
 		margin: 0 0 6px;
 	}
-	/* High priority: a stripe in the accent, besides the mark in words. */
+	/* High priority: a stripe, besides the mark in words. */
 	.caption.high {
-		border-color: var(--accent);
-		box-shadow: inset 4px 0 0 var(--accent);
+		border-color: var(--edge-attention);
+		box-shadow: inset 4px 0 0 var(--edge-attention);
 	}
 	/* An overview needs the whole screen; its label sits small at the top. */
 	.caption.overview {
@@ -373,7 +373,7 @@ leaves.
 		font-weight: normal;
 	}
 	.which {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 15px;
 	}
 	.what {
@@ -389,13 +389,13 @@ leaves.
 		font-size: 22px;
 	}
 	.detail {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 18px;
 	}
 	.progress {
 		height: 4px;
 		margin: 10px -22px 0;
-		background: var(--live);
+		background: var(--action);
 		transform-origin: left;
 		animation: fill linear forwards;
 	}

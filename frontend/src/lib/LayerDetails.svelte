@@ -855,7 +855,7 @@ do, as the details panel does.
 	/* As discovery's own findings in the details panel. */
 	.finding {
 		padding-left: 8px;
-		border-left: 3px solid var(--selected);
+		border-left: 3px solid var(--edge-attention);
 	}
 	h2 {
 		margin: 0 24px 6px 0;
@@ -865,7 +865,7 @@ do, as the details panel does.
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -873,7 +873,7 @@ do, as the details panel does.
 		margin: 4px 0;
 	}
 	.kind {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	dl {
@@ -883,7 +883,7 @@ do, as the details panel does.
 		margin: 8px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
@@ -894,37 +894,22 @@ do, as the details panel does.
 	}
 	th {
 		text-align: left;
-		color: var(--muted);
 		font-weight: normal;
-		border-bottom: 1px solid var(--border);
 		padding: 3px 4px;
 	}
 	td {
 		padding: 3px 4px;
-		border-bottom: 1px solid var(--panel-2);
 		vertical-align: top;
 	}
 	tbody tr:hover {
-		background: var(--panel-2);
 		cursor: pointer;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
-	}
-	.link:hover {
-		text-decoration: underline;
 	}
 	.mono {
-		font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.nowrap {
 		white-space: nowrap;
@@ -935,19 +920,19 @@ do, as the details panel does.
 	.tag {
 		font-size: 10px;
 		padding: 0 4px;
-		border-radius: 3px;
-		background: var(--panel-2);
+		border-radius: var(--radius-small);
+		background: var(--surface-alt);
 		border: 1px solid var(--border);
-		color: var(--muted);
+		color: var(--ink-muted);
 		margin-right: 4px;
 	}
 	.tag.outside {
 		border-style: dashed;
-		border-color: var(--muted);
+		border-color: var(--edge-neutral);
 	}
 	.tag.new {
-		border-color: var(--live);
-		color: var(--text);
+		border-color: var(--series-in);
+		color: var(--ink);
 	}
 	.dot {
 		display: inline-block;

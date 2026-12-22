@@ -160,17 +160,13 @@ everyone; Check impact first shows what the work would take down.
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input,
 	textarea {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.when {
@@ -180,12 +176,12 @@ everyone; Check impact first shows what the work would take down.
 	}
 	fieldset {
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 		padding: 4px 8px 8px;
 		margin: 0;
 	}
 	legend {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	ul {
@@ -196,16 +192,16 @@ everyone; Check impact first shows what the work would take down.
 		border: none;
 		background: none;
 		padding: 0 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.muted {
 		margin: 0 0 6px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.error {
 		margin: 0;
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

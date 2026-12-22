@@ -238,7 +238,7 @@ lock of a field, a label of a key) takes the place of the one there.
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input,
@@ -246,15 +246,11 @@ lock of a field, a label of a key) takes the place of the one there.
 	textarea {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.error {
 		margin: 0;
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

@@ -290,7 +290,7 @@ say so, with what the topology says.
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -301,18 +301,18 @@ say so, with what the topology says.
 		margin: 8px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
 	.mono {
-		font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.edges {
 		margin: 6px 0 0;
@@ -320,18 +320,5 @@ say so, with what the topology says.
 	}
 	.edges li {
 		margin: 2px 0;
-	}
-	/* As the details panel's own names. */
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		font: inherit;
-		cursor: pointer;
-		text-align: left;
-	}
-	.link:hover {
-		text-decoration: underline;
 	}
 </style>

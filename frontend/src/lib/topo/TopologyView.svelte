@@ -488,19 +488,15 @@ the backend and opened again later.
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	select {
 		font: inherit;
-		color: var(--text);
-		background: var(--panel);
-		border: 1px solid var(--border);
-		border-radius: 6px;
 		padding: 3px 6px;
 	}
 	.status {
 		margin: 6px 12px 0;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		min-height: 1.4em;
 	}
@@ -520,6 +516,6 @@ the backend and opened again later.
 		transform: translateX(-50%);
 		max-width: 420px;
 		text-align: center;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 </style>

@@ -83,6 +83,7 @@ master zone, unless the view picks another in the header.
 		type Selection,
 		type View
 	} from '#lib/state.svelte.ts';
+	import { COLOR } from '#lib/theme.svelte.ts';
 	import { clock, spelledZone, zoneLabel, zones } from '#lib/time.svelte.ts';
 	import Timeline from '#lib/Timeline.svelte';
 	import { compareNatural, indexTopology, type TopologyIndex } from '#lib/topology.ts';
@@ -321,6 +322,13 @@ master zone, unless the view picks another in the header.
 		recent = [];
 		saveRecent(recent);
 	}
+
+	// The wall stays dark, whatever theme is chosen.
+	$effect(() => {
+		if (!ui.wall.on) return;
+		window.theme.hold('dark');
+		return () => window.theme.release();
+	});
 
 	// The wall shows live state as it is now, and nothing else.
 	$effect(() => {
@@ -781,11 +789,11 @@ master zone, unless the view picks another in the header.
 {#if showPerf}<PerfPanel />{/if}
 <ShortcutsHelp bind:open={helpOpen} />
 
-<div class={['app', { wall: ui.wall.on }]}>
+<div class={['app', { wall: ui.wall.on }]} style:--path={COLOR.path} style:--wan={COLOR.wan}>
 	{#if ui.wall.on}
 		{#if index}<WallDisplay {index} {problems} {live} {liveProblem} {oncall} {status} />{/if}
 	{:else}
-		<header>
+		<header class="t-header">
 			<h1><img src={asset('favicon.svg')} alt="" width="22" height="22" />Sunstone</h1>
 			<div class="segmented" role="group" aria-label="View">
 				{#each VIEWS as view (view.id)}
@@ -816,7 +824,10 @@ master zone, unless the view picks another in the header.
 				>
 					Problems{live ? ` ${unhandled}` : ''}
 				</button>
-				<span class={['live-status', { past: ui.at !== null }]} aria-live="polite">
+				<span
+					class={['live-status', ui.at !== null && 'past t-badge t-attention']}
+					aria-live="polite"
+				>
 					{#if liveProblem}
 						Live state unavailable: {liveProblem}
 					{:else if live}
@@ -864,13 +875,12 @@ master zone, unless the view picks another in the header.
 				{copied ?? 'Copy link'}
 			</button>
 			<button
-				class={{ due: unsigned }}
 				title={unsigned
 					? `No one has signed for the handover at ${clock(unsigned.until)} yet (h)`
 					: 'What the incoming shift needs to know about the last hours (h)'}
 				onclick={() => (ui.handover = DEFAULT_HANDOVER_H)}
 			>
-				Handover{#if unsigned}<span class="due-mark">{' · to sign'}</span>{/if}
+				Handover{#if unsigned}<span class="due-mark t-badge t-attention">{' · to sign'}</span>{/if}
 			</button>
 			<button title="Full-screen display for a NOC wall" onclick={enterWall}>Wall display</button>
 			<button
@@ -991,7 +1001,7 @@ master zone, unless the view picks another in the header.
 					needsLocation={needingLocation(index)}
 				/>
 				{#if ui.pathFrom}
-					<p class="picking" aria-live="polite">
+					<p class="picking t-popup" aria-live="polite">
 						Choose the destination for a path from <strong>{ui.pathFrom}</strong>: click a device or
 						search. Esc cancels.
 					</p>
@@ -1040,8 +1050,6 @@ master zone, unless the view picks another in the header.
 		align-items: center;
 		gap: 8px 12px;
 		padding: 8px 14px;
-		background: var(--panel);
-		border-bottom: 1px solid var(--border);
 	}
 	h1 {
 		display: flex;
@@ -1050,7 +1058,6 @@ master zone, unless the view picks another in the header.
 		margin: 0;
 		font-size: 17px;
 		font-weight: 600;
-		letter-spacing: 0.02em;
 	}
 	.live {
 		display: inline-flex;
@@ -1061,13 +1068,9 @@ master zone, unless the view picks another in the header.
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: var(--muted);
-	}
-	.live[aria-pressed='true'] {
-		border-color: var(--live);
+		background: currentColor;
 	}
 	.live[aria-pressed='true'] .pulse {
-		background: var(--live);
 		animation: pulse 2s ease-in-out infinite;
 	}
 	@keyframes pulse {
@@ -1081,18 +1084,18 @@ master zone, unless the view picks another in the header.
 		}
 	}
 	.live-status {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		white-space: nowrap;
 	}
 	.live-status.past {
-		color: var(--selected);
+		padding: 0 6px;
 	}
 	.side {
 		flex: none;
 		width: min(330px, 30vw);
 		overflow-y: auto;
-		background: var(--panel);
+		background: var(--surface);
 		border-right: 1px solid var(--border);
 		padding: 10px;
 		font-size: 13px;
@@ -1108,10 +1111,6 @@ master zone, unless the view picks another in the header.
 		padding: 4px 6px;
 		white-space: nowrap;
 	}
-	.tabs button[aria-selected='true'] {
-		background: var(--panel-2);
-		border-color: var(--live);
-	}
 	.help {
 		width: 28px;
 		padding: 4px 0;
@@ -1120,11 +1119,9 @@ master zone, unless the view picks another in the header.
 	header button {
 		white-space: nowrap;
 	}
-	header button.due {
-		border-color: var(--accent);
-	}
 	.due-mark {
-		color: var(--accent);
+		margin-left: 4px;
+		padding: 0 5px;
 	}
 	/* Takes the room left over, and gives it up first. */
 	.stats {
@@ -1133,7 +1130,7 @@ master zone, unless the view picks another in the header.
 		overflow: hidden;
 		text-overflow: ellipsis;
 		text-align: right;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		white-space: nowrap;
 	}
@@ -1157,13 +1154,10 @@ master zone, unless the view picks another in the header.
 		transform: translateX(-50%);
 		margin: 0;
 		padding: 8px 14px;
-		background: var(--panel);
-		border: 1px solid var(--path);
-		border-radius: 6px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+		border-color: var(--path);
 	}
 	.message {
 		padding: 24px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 </style>

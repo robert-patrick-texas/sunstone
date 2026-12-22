@@ -199,29 +199,29 @@ everyone.
 	}
 	.what,
 	.does {
-		color: var(--text);
+		color: var(--ink);
 		font-size: 13px;
 	}
 	.expired .what,
 	.not-applied .what,
 	.expired .does,
 	.not-applied .does {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.state {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.flagged {
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	.reason {
 		white-space: pre-line;
 	}
 	.by {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	summary {
-		color: var(--text);
+		color: var(--ink);
 		cursor: pointer;
 	}
 	details ul {
@@ -229,16 +229,8 @@ everyone.
 		margin: 2px 0 0;
 		padding-left: 14px;
 	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		font: inherit;
-		color: var(--accent);
-		cursor: pointer;
-	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 	}
 	.actions {
 		display: flex;
@@ -251,14 +243,10 @@ everyone.
 		display: flex;
 		gap: 4px;
 		align-items: center;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	select {
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 2px 4px;
 	}
 </style>

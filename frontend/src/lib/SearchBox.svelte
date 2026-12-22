@@ -211,7 +211,7 @@ Press `/` or Ctrl+K to get here.
 		placeholder="Search everything  ( / )"
 	/>
 	{#if open}
-		<div class="results">
+		<div class="results t-popup">
 			{#if expanded}
 				<ul id="search-results" role="listbox" aria-label="Search results">
 					{#each groups as group, g (group.label)}
@@ -220,7 +220,7 @@ Press `/` or Ctrl+K to get here.
 							<span>{group.label}</span>
 							{#if group.recent}
 								<button
-									class="forget"
+									class="forget link"
 									tabindex="-1"
 									onmousedown={(e) => e.preventDefault()}
 									onclick={onforget}
@@ -293,10 +293,6 @@ Press `/` or Ctrl+K to get here.
 		width: 100%;
 		box-sizing: border-box;
 		padding: 6px 10px;
-		border-radius: 6px;
-		border: 1px solid var(--border);
-		background: var(--bg);
-		color: var(--text);
 		font: inherit;
 	}
 	.results {
@@ -307,10 +303,6 @@ Press `/` or Ctrl+K to get here.
 		width: max(100%, min(460px, 90vw));
 		max-height: 70vh;
 		overflow-y: auto;
-		background: var(--panel);
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 	}
 	ul {
 		margin: 0;
@@ -322,16 +314,12 @@ Press `/` or Ctrl+K to get here.
 		justify-content: space-between;
 		align-items: center;
 		padding: 8px 10px 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 11px;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 	.forget {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
 		font-size: 11px;
 		text-transform: none;
 		letter-spacing: normal;
@@ -344,12 +332,11 @@ Press `/` or Ctrl+K to get here.
 		padding: 4px 10px;
 		border: none;
 		border-radius: 0;
-		background: none;
 		text-align: left;
 	}
 	[aria-selected='true'] button {
-		background: var(--panel-2);
-		box-shadow: inset 2px 0 var(--live);
+		background: var(--fill-selected);
+		box-shadow: inset 2px 0 var(--action);
 	}
 	.mark {
 		flex: none;
@@ -362,7 +349,7 @@ Press `/` or Ctrl+K to get here.
 		height: 14px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 10px;
 		font-weight: 700;
@@ -384,24 +371,24 @@ Press `/` or Ctrl+K to get here.
 		white-space: nowrap;
 	}
 	.detail {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.more {
 		padding: 2px 10px 4px 34px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.hint {
 		margin: 0;
 		padding: 10px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.keys {
 		margin: 0;
 		padding: 6px 10px;
 		border-top: 1px solid var(--border);
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 </style>
