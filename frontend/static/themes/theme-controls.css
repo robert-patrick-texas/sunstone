@@ -264,6 +264,12 @@
   --focus-ring: var(--header-ink);
 }
 
+/* The page the reader is on has a bar under its tab. Light and Dark bring none of their own, and
+   their tab alone can hardly be seen. A theme's own bar (tab-current-shadow) covers this one. */
+.t-tab[aria-current] {
+  background: linear-gradient(var(--page-action), var(--page-action)) bottom / 100% 2px no-repeat var(--tab-current-background);
+}
+
 /* Over what the page keeps in view, so an open menu is not covered. Under 10, which the
    projects give to a link that skips the header: it lies over the header. */
 :where(.t-header) {
