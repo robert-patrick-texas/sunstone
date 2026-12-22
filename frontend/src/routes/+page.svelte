@@ -182,6 +182,7 @@ master zone, unless the view picks another in the header.
 	let copied = $state<string | null>(null);
 	let helpOpen = $state(false);
 	let searchBox = $state<ReturnType<typeof SearchBox>>();
+	let themeMenu = $state<HTMLElement>();
 	/** What this browser looked at recently, newest first. */
 	let recent = $state(loadRecent());
 	const context = $derived({
@@ -714,6 +715,17 @@ master zone, unless the view picks another in the header.
 		);
 	}
 
+	/**
+	 * Open the theme menu, with the focus on its button, where the arrow keys go
+	 * on into the menu. Once the click that asked for it is over, that is: the
+	 * menu closes on any click outside it.
+	 */
+	function openThemeMenu(): void {
+		const button = themeMenu?.querySelector('button');
+		button?.focus();
+		setTimeout(() => button?.click());
+	}
+
 	/** What each command does. */
 	const ACTIONS: Record<CommandId, (selection: AnySelection | null) => void> = {
 		search: () => searchBox?.focus(),
@@ -739,6 +751,7 @@ master zone, unless the view picks another in the header.
 		discovery: () => toggleTab('discovery'),
 		overrides: () => toggleTab('overrides'),
 		'discovery-map': () => (ui.discovery = !ui.discovery),
+		theme: openThemeMenu,
 		'next-problem': () => stepThrough(1),
 		'previous-problem': () => stepThrough(-1),
 		earlier: () => (ui.at = stepEarlier(ui.at, historySpan())),
@@ -755,12 +768,14 @@ master zone, unless the view picks another in the header.
 	}
 
 	function onKeydown(e: KeyboardEvent): void {
-		// The wall display, the handover, and incidents have keys of their own, and the help is modal.
+		// The wall display, the handover, incidents, and the theme menu have keys of their own,
+		// and the help is modal.
 		if (
 			ui.wall.on ||
 			ui.handover !== null ||
 			ui.incident !== null ||
 			helpOpen ||
+			themeMenu?.querySelector('[aria-expanded="true"]') ||
 			e.defaultPrevented
 		)
 			return;
@@ -873,6 +888,7 @@ master zone, unless the view picks another in the header.
 				Handover{#if unsigned}<span class="due-mark">{' · to sign'}</span>{/if}
 			</button>
 			<button title="Full-screen display for a NOC wall" onclick={enterWall}>Wall display</button>
+			<theme-menu bind:this={themeMenu}></theme-menu>
 			<button
 				class="help"
 				aria-label="Keyboard shortcuts"
