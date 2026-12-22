@@ -199,7 +199,8 @@ test('IP phones that say they are bridges are set aside by one rule', async ({ p
 	await field(page, 'Does').selectOption({ label: 'Ignore neighbors' });
 	await field(page, 'Neighbors named').fill('SEP*');
 	await field(page, 'Rule name').fill('IP phones');
-	await expect(preview(page)).toContainText(/Would set aside 2 findings/);
+	// One or both: a phone's switch can be down in the latest run.
+	await expect(preview(page)).toContainText(/Would set aside [12] findings?: Unknown neighbor SEP/);
 	await makeRule(page);
 	await page.getByRole('tab', { name: /^Discovery/ }).click();
 	await expect(phones).toHaveCount(0);
