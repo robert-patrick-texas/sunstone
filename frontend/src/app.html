@@ -13,6 +13,10 @@
 			data-key="sunstone.theme"
 			data-default="dark"
 		></script>
+		<script>
+			// A wall is dark from its first paint. The page lets go when the wall closes (+page.svelte).
+			if (new URLSearchParams(location.search).get('wall') === '1') theme.hold('dark');
+		</script>
 		<title>Sunstone</title>
 		%sveltekit.head%
 	</head>

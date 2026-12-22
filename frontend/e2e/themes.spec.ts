@@ -30,6 +30,18 @@ async function choose(page: Page, name: string): Promise<void> {
 	await expect(button(page)).toHaveAccessibleName(`Theme: ${name}`);
 }
 
+/** Nothing is drawn before there is a body: note the theme as it appears. */
+async function noteFirst(page: Page): Promise<() => Promise<string | undefined>> {
+	await page.addInitScript(() => {
+		new MutationObserver((_, watching) => {
+			if (!document.body) return;
+			watching.disconnect();
+			Object.assign(window, { atFirst: document.documentElement.dataset['theme'] });
+		}).observe(document, { childList: true, subtree: true });
+	});
+	return () => page.evaluate(() => (window as { atFirst?: string }).atFirst);
+}
+
 test('Dark at first, whatever the device prefers, unless it is to match the device', async ({
 	page
 }) => {
@@ -48,15 +60,7 @@ test('Dark at first, whatever the device prefers, unless it is to match the devi
 });
 
 test('the choice stays after a reload, from before anything is drawn', async ({ page }) => {
-	// Nothing is drawn before there is a body: note the theme as it appears.
-	await page.addInitScript(() => {
-		new MutationObserver((_, watching) => {
-			if (!document.body) return;
-			watching.disconnect();
-			Object.assign(window, { atFirst: document.documentElement.dataset['theme'] });
-		}).observe(document, { childList: true, subtree: true });
-	});
-	const atFirst = () => page.evaluate(() => (window as { atFirst?: string }).atFirst);
+	const atFirst = await noteFirst(page);
 	await open(page);
 	expect(await atFirst()).toBe('dark');
 	const dark = await behind(page);
@@ -143,6 +147,7 @@ test('with storage blocked, the choice lasts for the page', async ({ page }) => 
 });
 
 test('the wall display is Dark, and gives the choice back when it closes', async ({ page }) => {
+	const atFirst = await noteFirst(page);
 	await open(page);
 	const dark = await behind(page);
 	await choose(page, 'Light');
@@ -150,6 +155,7 @@ test('the wall display is Dark, and gives the choice back when it closes', async
 
 	await page.goto('/?wall=1');
 	await expect(page.getByText('Network map')).toBeVisible();
+	expect(await atFirst()).toBe('dark');
 	await expect(button(page)).toHaveCount(0);
 	expect(await shown(page)).toBe('dark');
 	expect(await behind(page)).toBe(dark);
