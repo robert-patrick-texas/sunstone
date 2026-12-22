@@ -8,10 +8,10 @@ says how deep it sits. A network's name selects it.
 <script lang="ts">
 	import type { StatusReport } from './api/status.ts';
 	import { layersOf } from './layers.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, statusOf, statusWord } from './status.ts';
+	import { STATUS_GLYPH, statusInk, statusOf, statusWord } from './status.ts';
 	import { select, ui } from './state.svelte.ts';
 	import { term } from './terms.ts';
-	import { depthColor } from './theme.ts';
+	import { depthColor } from './theme.svelte.ts';
 	import { compareNatural, type TopologyIndex } from './topology.ts';
 
 	const { index, status = null }: { index: TopologyIndex; status?: StatusReport | null } = $props();
@@ -51,10 +51,12 @@ says how deep it sits. A network's name selects it.
 		title="Show named networks in every view"
 		onclick={() => (open = !open)}
 	>
-		{label}{#if troubled}<span class="count" title="Networks not operational">{troubled}</span>{/if}
+		{label}{#if troubled}<span class="count t-badge t-error" title="Networks not operational">
+				{troubled}
+			</span>{/if}
 	</button>
 	{#if open}
-		<div class="popover" role="dialog" aria-label={term(index, 'network', true)}>
+		<div class="popover t-popup" role="dialog" aria-label={term(index, 'network', true)}>
 			<p class="hint">
 				Show in every view. Each is colored by how deep it sits: over the circuits, over another, or
 				deeper.
@@ -84,7 +86,7 @@ says how deep it sits. A network's name selects it.
 							· {n.sites.size} sites
 						</span>
 						{#if statusOf(status, n.name)}{const now = $derived(statusOf(status, n.name)!)}
-							<span class="status" style:--c={STATUS_COLOR[now.status]}>
+							<span class="status" style:--c={statusInk(now.status)}>
 								<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i>{statusWord(now)}
 							</span>
 						{/if}
@@ -120,10 +122,6 @@ says how deep it sits. A network's name selects it.
 		z-index: 20;
 		width: 320px;
 		padding: 10px;
-		background: var(--panel);
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 	}
 	ul {
 		list-style: none;
@@ -153,14 +151,14 @@ says how deep it sits. A network's name selects it.
 		border: none;
 		background: none;
 		padding: 0;
-		color: var(--text);
+		color: var(--ink);
 		font-weight: 600;
 	}
 	.name:hover {
 		text-decoration: underline;
 	}
 	.hint {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		margin: 0;
 	}
@@ -180,9 +178,7 @@ says how deep it sits. A network's name selects it.
 	.count {
 		margin-left: 6px;
 		padding: 0 5px;
-		border-radius: 8px;
-		background: var(--down);
-		color: var(--bg);
+		border-radius: var(--radius-pill);
 		font-size: 11px;
 		font-weight: 700;
 	}

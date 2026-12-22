@@ -52,6 +52,11 @@ the details panel); expanded sites show devices in tier rows.
 		return () => c.destroy();
 	});
 
+	// Another theme: the same picture in its colors.
+	$effect(() => {
+		canvas?.restyle();
+	});
+
 	$effect(() => {
 		const c = canvas;
 		if (!c) return;
@@ -158,7 +163,7 @@ the details panel); expanded sites show devices in tier rows.
 		gap: 6px;
 	}
 	.hint {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		margin-left: 6px;
 	}

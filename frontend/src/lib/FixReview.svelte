@@ -169,8 +169,8 @@ on the ports it is about, and a note saying why, which it needs.
 		gap: 6px;
 		margin: 0 0 12px;
 		padding: 8px;
-		border: 1px solid var(--drift);
-		border-radius: 6px;
+		border: 1px solid var(--series-4);
+		border-radius: var(--radius-small);
 	}
 	h3 {
 		margin: 0;
@@ -180,7 +180,7 @@ on the ports it is about, and a note saying why, which it needs.
 		margin: 4px 0 0;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -189,7 +189,7 @@ on the ports it is about, and a note saying why, which it needs.
 	}
 	.title,
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	dl {
@@ -200,7 +200,7 @@ on the ports it is about, and a note saying why, which it needs.
 		font-size: 12px;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
@@ -217,24 +217,20 @@ on the ports it is about, and a note saying why, which it needs.
 	.tag {
 		display: inline-block;
 		min-width: 76px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.warning {
 		padding: 4px 6px;
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--edge-attention);
 		font-size: 12px;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	input {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.actions {

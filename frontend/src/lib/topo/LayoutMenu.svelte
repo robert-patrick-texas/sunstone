@@ -79,7 +79,7 @@ saved one. The backend keeps them, so they outlast the page.
 <div class="menu" bind:this={root}>
 	<button aria-expanded={open} onclick={toggle}>Saved layouts</button>
 	{#if open}
-		<div class="popover" role="dialog" aria-label="Saved layouts">
+		<div class="popover t-popup" role="dialog" aria-label="Saved layouts">
 			<form onsubmit={save}>
 				<input
 					bind:value={name}
@@ -129,10 +129,6 @@ saved one. The backend keeps them, so they outlast the page.
 		z-index: 10;
 		width: 340px;
 		padding: 10px;
-		background: var(--panel);
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 	}
 	form {
 		display: flex;
@@ -143,10 +139,6 @@ saved one. The backend keeps them, so they outlast the page.
 		min-width: 0;
 		padding: 4px 8px;
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 6px;
 	}
 	ul {
 		list-style: none;
@@ -165,21 +157,15 @@ saved one. The backend keeps them, so they outlast the page.
 		flex-direction: column;
 		align-items: flex-start;
 		border: none;
-		background: none;
 		text-align: left;
-	}
-	.open:hover,
-	.delete:hover {
-		background: var(--panel-2);
 	}
 	.delete {
 		border: none;
-		background: none;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.hint,
 	.message {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.message {

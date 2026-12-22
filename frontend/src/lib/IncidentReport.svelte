@@ -38,6 +38,8 @@ of the timeline leaves it and replays that moment.
 		oncopy: () => void;
 	} = $props();
 
+	/** The badge each status takes. */
+	const FAMILY = { open: 't-error', cleared: 't-attention', closed: 't-neutral' } as const;
 	// Timelines grow while an incident lasts, and people add notes; check now and then.
 	const POLL_MS = 30_000;
 	/** How far back history goes, so what can be replayed. */
@@ -204,7 +206,7 @@ of the timeline leaves it and replays that moment.
 <svelte:window onkeydown={onKeydown} />
 
 <div class="incident" aria-label="Incident">
-	<header class="bar">
+	<header class="bar t-header">
 		<h1 tabindex="-1">{incident ? `Incident ${incident.number}` : 'Incidents'}</h1>
 		{#if incident}
 			<!-- From when it began to when it closed, else cleared, else now. -->
@@ -212,7 +214,7 @@ of the timeline leaves it and replays that moment.
 				zoneNames(incident.began ?? incident.opened_at, incident.closed?.at ?? new Date(now))
 			)}
 			<span class="title">{named(incident.title)}</span>
-			<span class="status {incident.status}">{STATUS[incident.status]}</span>
+			<span class="status t-badge {FAMILY[incident.status]}">{STATUS[incident.status]}</span>
 			<span class="muted">Times in {times}</span>
 		{/if}
 		<select
@@ -421,7 +423,7 @@ of the timeline leaves it and replays that moment.
 		z-index: 50;
 		display: flex;
 		flex-direction: column;
-		background: var(--bg);
+		background: var(--page);
 	}
 	.bar {
 		display: flex;
@@ -429,8 +431,6 @@ of the timeline leaves it and replays that moment.
 		align-items: center;
 		gap: 8px 12px;
 		padding: 8px 14px;
-		background: var(--panel);
-		border-bottom: 1px solid var(--border);
 	}
 	h1 {
 		margin: 0;
@@ -443,17 +443,8 @@ of the timeline leaves it and replays that moment.
 	}
 	.status {
 		padding: 1px 8px;
-		border-radius: 10px;
+		border-radius: var(--radius-pill);
 		font-size: 12px;
-		border: 1px solid var(--border);
-	}
-	.status.open {
-		color: var(--down);
-		border-color: var(--down);
-	}
-	.status.cleared {
-		color: var(--accent);
-		border-color: var(--accent);
 	}
 	.grow {
 		flex: 1;
@@ -478,9 +469,9 @@ of the timeline leaves it and replays that moment.
 	}
 	section.due {
 		padding: 2px 12px 8px;
-		border-left: 3px solid var(--accent);
-		background: var(--panel);
-		border-radius: 4px;
+		border-left: 3px solid var(--edge-attention);
+		background: var(--surface);
+		border-radius: var(--radius-small);
 	}
 	h2 {
 		margin: 12px 0 6px;
@@ -491,7 +482,7 @@ of the timeline leaves it and replays that moment.
 		margin-left: 8px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.message {
 		grid-column: 1 / -1;
@@ -503,9 +494,9 @@ of the timeline leaves it and replays that moment.
 		overflow: auto;
 		white-space: pre-wrap;
 		font-size: 12px;
-		background: var(--panel);
+		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 	}
 	.facts {
 		display: grid;
@@ -515,7 +506,7 @@ of the timeline leaves it and replays that moment.
 		font-size: 13px;
 	}
 	.facts dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.facts dd {
 		margin: 0;
@@ -531,7 +522,7 @@ of the timeline leaves it and replays that moment.
 		align-items: baseline;
 		padding: 4px 8px;
 		font-size: 13px;
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--edge-attention);
 		margin-bottom: 3px;
 	}
 	.write {
@@ -545,10 +536,6 @@ of the timeline leaves it and replays that moment.
 		flex: 1 1 260px;
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.write textarea {
@@ -558,14 +545,14 @@ of the timeline leaves it and replays that moment.
 		flex: 0 1 140px;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	p {
 		margin: 4px 0;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.rows {
@@ -581,28 +568,29 @@ of the timeline leaves it and replays that moment.
 		margin: 0 0 3px;
 		padding: 4px 8px;
 		text-align: left;
-		border-radius: 4px;
+		border-color: var(--border);
 		font-size: 13px;
 	}
 	.row:disabled {
 		cursor: default;
-		color: var(--text);
+		color: var(--ink);
+		background: var(--surface);
 	}
 	.row.open {
-		border-left: 3px solid var(--down);
+		border-left: 3px solid var(--edge-error);
 	}
 	.what {
 		grid-column: 1;
 	}
 	.when {
 		grid-column: 2;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		white-space: nowrap;
 	}
 	.long {
 		grid-column: 1 / -1;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	/* The timeline: the time, then what happened; people's steps marked. */
@@ -614,7 +602,7 @@ of the timeline leaves it and replays that moment.
 		grid-column: 2;
 	}
 	.clock {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -625,18 +613,17 @@ of the timeline leaves it and replays that moment.
 	.entry.notice,
 	.entry.note,
 	.entry.closed {
-		border-left-color: var(--accent);
+		border-left-color: var(--edge-attention);
 	}
 	.entry.cleared {
-		border-left-color: var(--live);
+		border-left-color: var(--series-in);
 	}
 
-	/* On paper: black on white, without the controls, one column. */
+	/* On paper: without the controls, one column. app.css has the colors of paper. */
 	@media print {
 		:global(html),
 		:global(body) {
 			height: auto;
-			background: #fff;
 		}
 		:global(.app > :not(.incident)) {
 			display: none !important;
@@ -647,8 +634,7 @@ of the timeline leaves it and replays that moment.
 		.incident,
 		.bar {
 			height: auto;
-			color: #000;
-			background: #fff;
+			background: none;
 			border: none;
 		}
 		.controls {
@@ -663,26 +649,13 @@ of the timeline leaves it and replays that moment.
 			break-inside: avoid;
 		}
 		section.due {
-			background: none;
-			border-left: 3px solid #000;
+			border-left: 3px solid var(--ink);
 		}
 		.row {
-			color: #000;
 			background: none;
 			border: none;
-			border-bottom: 1px solid #ccc;
+			border-bottom: 1px solid var(--border);
 			border-radius: 0;
-		}
-		.row:disabled {
-			color: #000;
-			opacity: 1;
-		}
-		.muted,
-		.when,
-		.long,
-		.clock,
-		.facts dt {
-			color: #444;
 		}
 	}
 </style>

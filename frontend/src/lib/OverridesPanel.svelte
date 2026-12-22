@@ -119,7 +119,7 @@ its device, a port channel as its members.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -136,7 +136,7 @@ its device, a port channel as its members.
 	}
 	.muted {
 		margin: 2px 4px 6px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.making {

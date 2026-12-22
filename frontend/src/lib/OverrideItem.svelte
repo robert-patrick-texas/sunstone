@@ -157,32 +157,24 @@ with everyone, and where asked, making a rule like it.
 		margin: 0;
 	}
 	.what {
-		color: var(--text);
+		color: var(--ink);
 		font-size: 13px;
 	}
 	.expired .what,
 	.not-applied .what {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.state {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.flagged {
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	.by {
-		color: var(--muted);
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		font: inherit;
-		color: var(--accent);
-		cursor: pointer;
+		color: var(--ink-muted);
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 	}
 	.actions {
 		display: flex;
@@ -195,14 +187,10 @@ with everyone, and where asked, making a rule like it.
 		display: flex;
 		gap: 4px;
 		align-items: center;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	select {
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 2px 4px;
 	}
 </style>

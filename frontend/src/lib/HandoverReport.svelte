@@ -61,7 +61,8 @@ is on.
 		type AnySelection,
 		type Selection
 	} from './state.svelte.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusWord } from './status.ts';
+	import { STATUS_GLYPH, STATUS_LABEL, statusInk, statusWord } from './status.ts';
+	import { HEALTH_INK } from './theme.svelte.ts';
 	import { clock, clockSpan, zoneNames } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 	import { DEFAULT_HANDOVER_H } from './url.ts';
@@ -357,7 +358,7 @@ is on.
 {/snippet}
 
 <div class="handover" aria-label="Shift handover">
-	<header class="bar">
+	<header class="bar t-header">
 		<h1 tabindex="-1">Shift handover</h1>
 		{#if handover}
 			{const long = $derived(duration(Date.parse(handover.until) - Date.parse(handover.since)))}
@@ -568,7 +569,9 @@ is on.
 							<li>
 								<button class={['row', { open: !handled }]} onclick={() => goProblem(p)}>
 									<span class="what">
-										<i style:--c={MARK[p.kind].color} aria-hidden="true">{MARK[p.kind].glyph}</i>
+										<i style:--c={HEALTH_INK[MARK[p.kind].health]} aria-hidden="true">
+											{MARK[p.kind].glyph}
+										</i>
 										{#if p.priority === 'high'}<b class="high-mark">High</b>{/if}
 										{named(p.title)}
 										{#if p.detail}<span class="muted"> · {named(p.detail)}</span>{/if}
@@ -589,7 +592,7 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goNetwork(n.network)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+											<i style:--c={statusInk(n.status)} aria-hidden="true">
 												{STATUS_GLYPH[n.status] || '*'}
 											</i>
 											{n.name}
@@ -613,7 +616,7 @@ is on.
 								<li>
 									<button class="row open" onclick={() => goResource(r.name)}>
 										<span class="what">
-											<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+											<i style:--c={statusInk(r.status)} aria-hidden="true">
 												{STATUS_GLYPH[r.status]}
 											</i>
 											{r.name}
@@ -825,7 +828,7 @@ is on.
 		z-index: 50;
 		display: flex;
 		flex-direction: column;
-		background: var(--bg);
+		background: var(--page);
 	}
 	.bar {
 		display: flex;
@@ -833,8 +836,6 @@ is on.
 		align-items: center;
 		gap: 8px 12px;
 		padding: 8px 14px;
-		background: var(--panel);
-		border-bottom: 1px solid var(--border);
 	}
 	h1 {
 		margin: 0;
@@ -843,10 +844,7 @@ is on.
 		outline: none;
 	}
 	.span {
-		color: var(--muted);
-	}
-	.segmented button[aria-pressed='true'] {
-		border-color: var(--live);
+		color: var(--ink-muted);
 	}
 	.grow {
 		flex: 1;
@@ -875,10 +873,10 @@ is on.
 		margin-left: 8px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	h2 small.quiet {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.message {
 		grid-column: 1 / -1;
@@ -886,9 +884,9 @@ is on.
 	/* A handover no one has signed for stands out. */
 	.due {
 		padding: 2px 12px 8px;
-		border-left: 3px solid var(--accent);
-		background: var(--panel);
-		border-radius: 4px;
+		border-left: 3px solid var(--edge-attention);
+		background: var(--surface);
+		border-radius: var(--radius-small);
 	}
 	.sheet > .due {
 		grid-column: 1 / -1;
@@ -901,9 +899,9 @@ is on.
 		overflow: auto;
 		white-space: pre-wrap;
 		font-size: 12px;
-		background: var(--panel);
+		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 	}
 	.note {
 		display: grid;
@@ -912,7 +910,7 @@ is on.
 		align-items: baseline;
 		padding: 4px 8px;
 		font-size: 13px;
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--edge-attention);
 		margin-bottom: 3px;
 	}
 	.note .link {
@@ -928,24 +926,20 @@ is on.
 		flex: 1 1 260px;
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	.write input.name {
 		flex: 0 1 140px;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	h3 {
 		margin: 10px 0 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -953,7 +947,7 @@ is on.
 		margin: 4px 0;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.rows {
@@ -969,22 +963,24 @@ is on.
 		margin: 0 0 3px;
 		padding: 4px 8px;
 		text-align: left;
-		border-radius: 4px;
+		border-color: var(--border);
 		font-size: 13px;
 	}
 	.row:disabled {
 		cursor: default;
-		color: var(--text);
+		color: var(--ink);
+		background: var(--surface);
 	}
 	.row.open {
-		border-left: 3px solid var(--accent);
+		border-left: 3px solid var(--edge-attention);
 	}
 	/* A row with nowhere to go (a rule), boxed like the buttons beside it. */
 	@media screen {
 		div.row {
 			box-sizing: border-box;
-			background: var(--panel);
+			background: var(--surface);
 			border: 1px solid var(--border);
+			border-radius: var(--radius-small);
 		}
 	}
 	.what {
@@ -992,13 +988,13 @@ is on.
 	}
 	.when {
 		grid-column: 2;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		white-space: nowrap;
 	}
 	.long {
 		grid-column: 1 / -1;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.long:empty {
@@ -1020,29 +1016,18 @@ is on.
 	th {
 		text-align: left;
 		font-weight: normal;
-		color: var(--muted);
 		font-size: 12px;
 	}
 	td,
 	th {
 		padding: 3px 8px 3px 0;
-		border-bottom: 1px solid var(--border);
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		font: inherit;
 	}
 
-	/* On paper: black on white, without the controls, one column. */
+	/* On paper: without the controls, one column. app.css has the colors of paper. */
 	@media print {
 		:global(html),
 		:global(body) {
 			height: auto;
-			background: #fff;
 		}
 		:global(.app > :not(.handover)) {
 			display: none !important;
@@ -1053,8 +1038,7 @@ is on.
 		.handover,
 		.bar {
 			height: auto;
-			color: #000;
-			background: #fff;
+			background: none;
 			border: none;
 		}
 		.controls {
@@ -1069,39 +1053,15 @@ is on.
 			break-inside: avoid;
 		}
 		.row {
-			color: #000;
 			background: none;
 			border: none;
-			border-bottom: 1px solid #ccc;
+			border-bottom: 1px solid var(--border);
 			border-radius: 0;
 		}
 		.row.open,
 		.note,
 		.due {
-			border-left: 3px solid #000;
-		}
-		.due {
-			background: none;
-		}
-		.row:disabled {
-			color: #000;
-			opacity: 1;
-		}
-		.high-mark {
-			color: #000;
-			background: none;
-			border-color: #000;
-		}
-		.muted,
-		.when,
-		.long,
-		h3,
-		th,
-		.span {
-			color: #444;
-		}
-		.link {
-			color: #000;
+			border-left: 3px solid var(--ink);
 		}
 	}
 </style>

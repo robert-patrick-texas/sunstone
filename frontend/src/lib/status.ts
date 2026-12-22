@@ -4,7 +4,7 @@
  */
 import type { NetworkStatus, Status, StatusReport } from './api/status.ts';
 import { named } from './overrides.svelte.ts';
-import { HEALTH_COLOR } from './theme.ts';
+import { HEALTH_COLOR, HEALTH_INK } from './theme.svelte.ts';
 
 export const STATUS_LABEL: Record<Status, string> = {
 	operational: 'Operational',
@@ -12,11 +12,28 @@ export const STATUS_LABEL: Record<Status, string> = {
 	offline: 'Offline'
 };
 
-export const STATUS_COLOR: Record<Status, string> = {
-	operational: HEALTH_COLOR.up,
-	degraded: HEALTH_COLOR.degraded,
-	offline: HEALTH_COLOR.down
-};
+/** Each state in the terms of a device's health, whose colors it takes. */
+const HEALTH = { operational: 'up', degraded: 'degraded', offline: 'down' } as const;
+
+/**
+ * A state's color, for a mark.
+ *
+ * @param status - The state.
+ * @returns The color a device in that health has.
+ */
+export function statusColor(status: Status): string {
+	return HEALTH_COLOR[HEALTH[status]];
+}
+
+/**
+ * A state's color, for words.
+ *
+ * @param status - The state.
+ * @returns The ink of the same health.
+ */
+export function statusInk(status: Status): string {
+	return HEALTH_INK[HEALTH[status]];
+}
 
 export const STATUS_GLYPH: Record<Status, string> = {
 	operational: '',

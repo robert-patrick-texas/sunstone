@@ -36,7 +36,13 @@ import { fabricTunnels, layersOf } from '../layers.ts';
 import { hiddenOnMap, shown } from '../overrides.svelte.ts';
 import { resourceSites, resourceStatus } from '../resources.ts';
 import { STATUS_GLYPH } from '../status.ts';
-import { depthColor, HEALTH_GLYPH, IMPACT_COLOR, IMPACT_GLYPH, TUNNEL_COLOR } from '../theme.ts';
+import {
+	depthColor,
+	HEALTH_GLYPH,
+	IMPACT_COLOR,
+	IMPACT_GLYPH,
+	TUNNEL_COLOR
+} from '../theme.svelte.ts';
 import { farDevice, ROLES, siteOf, type TopologyIndex } from '../topology.ts';
 
 /** How long, in degrees, the stub drawn for a circuit into a transport is. */

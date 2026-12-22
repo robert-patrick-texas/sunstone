@@ -234,7 +234,7 @@ of many devices with one role, a rule.
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -243,32 +243,18 @@ of many devices with one role, a rule.
 	}
 	.finding {
 		padding-left: 8px;
-		border-left: 3px solid var(--selected);
+		border-left: 3px solid var(--edge-attention);
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.fixed {
 		padding-left: 8px;
-		border-left: 3px solid var(--drift);
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
-	}
-	.link:hover {
-		text-decoration: underline;
-	}
-	.link[aria-pressed='true'] {
-		color: var(--selected);
+		border-left: 3px solid var(--series-4);
 	}
 	.override {
 		margin: 0 0 8px;
 		padding-left: 8px;
-		border-left: 3px solid var(--selected);
+		border-left: 3px solid var(--edge-attention);
 	}
 </style>

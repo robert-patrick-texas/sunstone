@@ -147,7 +147,7 @@ as two overrides made together, with a note that names the service.
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { NEEDS_LOCATION_COLOR } from './theme.ts';
+	import { COLOR } from './theme.svelte.ts';
 	import { locked } from './OverridesFor.svelte';
 	import { rememberName, ui } from './state.svelte.ts';
 
@@ -215,7 +215,7 @@ as two overrides made together, with a note that names the service.
 
 <p class="muted">
 	{site.region ?? 'No region'} ·
-	<span style:color={site.position ? null : NEEDS_LOCATION_COLOR}>{positionText(site)}</span>
+	<span style:color={site.position ? null : COLOR.needsLocation}>{positionText(site)}</span>
 	{#if source}· {source}{/if}
 	{@render locked(of, 'region', 'Region')}
 	{@render locked(of, 'latitude', 'Latitude')}
@@ -279,7 +279,7 @@ as two overrides made together, with a note that names the service.
 		margin: 4px 0;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	form {
 		display: flex;
@@ -291,16 +291,12 @@ as two overrides made together, with a note that names the service.
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	input {
 		font: inherit;
 		font-size: 13px;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 4px 6px;
 	}
 	ol {
@@ -321,7 +317,7 @@ as two overrides made together, with a note that names the service.
 		font-size: 12px;
 	}
 	.error {
-		color: var(--down);
+		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

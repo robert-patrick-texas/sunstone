@@ -143,7 +143,7 @@ the current selection as what it works on.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -157,17 +157,17 @@ the current selection as what it works on.
 		padding: 6px 8px;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 	}
 	.window.open {
-		border-left-color: var(--live);
+		border-left-color: var(--series-in);
 	}
 	p {
 		margin: 2px 0;
 	}
 	.muted {
 		margin: 2px 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.window .muted {
@@ -177,13 +177,6 @@ the current selection as what it works on.
 		display: flex;
 		flex-wrap: wrap;
 		gap: 2px 10px;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
 	}
 	.note {
 		font-size: 12px;

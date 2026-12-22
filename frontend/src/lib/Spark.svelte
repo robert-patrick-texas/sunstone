@@ -7,7 +7,7 @@ down, and the moment being replayed marked. Its title gives the peak.
 -->
 <script lang="ts">
 	import { clock, zoneName } from './time.svelte.ts';
-	import { COLOR, HEALTH_COLOR } from './theme.ts';
+	import { COLOR, HEALTH_COLOR } from './theme.svelte.ts';
 
 	const {
 		values,

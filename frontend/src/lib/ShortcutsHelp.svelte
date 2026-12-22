@@ -62,14 +62,7 @@ or the header's ? button; Escape or Close shuts it.
 		width: min(760px, 92vw);
 		max-height: 86vh;
 		padding: 18px 22px;
-		background: var(--panel);
-		color: var(--text);
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
-	}
-	dialog::backdrop {
-		background: rgb(0 0 0 / 0.5);
+		box-shadow: var(--shadow);
 	}
 	h2 {
 		margin: 0 0 10px;
@@ -84,7 +77,7 @@ or the header's ? button; Escape or Close shuts it.
 		margin: 12px 0 6px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -103,12 +96,12 @@ or the header's ? button; Escape or Close shuts it.
 	}
 	.or {
 		margin: 0 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.note {
 		margin: 16px 0 0;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 13px;
 	}
 	.actions {

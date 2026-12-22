@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Topology } from '../api/topology.ts';
-import { STATUS_COLOR } from '../status.ts';
+import { statusColor } from '../status.ts';
 import { layeredFixture, layeredIndex } from '../test-fixture.ts';
 import { indexTopology } from '../topology.ts';
-import { COLOR, DEPTH_COLOR } from '../theme.ts';
+import { COLOR, DEPTH_COLOR } from '../theme.svelte.ts';
 import { logicalGraph } from './graph.ts';
 
 const index = layeredIndex();
@@ -150,7 +150,7 @@ describe('resources in the logical graph', () => {
 		const node = (id: string) => g.nodes.find((n) => n.id === id);
 		expect(node('resource:Access')).toMatchObject({
 			label: '× Access',
-			tint: STATUS_COLOR.offline
+			tint: statusColor('offline')
 		});
 		expect(node('resource:Cloud')?.tint).toBe(COLOR.muted);
 	});

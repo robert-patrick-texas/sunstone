@@ -93,34 +93,24 @@ it in the on-call list.
 		margin: 4px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
 	}
-	a {
-		color: var(--accent);
-	}
 	.mono {
 		margin-left: 6px;
-		font-family: ui-monospace, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	/* As the details panel's own headings. */
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}

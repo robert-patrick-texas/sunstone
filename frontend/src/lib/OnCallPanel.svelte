@@ -246,7 +246,7 @@ highlighted and brought into view.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -263,10 +263,10 @@ highlighted and brought into view.
 		padding: 6px 8px;
 		border: 1px solid var(--border);
 		border-left: 3px solid var(--border);
-		border-radius: 4px;
+		border-radius: var(--radius-small);
 	}
 	.team.shown {
-		border-left-color: var(--selected);
+		border-left-color: var(--edge-attention);
 	}
 	.paged,
 	.carrier {
@@ -279,33 +279,22 @@ highlighted and brought into view.
 		margin: 4px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	section > .muted {
 		margin: 2px 4px;
 	}
-	a {
-		color: var(--accent);
-	}
 	.mono {
 		margin-left: 4px;
-		font-family: ui-monospace, monospace;
+		font-family: var(--font-mono);
 		font-size: 11px;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
 	}
 	.cover {
 		font-size: 12px;
@@ -321,16 +310,12 @@ highlighted and brought into view.
 		align-items: center;
 		gap: 6px;
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.cover-form input,
 	.cover-form select {
 		min-width: 0;
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 2px 4px;
 	}
 	.actions {

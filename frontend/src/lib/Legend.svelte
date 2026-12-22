@@ -15,22 +15,19 @@ from the map, how many, and a switch to show them anyway.
 	import { IMPACT_LABEL, type DeviceImpact } from './impact.ts';
 	import { HEALTH_LABEL, type DeviceHealth } from './live.ts';
 	import { overrides } from './overrides.svelte.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL } from './status.ts';
+	import { STATUS_GLYPH, STATUS_LABEL, statusColor } from './status.ts';
 	import {
 		COLOR,
-		DRIFT_COLOR,
 		HEALTH_COLOR,
 		HEALTH_GLYPH,
 		IMPACT_COLOR,
 		IMPACT_GLYPH,
-		LINK_NODATA,
-		LINK_UNMONITORED,
-		NEEDS_LOCATION_COLOR,
+		LINK_COLOR,
 		DEPTH_COLOR,
 		ROLE_COLOR,
 		TUNNEL_COLOR,
-		UTIL_BANDS
-	} from './theme.ts';
+		utilBands
+	} from './theme.svelte.ts';
 	import { ROLE_LABEL, ROLES } from './topology.ts';
 
 	const {
@@ -82,11 +79,11 @@ from the map, how many, and a switch to show them anyway.
 	{:else if discovery}
 		<div class="row">
 			<b>Discovery</b>
-			<span><i class="line dashed" style:color={DRIFT_COLOR}></i>Seen, not documented</span>
+			<span><i class="line dashed" style:color={COLOR.drift}></i>Seen, not documented</span>
 			<span>
-				<i class="line dotted" style:color={DRIFT_COLOR}></i>Documented, not seen as documented
+				<i class="line dotted" style:color={COLOR.drift}></i>Documented, not seen as documented
 			</span>
-			<span><i class="ring" style:--c={DRIFT_COLOR}></i>Involved</span>
+			<span><i class="ring" style:--c={COLOR.drift}></i>Involved</span>
 			<span>Faded: as documented</span>
 		</div>
 	{:else if live}
@@ -106,14 +103,14 @@ from the map, how many, and a switch to show them anyway.
 		<div class="row">
 			<b>Links</b>
 			<span class="bands" aria-label="Load, percent of capacity">
-				{#each UTIL_BANDS as [from, color] (from)}
+				{#each utilBands() as [from, color] (from)}
 					<i class="band" style:background={color}><b>{from}</b></i>
 				{/each}
 				<b class="end">100%</b>
 			</span>
 			<span><i class="line dashed" style:color={HEALTH_COLOR.down}></i>Down</span>
-			<span><i class="line dotted" style:color={LINK_NODATA}></i>No data</span>
-			<span><i class="line" style:background={LINK_UNMONITORED}></i>Not monitored</span>
+			<span><i class="line dotted" style:color={LINK_COLOR.nodata}></i>No data</span>
+			<span><i class="line" style:background={LINK_COLOR.unmonitored}></i>Not monitored</span>
 		</div>
 	{:else}
 		<div class="row">
@@ -146,7 +143,7 @@ from the map, how many, and a switch to show them anyway.
 			{#if live}
 				{#each STATUSES as s (s)}
 					<span>
-						<i class="hex" style:--c={STATUS_COLOR[s]}>{STATUS_GLYPH[s]}</i>{STATUS_LABEL[s]}
+						<i class="hex" style:--c={statusColor(s)}>{STATUS_GLYPH[s]}</i>{STATUS_LABEL[s]}
 					</span>
 				{/each}
 			{:else}
@@ -158,7 +155,7 @@ from the map, how many, and a switch to show them anyway.
 	{#if map && needsLocation > 0}
 		<div class="row">
 			<span>
-				<i class="dot unplaced" style:--c={NEEDS_LOCATION_COLOR}>?</i>{needsLocation}
+				<i class="dot unplaced" style:--c={COLOR.needsLocation}>?</i>{needsLocation}
 				{needsLocation === 1 ? 'needs' : 'need'} location
 			</span>
 		</div>
@@ -182,11 +179,11 @@ from the map, how many, and a switch to show them anyway.
 		gap: 4px 14px;
 		max-width: min(calc(100% - 120px), 600px);
 		padding: 6px 10px;
-		background: rgb(22 28 36 / 0.85);
+		background: color-mix(in srgb, var(--surface) 85%, transparent);
 		border: 1px solid var(--border);
-		border-radius: 6px;
+		border-radius: var(--radius-small);
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	/* Clear of the map's attribution when the map is too narrow for both. */
 	.legend.map {
@@ -205,7 +202,7 @@ from the map, how many, and a switch to show them anyway.
 	.row > b {
 		width: 62px;
 		font-weight: 600;
-		color: var(--text);
+		color: var(--ink);
 	}
 	span,
 	label {
@@ -236,13 +233,13 @@ from the map, how many, and a switch to show them anyway.
 		font-style: normal;
 		font-size: 10px;
 		font-weight: 700;
-		color: var(--bg);
+		color: var(--page);
 	}
 	.outside {
 		display: inline-block;
 		width: 14px;
 		height: 9px;
-		border: 1.5px dashed var(--muted);
+		border: 1.5px dashed var(--edge-neutral);
 		border-radius: 50%;
 	}
 	.ring {
@@ -277,11 +274,11 @@ from the map, how many, and a switch to show them anyway.
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
-		color: var(--bg);
+		color: var(--page);
 	}
 	.dot.unmonitored {
 		box-sizing: border-box;
-		border: 1px solid var(--muted);
+		border: 1px solid var(--edge-neutral);
 	}
 	.dot.failed,
 	.dot.exposed {

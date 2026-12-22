@@ -1,27 +1,8 @@
+/* The colors, the font, and the look of buttons, boxes, tables, and badges come from the
+   shared themes in static/themes, which app.html loads first. Here: Sunstone's sizes, and
+   what its views share. */
 :root {
-	--bg: #0f1419;
-	--panel: #161c24;
-	--panel-2: #1f2834;
-	--border: #2c3846;
-	--text: #d8dee9;
-	--muted: #8a96a8;
-	--accent: #f5a623;
-	--selected: #ffe066;
-	--path: #4dd0e1;
-	--live: #3987e5;
-	--down: #d03b3b;
-	/* Discovery against the documentation (theme.ts DRIFT_COLOR). */
-	--drift: #9085e9;
-	color-scheme: dark;
-	font-family:
-		system-ui,
-		-apple-system,
-		'Segoe UI',
-		Roboto,
-		sans-serif;
 	font-size: 14px;
-	color: var(--text);
-	background: var(--bg);
 }
 
 html,
@@ -33,22 +14,7 @@ body,
 
 button {
 	font: inherit;
-	color: var(--text);
-	background: var(--panel);
-	border: 1px solid var(--border);
-	border-radius: 6px;
 	padding: 4px 10px;
-	cursor: pointer;
-}
-
-button:hover {
-	background: var(--panel-2);
-}
-
-button:disabled {
-	color: var(--muted);
-	background: var(--panel);
-	cursor: default;
 }
 
 /* A row of buttons acting as one choice; the pressed one is highlighted. */
@@ -60,22 +26,36 @@ button:disabled {
 	border-radius: 0;
 }
 
+/* Over the one before, so a row that wraps has all its edges. */
 .segmented button + button {
-	border-left: none;
+	margin-left: -1px;
 }
 
 .segmented button:first-child {
-	border-radius: 6px 0 0 6px;
+	border-radius: var(--radius-small) 0 0 var(--radius-small);
 }
 
 .segmented button:last-child {
-	border-radius: 0 6px 6px 0;
+	border-radius: 0 var(--radius-small) var(--radius-small) 0;
 }
 
-.segmented button[aria-pressed='true'] {
-	background: var(--accent);
-	border-color: var(--accent);
-	color: #1a1300;
+/* A name that opens something, or a small step: a button drawn as a link. */
+.link {
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--ink-link);
+	text-align: left;
+}
+
+.link:hover {
+	text-decoration: underline;
+}
+
+/* The one whose form is open. */
+.link[aria-pressed='true'] {
+	color: var(--ink);
+	background: var(--fill-selected);
 }
 
 /* A key to press, in search and the shortcuts help. */
@@ -84,14 +64,12 @@ kbd {
 	min-width: 1.4em;
 	padding: 0 4px;
 	margin: 0 1px;
-	border: 1px solid var(--border);
+	border: 1px solid var(--edge-control);
 	border-bottom-width: 2px;
 	border-radius: 4px;
-	background: var(--bg);
-	color: var(--text);
-	font:
-		11px/1.5 ui-monospace,
-		monospace;
+	background: var(--page);
+	color: var(--ink);
+	font: 11px/1.5 var(--font-mono);
 	text-align: center;
 	box-sizing: border-box;
 }
@@ -100,10 +78,10 @@ kbd {
 .high-mark {
 	display: inline-block;
 	padding: 0 5px;
-	border: 1px solid var(--accent);
-	border-radius: 8px;
-	background: var(--accent);
-	color: #1a1300;
+	border: 1px solid var(--ink-attention);
+	border-radius: var(--radius-pill);
+	background: var(--ink-attention);
+	color: var(--page);
 	font-size: 0.8em;
 	font-weight: 600;
 	line-height: 1.4;
@@ -121,4 +99,29 @@ kbd {
 .zoned input {
 	flex: 1;
 	min-width: 0;
+}
+
+/* On paper: black on white, whatever the theme, and in its header too. */
+@media print {
+	body,
+	body .t-header {
+		--page: #fff;
+		--surface: #fff;
+		--surface-alt: #fff;
+		--ink: #000;
+		--ink-muted: #444;
+		--ink-link: #000;
+		--ink-attention: #000;
+		--ink-error: #000;
+		--ink-neutral: #000;
+		--border: #ccc;
+		--edge-attention: #000;
+	}
+
+	.high-mark,
+	.t-badge {
+		border-color: #000;
+		background: none;
+		color: #000;
+	}
 }

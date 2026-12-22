@@ -47,17 +47,15 @@ import { hiddenOnMap } from '../overrides.svelte.ts';
 import { isPhysical, select, type AnySelection } from '../state.svelte.ts';
 import {
 	COLOR,
-	DRIFT_COLOR,
 	HEALTH_COLOR,
 	HEALTH_GLYPH,
 	IMPACT_COLOR,
 	IMPACT_GLYPH,
-	LINK_NODATA,
-	LINK_UNMONITORED,
+	LINK_COLOR,
 	ROLE_COLOR,
 	TUNNEL_COLOR,
 	utilColor
-} from '../theme.ts';
+} from '../theme.svelte.ts';
 import { siteOf, type TopologyIndex } from '../topology.ts';
 import { timed } from '../perf.ts';
 import { nodeLabel } from './drawn.ts';
@@ -67,14 +65,14 @@ const LABEL_ZOOM = 2;
 /** Room between a fitted frame and its devices, labels included. */
 const FRAME_PAD = 20;
 
-const STYLE: StylesheetJson = [
+/** How everything is drawn, in the colors of the theme on the page. */
+const stylesheet = (): StylesheetJson => [
 	{
 		selector: 'node[kind = "device"]',
 		style: {
 			shape: 'round-rectangle',
 			width: 22,
 			height: 14,
-			'background-color': 'data(color)',
 			label: 'data(label)',
 			color: COLOR.text,
 			'font-size': 8,
@@ -83,13 +81,17 @@ const STYLE: StylesheetJson = [
 			'min-zoomed-font-size': 6
 		}
 	},
+	...Object.entries(ROLE_COLOR).map(([role, color]) => ({
+		selector: `node[role = "${role}"]`,
+		style: { 'background-color': color }
+	})),
 	{
 		selector: 'node[kind = "site"]',
 		style: {
 			shape: 'round-rectangle',
 			width: 'data(w)',
 			height: 'data(h)',
-			'background-color': COLOR.siteBox,
+			'background-color': COLOR.box,
 			'border-color': COLOR.site,
 			'border-width': 1.5,
 			label: 'data(label)',
@@ -103,7 +105,7 @@ const STYLE: StylesheetJson = [
 		selector: 'node[kind = "frame"]',
 		style: {
 			shape: 'round-rectangle',
-			'background-color': COLOR.group,
+			'background-color': COLOR.box,
 			'background-opacity': 0.7,
 			'border-color': COLOR.groupBorder,
 			'border-style': 'dashed',
@@ -128,7 +130,7 @@ const STYLE: StylesheetJson = [
 			shape: 'ellipse',
 			width: 110,
 			height: 50,
-			'background-color': COLOR.cloud,
+			'background-color': COLOR.box,
 			'border-color': COLOR.outside,
 			'border-style': 'dashed',
 			'border-width': 1.5,
@@ -236,7 +238,7 @@ const STYLE: StylesheetJson = [
 			shape: 'round-hexagon',
 			width: 'data(w)',
 			height: 'data(h)',
-			'background-color': COLOR.cloud,
+			'background-color': COLOR.box,
 			'border-color': 'data(tint)',
 			'border-width': 2,
 			label: 'data(label)',
@@ -342,7 +344,7 @@ const STYLE: StylesheetJson = [
 	{
 		selector: 'edge.ghost',
 		style: {
-			'line-color': DRIFT_COLOR,
+			'line-color': COLOR.drift,
 			'line-style': 'dashed',
 			'line-dash-pattern': [8, 4],
 			width: 2,
@@ -360,7 +362,7 @@ const STYLE: StylesheetJson = [
 			'background-opacity': 0,
 			'border-width': 1.5,
 			'border-style': 'dashed',
-			'border-color': DRIFT_COLOR,
+			'border-color': COLOR.drift,
 			label: 'data(label)',
 			color: COLOR.text,
 			'font-size': 9
@@ -368,9 +370,9 @@ const STYLE: StylesheetJson = [
 	},
 	{
 		selector: 'edge.drift',
-		style: { 'line-color': DRIFT_COLOR, 'line-style': 'dotted', opacity: 1, 'z-index': 6 }
+		style: { 'line-color': COLOR.drift, 'line-style': 'dotted', opacity: 1, 'z-index': 6 }
 	},
-	{ selector: 'node.drift', style: { 'border-width': 3, 'border-color': DRIFT_COLOR } },
+	{ selector: 'node.drift', style: { 'border-width': 3, 'border-color': COLOR.drift } },
 	{ selector: 'node.center', style: { 'border-width': 2, 'border-color': COLOR.site } },
 	{ selector: 'edge[?beneath]', style: { opacity: 0.25 } },
 	{ selector: '.faded', style: { opacity: 0.15 } },
@@ -414,7 +416,7 @@ export class GraphCanvas {
 		this.index = index;
 		this.core = cytoscape({
 			container,
-			style: STYLE,
+			style: stylesheet(),
 			minZoom: 0.02,
 			maxZoom: 4,
 			autoungrabify: !options.grabbable,
@@ -486,12 +488,7 @@ export class GraphCanvas {
 				return {
 					group: 'nodes' as const,
 					// Frames are backdrops, not compound parents (see the module comment).
-					data: {
-						...n,
-						label: nodeLabel(n),
-						parent: undefined,
-						color: n.role ? ROLE_COLOR[n.role] : COLOR.muted
-					},
+					data: { ...n, label: nodeLabel(n), parent: undefined },
 					...(at ? { position: { x: at.x ?? 0, y: at.y ?? 0 } } : {})
 				};
 			}),
@@ -544,6 +541,16 @@ export class GraphCanvas {
 			const at = (id: string) => ({ ...core.getElementById(id).position() });
 			core.add(ghostElements(this.discovery.seen, nodeOf, at));
 		});
+	}
+
+	/**
+	 * Draw the same picture in the colors of the theme on the page. Colors that
+	 * come with live state and an impact follow from {@link setLive} and
+	 * {@link highlight}, which read them too: an effect that calls any of the
+	 * three runs again when the theme changes.
+	 */
+	restyle(): void {
+		timed('graph restyle', () => this.core.style(stylesheet()));
 	}
 
 	/**
@@ -739,9 +746,9 @@ export class GraphCanvas {
 					health === 'down'
 						? HEALTH_COLOR.down
 						: health === 'nodata'
-							? LINK_NODATA
+							? LINK_COLOR.nodata
 							: health === 'unmonitored'
-								? LINK_UNMONITORED
+								? LINK_COLOR.unmonitored
 								: utilColor(utilPct ?? 0);
 				e.data('liveColor', color);
 				e.addClass(`live live-${health}`);

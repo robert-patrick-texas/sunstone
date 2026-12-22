@@ -28,7 +28,8 @@ showing the impact.
 	import { scopeOf } from './scope.ts';
 	import type { StatusReport } from './api/status.ts';
 	import { select, showNetwork, showProblem, ui } from './state.svelte.ts';
-	import { needing, STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusWord } from './status.ts';
+	import { needing, STATUS_GLYPH, STATUS_LABEL, statusColor, statusWord } from './status.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
@@ -104,7 +105,7 @@ showing the impact.
 							ui.networks[0] === n.network}
 						onclick={() => (n.network ? showNetwork(n.network) : (ui.networks = []))}
 					>
-						<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+						<i style:--c={statusColor(n.status)} aria-hidden="true">
 							{STATUS_GLYPH[n.status] || '*'}
 						</i>
 						<span>
@@ -128,7 +129,7 @@ showing the impact.
 						aria-pressed={ui.selection?.kind === 'resource' && ui.selection.id === r.name}
 						onclick={() => select({ kind: 'resource', id: r.name }, true)}
 					>
-						<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
+						<i style:--c={statusColor(r.status)} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
 						<span>
 							<span class="title">{r.name} {STATUS_LABEL[r.status].toLowerCase()}</span>
 							{#if r.reasons.length}<span class="detail">{named(r.reasons[0] ?? '')}</span>{/if}
@@ -153,7 +154,7 @@ showing the impact.
 						aria-pressed={ui.problem === problem.id}
 						onclick={() => showProblem(problem)}
 					>
-						<i style:--c={MARK[problem.kind].color} aria-hidden="true">
+						<i style:--c={HEALTH_COLOR[MARK[problem.kind].health]} aria-hidden="true">
 							{MARK[problem.kind].glyph}
 						</i>
 						<span>
@@ -196,13 +197,13 @@ showing the impact.
 		margin: 14px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 	.muted {
 		margin: 0 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	.by {
@@ -212,13 +213,8 @@ showing the impact.
 	}
 	.by button {
 		padding: 1px 8px;
-		border-radius: 10px;
+		border-radius: var(--radius-pill);
 		font-size: 12px;
-		color: var(--muted);
-	}
-	.by button[aria-pressed='true'] {
-		color: var(--text);
-		border-color: var(--live);
 	}
 	ul {
 		list-style: none;
@@ -230,20 +226,17 @@ showing the impact.
 		gap: 8px;
 		width: 100%;
 		padding: 5px 6px;
-		border: 1px solid transparent;
-		background: none;
+		border-color: transparent;
 		text-align: left;
 	}
-	.problem:hover {
-		background: var(--panel-2);
-	}
-	/* High priority: a stripe in the accent, besides the mark in words. */
+	/* High priority: a stripe, besides the mark in words. */
 	.problem.high {
-		box-shadow: inset 3px 0 0 var(--accent);
+		box-shadow: inset 3px 0 0 var(--edge-attention);
 	}
 	.problem[aria-pressed='true'] {
-		background: var(--panel-2);
-		border-color: var(--selected);
+		color: var(--ink);
+		background: var(--fill-selected);
+		border-color: var(--action);
 	}
 	i {
 		flex: none;
@@ -254,7 +247,7 @@ showing the impact.
 		margin-top: 1px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
@@ -270,7 +263,7 @@ showing the impact.
 		display: block;
 		margin-top: 2px;
 		font-size: 11px;
-		color: var(--text);
+		color: var(--ink);
 	}
 	.tag::before {
 		content: '';
@@ -279,20 +272,20 @@ showing the impact.
 		height: 6px;
 		margin-right: 5px;
 		border-radius: 50%;
-		background: var(--live);
+		background: var(--series-in);
 	}
 	.tag.ack::before {
-		background: var(--selected);
+		background: var(--edge-attention);
 	}
 	.tag.paged::before {
 		background: var(--path);
 	}
 	.tag.incident::before {
-		background: var(--down);
+		background: var(--edge-error);
 	}
 	.detail {
 		display: block;
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 </style>

@@ -12,7 +12,7 @@ leaves.
 -->
 <script lang="ts">
 	import type { StatusReport } from './api/status.ts';
-	import { needing, STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL } from './status.ts';
+	import { needing, STATUS_GLYPH, STATUS_LABEL, statusColor } from './status.ts';
 	import { onMount, untrack } from 'svelte';
 	import { asset } from '$app/paths';
 	import type { Problem } from './api/analysis.ts';
@@ -23,6 +23,7 @@ leaves.
 	import { MARK } from './problem-kinds.ts';
 	import { resourcesNeeding } from './resources.ts';
 	import { select, ui, type Selection } from './state.svelte.ts';
+	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import { clock, zoneName } from './time.svelte.ts';
 	import { deviceEnds, siteOf, type TopologyIndex } from './topology.ts';
 	import { slidesFor, tally, type Slide } from './wall.ts';
@@ -174,14 +175,16 @@ leaves.
 			</span>{/if}
 		{#each counts.kinds as k (k.kind)}
 			<span class="count">
-				<i style:--c={MARK[k.kind].color} aria-hidden="true">{MARK[k.kind].glyph}</i>{k.count}
+				<i style:--c={HEALTH_COLOR[MARK[k.kind].health]} aria-hidden="true">
+					{MARK[k.kind].glyph}
+				</i>{k.count}
 				{k.short}
 			</span>
 		{/each}
 		{#if counts.handled}<span class="handled">{counts.handled} being handled</span>{/if}
 		{#each troubled as n (n.network ?? '')}
 			<span class="count">
-				<i style:--c={STATUS_COLOR[n.status]} aria-hidden="true">
+				<i style:--c={statusColor(n.status)} aria-hidden="true">
 					{STATUS_GLYPH[n.status]}
 				</i>{n.name}
 				{STATUS_LABEL[n.status].toLowerCase()}
@@ -189,7 +192,7 @@ leaves.
 		{/each}
 		{#each resources as r (r.name)}
 			<span class="count">
-				<i style:--c={STATUS_COLOR[r.status]} aria-hidden="true">
+				<i style:--c={statusColor(r.status)} aria-hidden="true">
 					{STATUS_GLYPH[r.status]}
 				</i>{r.name}
 				{STATUS_LABEL[r.status].toLowerCase()}
@@ -230,7 +233,7 @@ leaves.
 		{:else}
 			<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
 			<p class="what">
-				<i style:--c={MARK[slide.problem.kind].color} aria-hidden="true">
+				<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
 					{MARK[slide.problem.kind].glyph}
 				</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
 					slide.problem.title
@@ -277,7 +280,7 @@ leaves.
 		align-items: center;
 		gap: 28px;
 		padding: 10px 20px;
-		background: var(--panel);
+		background: var(--surface);
 		border-bottom: 1px solid var(--border);
 		font-size: 20px;
 	}
@@ -300,7 +303,7 @@ leaves.
 	}
 	.clear,
 	.handled {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	i {
 		display: inline-grid;
@@ -309,7 +312,7 @@ leaves.
 		height: 24px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 16px;
 		font-weight: 700;
@@ -327,13 +330,13 @@ leaves.
 		margin-left: 8px;
 		font-size: 16px;
 		font-weight: 400;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.zone.away {
-		color: var(--accent);
+		color: var(--ink-attention);
 	}
 	.time small {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 14px;
 	}
 	.caption {
@@ -345,18 +348,18 @@ leaves.
 		min-width: 420px;
 		max-width: min(900px, 90vw);
 		padding: 14px 22px 0;
-		background: rgb(15 20 25 / 0.92);
+		background: color-mix(in srgb, var(--page) 92%, transparent);
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius-small);
 		overflow: hidden;
 	}
 	.caption p {
 		margin: 0 0 6px;
 	}
-	/* High priority: a stripe in the accent, besides the mark in words. */
+	/* High priority: a stripe, besides the mark in words. */
 	.caption.high {
-		border-color: var(--accent);
-		box-shadow: inset 4px 0 0 var(--accent);
+		border-color: var(--edge-attention);
+		box-shadow: inset 4px 0 0 var(--edge-attention);
 	}
 	/* An overview needs the whole screen; its label sits small at the top. */
 	.caption.overview {
@@ -370,7 +373,7 @@ leaves.
 		font-weight: normal;
 	}
 	.which {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 15px;
 	}
 	.what {
@@ -386,13 +389,13 @@ leaves.
 		font-size: 22px;
 	}
 	.detail {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 18px;
 	}
 	.progress {
 		height: 4px;
 		margin: 10px -22px 0;
-		background: var(--live);
+		background: var(--action);
 		transform-origin: left;
 		animation: fill linear forwards;
 	}

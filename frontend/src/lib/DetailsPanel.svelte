@@ -60,8 +60,7 @@ the local time there.
 		type Selection
 	} from './state.svelte.ts';
 	import LayerDetails from './LayerDetails.svelte';
-	import { siteStatus, STATUS_COLOR, statusOf } from './status.ts';
-	import { depthColor } from './theme.ts';
+	import { siteStatus, statusInk, statusOf } from './status.ts';
 	import { layersOf } from './layers.ts';
 	import { term } from './terms.ts';
 	import DiscoveryFor from './DiscoveryFor.svelte';
@@ -80,7 +79,15 @@ the local time there.
 	import Routing from './Routing.svelte';
 	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
-	import { HEALTH_COLOR, HEALTH_GLYPH, ROLE_COLOR, SERIES_COLOR, utilColor } from './theme.ts';
+	import {
+		COLOR,
+		depthColor,
+		HEALTH_COLOR,
+		HEALTH_GLYPH,
+		ROLE_COLOR,
+		SERIES_COLOR,
+		utilColor
+	} from './theme.svelte.ts';
 	import TimeChart from './TimeChart.svelte';
 	import { clock, zoneLabel, zoneName } from './time.svelte.ts';
 	import {
@@ -246,9 +253,9 @@ the local time there.
 
 	/** History is fetched again this often while the same device stays selected. */
 	const HISTORY_REFRESH_MS = 5 * 60_000;
-	const DOWN = { label: 'Down', color: HEALTH_COLOR.down };
-	const NODATA = { label: 'No data', color: HEALTH_COLOR.nodata };
-	const LOSS = { label: 'Packet loss', color: HEALTH_COLOR.degraded };
+	const DOWN = $derived({ label: 'Down', color: HEALTH_COLOR.down });
+	const NODATA = $derived({ label: 'No data', color: HEALTH_COLOR.nodata });
+	const LOSS = $derived({ label: 'Packet loss', color: HEALTH_COLOR.degraded });
 
 	// The device whose last day to chart: the selected device, or the end of
 	// the selected link that the source monitors.
@@ -434,7 +441,7 @@ the local time there.
 					{const here = $derived(siteStatus(status.whole, code))}
 					<tr>
 						<td class="nowrap">{status.whole.name}</td>
-						<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
+						<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
 						<td class="muted">{named(here.reason)}</td>
 					</tr>
 				{/if}
@@ -447,7 +454,7 @@ the local time there.
 							></span>{name}
 						</td>
 						{#if here}
-							<td class="nowrap" style:color={STATUS_COLOR[here.status]}>{here.word}</td>
+							<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
 							<td class="muted">{named(here.reason)}</td>
 						{/if}
 					</tr>
@@ -478,7 +485,7 @@ the local time there.
 								style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
 							></span>{/if}{l.name}
 					</td>
-					<td class="nowrap" style:color={STATUS_COLOR[l.after]}>{l.status}</td>
+					<td class="nowrap" style:color={statusInk(l.after)}>{l.status}</td>
 					<td class="muted">{lineDetail(l)}</td>
 				</tr>
 			{/each}
@@ -506,7 +513,7 @@ the local time there.
 			{#each resources.map(resourceLine) as l (l.name)}
 				<tr onclick={() => select({ kind: 'resource', id: l.name }, true)}>
 					<td class="nowrap">{l.name}</td>
-					<td class="nowrap" style:color={STATUS_COLOR[l.after]}>{l.status}</td>
+					<td class="nowrap" style:color={statusInk(l.after)}>{l.status}</td>
 					<td class="muted">{l.detail}</td>
 				</tr>
 			{/each}
@@ -1238,7 +1245,7 @@ the local time there.
 		flex: none;
 		width: min(420px, 45vw);
 		overflow-y: auto;
-		background: var(--panel);
+		background: var(--surface);
 		border-left: 1px solid var(--border);
 		padding: 14px 16px;
 		font-size: 13px;
@@ -1250,13 +1257,13 @@ the local time there.
 		margin: -14px -16px 14px;
 		padding: 14px 16px;
 		border-bottom: 1px solid var(--border);
-		background: color-mix(in srgb, var(--path) 8%, var(--panel));
+		background: color-mix(in srgb, var(--path) 8%, var(--surface));
 	}
 	.impact {
 		margin: -14px -16px 14px;
 		padding: 14px 16px;
 		border-bottom: 1px solid var(--border);
-		background: color-mix(in srgb, var(--down) 8%, var(--panel));
+		background: var(--fill-error);
 	}
 	.windows {
 		margin: 4px 0;
@@ -1270,26 +1277,26 @@ the local time there.
 		display: inline-block;
 		margin-right: 6px;
 		padding: 0 6px;
-		border-radius: 8px;
+		border-radius: var(--radius-pill);
 		border: 1px solid var(--border);
 		font-size: 11px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.phase.open {
-		border-color: var(--live);
-		color: var(--text);
+		border-color: var(--series-in);
+		color: var(--ink);
 	}
 	.phase.drift {
-		border-color: var(--drift);
-		color: var(--text);
+		border-color: var(--series-4);
+		color: var(--ink);
 	}
 	.phase.ack {
-		border-color: var(--selected);
-		color: var(--text);
+		border-color: var(--edge-attention);
+		color: var(--ink);
 	}
 	.phase.incident {
-		border-color: var(--down);
-		color: var(--text);
+		border-color: var(--edge-error);
+		color: var(--ink);
 	}
 	.handled {
 		margin: 6px 0;
@@ -1303,10 +1310,6 @@ the local time there.
 	.ack-form input {
 		flex: 1 1 120px;
 		font: inherit;
-		color: var(--text);
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: 4px;
 		padding: 3px 6px;
 	}
 	.failures,
@@ -1322,7 +1325,7 @@ the local time there.
 		border: none;
 		background: none;
 		padding: 0 4px;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.names {
 		display: flex;
@@ -1337,7 +1340,7 @@ the local time there.
 		margin: 3px 0;
 	}
 	.hops .mono {
-		color: var(--muted);
+		color: var(--ink-muted);
 		margin-left: 6px;
 	}
 	.close {
@@ -1347,7 +1350,7 @@ the local time there.
 		border: none;
 		background: none;
 		font-size: 20px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		cursor: pointer;
 	}
 	h2 {
@@ -1358,7 +1361,7 @@ the local time there.
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -1372,7 +1375,7 @@ the local time there.
 		margin: 8px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
@@ -1383,64 +1386,49 @@ the local time there.
 	}
 	th {
 		text-align: left;
-		color: var(--muted);
 		font-weight: normal;
-		border-bottom: 1px solid var(--border);
 		padding: 3px 4px;
 	}
 	td {
 		padding: 3px 4px;
-		border-bottom: 1px solid var(--panel-2);
 		vertical-align: top;
 	}
 	tbody tr:hover {
-		background: var(--panel-2);
 		cursor: pointer;
 	}
 	tr.sub td {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 		padding-top: 0;
 	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
-	}
-	.link:hover {
-		text-decoration: underline;
-	}
 	.mono {
-		font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.tag {
 		font-size: 10px;
 		padding: 0 4px;
-		border-radius: 3px;
-		background: var(--panel-2);
+		border-radius: var(--radius-small);
+		background: var(--surface-alt);
 		border: 1px solid var(--border);
-		color: var(--muted);
+		color: var(--ink-muted);
 		margin-left: 4px;
 	}
 	.tag.wan {
-		color: var(--accent);
-		border-color: var(--accent);
+		color: var(--wan);
+		border-color: var(--wan);
 	}
 	.tag.outside {
 		border-style: dashed;
-		border-color: var(--muted);
+		border-color: var(--edge-neutral);
 	}
 	.role {
 		display: inline-block;
 		padding: 1px 6px;
-		border-radius: 10px;
+		border-radius: var(--radius-pill);
 		border: 1px solid var(--role);
 		color: var(--role);
 		font-size: 12px;
@@ -1462,7 +1450,7 @@ the local time there.
 		height: 14px;
 		border-radius: 50%;
 		background: var(--c);
-		color: var(--bg);
+		color: var(--page);
 		font-style: normal;
 		font-size: 11px;
 		font-weight: 700;
@@ -1517,6 +1505,6 @@ the local time there.
 	}
 	summary {
 		cursor: pointer;
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 </style>

@@ -33,7 +33,7 @@ do, as the details panel does.
 	import type { StatusReport } from './api/status.ts';
 	import { tunnelName } from './history.ts';
 	import { HEALTH_LABEL, linkLive, type LiveIndex } from './live.ts';
-	import { STATUS_COLOR, STATUS_GLYPH, STATUS_LABEL, statusOf, statusWord } from './status.ts';
+	import { STATUS_GLYPH, STATUS_LABEL, statusInk, statusOf, statusWord } from './status.ts';
 	import {
 		checkImpact,
 		select,
@@ -43,7 +43,7 @@ do, as the details panel does.
 		type LayerSelection
 	} from './state.svelte.ts';
 	import { term } from './terms.ts';
-	import { depthColor } from './theme.ts';
+	import { depthColor } from './theme.svelte.ts';
 	import { clock } from './time.svelte.ts';
 	import {
 		cidOf,
@@ -211,7 +211,7 @@ do, as the details panel does.
 			</p>{/if}
 		{#if statusOf(status, network.name)}
 			{const now = $derived(statusOf(status, network.name)!)}
-			<p class="now" style:--c={STATUS_COLOR[now.status]}>
+			<p class="now" style:--c={statusInk(now.status)}>
 				<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i><b>{statusWord(now)}</b>
 				<span class="muted">· {now.reached} of {now.sites} sites reached</span>
 			</p>
@@ -227,7 +227,7 @@ do, as the details panel does.
 									g.kind === 'site' ? select({ kind: 'site', id: g.id }, true) : undefined}
 							>
 								<td>{g.name} <span class="muted">{g.kind}</span></td>
-								<td style:color={STATUS_COLOR[g.status]}>{STATUS_LABEL[g.status]}</td>
+								<td style:color={statusInk(g.status)}>{STATUS_LABEL[g.status]}</td>
 								<td class="muted">{named(g.reasons[0] ?? '')}</td>
 							</tr>
 						{/each}
@@ -614,7 +614,7 @@ do, as the details panel does.
 			{#if live}
 				{const now = $derived(live.tunnels.get(tunnel.name))}
 				<dt>Now</dt>
-				<dd style:color={now?.status === 'down' ? STATUS_COLOR.offline : undefined}>
+				<dd style:color={now?.status === 'down' ? statusInk('offline') : undefined}>
 					{now ? (now.status === 'up' ? 'Up' : 'Down') : 'Not reported'}
 				</dd>
 			{/if}
@@ -768,7 +768,7 @@ do, as the details panel does.
 			</p>{/if}
 		{@render facts(of, resource.tags)}
 		{#if now}
-			<p class="now" style:--c={STATUS_COLOR[now.status]}>
+			<p class="now" style:--c={statusInk(now.status)}>
 				<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i><b>{STATUS_LABEL[now.status]}</b>
 			</p>
 			{#each now.reasons as reason (reason)}<p class="reason">{named(reason)}</p>{/each}
@@ -803,7 +803,7 @@ do, as the details panel does.
 								</button>{:else}{m.name}{/if}
 						</td>
 						{#if now}
-							<td class="nowrap" style:color={state ? STATUS_COLOR[state.status] : undefined}>
+							<td class="nowrap" style:color={state ? statusInk(state.status) : undefined}>
 								{state ? STATUS_LABEL[state.status] : ''}
 							</td>
 							<td class="muted">{named(state?.reason ?? '')}</td>
@@ -855,7 +855,7 @@ do, as the details panel does.
 	/* As discovery's own findings in the details panel. */
 	.finding {
 		padding-left: 8px;
-		border-left: 3px solid var(--selected);
+		border-left: 3px solid var(--edge-attention);
 	}
 	h2 {
 		margin: 0 24px 6px 0;
@@ -865,7 +865,7 @@ do, as the details panel does.
 	h3 {
 		margin: 16px 0 6px;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ink-muted);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -873,7 +873,7 @@ do, as the details panel does.
 		margin: 4px 0;
 	}
 	.kind {
-		color: var(--muted);
+		color: var(--ink-muted);
 		font-size: 12px;
 	}
 	dl {
@@ -883,7 +883,7 @@ do, as the details panel does.
 		margin: 8px 0;
 	}
 	dt {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	dd {
 		margin: 0;
@@ -894,37 +894,22 @@ do, as the details panel does.
 	}
 	th {
 		text-align: left;
-		color: var(--muted);
 		font-weight: normal;
-		border-bottom: 1px solid var(--border);
 		padding: 3px 4px;
 	}
 	td {
 		padding: 3px 4px;
-		border-bottom: 1px solid var(--panel-2);
 		vertical-align: top;
 	}
 	tbody tr:hover {
-		background: var(--panel-2);
 		cursor: pointer;
-	}
-	.link {
-		border: none;
-		background: none;
-		padding: 0;
-		color: var(--accent);
-		cursor: pointer;
-		text-align: left;
-	}
-	.link:hover {
-		text-decoration: underline;
 	}
 	.mono {
-		font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+		font-family: var(--font-mono);
 		font-size: 12px;
 	}
 	.muted {
-		color: var(--muted);
+		color: var(--ink-muted);
 	}
 	.nowrap {
 		white-space: nowrap;
@@ -935,19 +920,19 @@ do, as the details panel does.
 	.tag {
 		font-size: 10px;
 		padding: 0 4px;
-		border-radius: 3px;
-		background: var(--panel-2);
+		border-radius: var(--radius-small);
+		background: var(--surface-alt);
 		border: 1px solid var(--border);
-		color: var(--muted);
+		color: var(--ink-muted);
 		margin-right: 4px;
 	}
 	.tag.outside {
 		border-style: dashed;
-		border-color: var(--muted);
+		border-color: var(--edge-neutral);
 	}
 	.tag.new {
-		border-color: var(--live);
-		color: var(--text);
+		border-color: var(--series-in);
+		color: var(--ink);
 	}
 	.dot {
 		display: inline-block;
