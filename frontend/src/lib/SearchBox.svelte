@@ -18,6 +18,7 @@ Press `/` or Ctrl+K to get here.
 	import type { OnCall } from './api/oncall.ts';
 	import type { Window } from './api/operations.ts';
 	import type { Command, CommandId } from './commands.ts';
+	import { keepInside } from './keep-inside.ts';
 	import { deviceHealth, type DeviceHealth, type LiveIndex } from './live.ts';
 	import { effectsKey } from './overrides.svelte.ts';
 	import { timed } from './perf.ts';
@@ -211,7 +212,7 @@ Press `/` or Ctrl+K to get here.
 		placeholder="Search everything  ( / )"
 	/>
 	{#if open}
-		<div class="results t-popup">
+		<div class="results t-popup" {@attach keepInside}>
 			{#if expanded}
 				<ul id="search-results" role="listbox" aria-label="Search results">
 					{#each groups as group, g (group.label)}

@@ -145,3 +145,15 @@ test('Back works after a reload too', async ({ page }) => {
 	await expect(heading(page)).toHaveText('hou-dist-01');
 	await expect(page).toHaveURL(/select=device:hou-dist-01/);
 });
+
+test('the results stay inside a narrow window', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.getByRole('button', { name: 'Live' }).click();
+	await expect(page.getByRole('complementary', { name: 'Lists' })).toBeVisible();
+	await box(page).fill('dal');
+	const list = await results(page).boundingBox();
+	if (!list) throw new Error('the results have a place');
+	expect(list.x).toBeGreaterThanOrEqual(0);
+	expect(list.x + list.width).toBeLessThanOrEqual(1366);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1366);
+});

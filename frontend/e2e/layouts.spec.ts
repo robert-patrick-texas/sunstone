@@ -38,3 +38,19 @@ test('a saved layout opens again after reloading the page', async ({ page }) => 
 	await menu.getByRole('button', { name: `Delete ${name}` }).click();
 	await expect(menu.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0);
 });
+
+test('the menu of layouts opens clear of the lists on a narrow screen', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await openTopology(page);
+	await page.getByRole('button', { name: 'Live' }).click();
+	await expect(page.getByRole('complementary', { name: 'Lists' })).toBeVisible();
+	await page.getByRole('button', { name: 'Saved layouts' }).click();
+	const menu = page.getByRole('dialog', { name: 'Saved layouts' });
+	// A click reaches the field only where nothing covers it.
+	await menu.getByLabel('Layout name').click({ position: { x: 4, y: 10 }, timeout: 3000 });
+	const view = await page.locator('section.view').boundingBox();
+	const box = await menu.boundingBox();
+	if (!view || !box) throw new Error('the menu and the view have a place');
+	expect(box.x).toBeGreaterThanOrEqual(view.x);
+	expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width);
+});

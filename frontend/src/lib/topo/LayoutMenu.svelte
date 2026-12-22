@@ -13,6 +13,7 @@ saved one. The backend keeps them, so they outlast the page.
 		type LayoutSummary,
 		type SavedLayout
 	} from '../api/layouts.ts';
+	import { keepInside } from '../keep-inside.ts';
 	import { dateTime } from '../time.svelte.ts';
 
 	const { snapshot, onOpen }: { snapshot: () => LayoutIn; onOpen: (layout: SavedLayout) => void } =
@@ -79,7 +80,7 @@ saved one. The backend keeps them, so they outlast the page.
 <div class="menu" bind:this={root}>
 	<button aria-expanded={open} onclick={toggle}>Saved layouts</button>
 	{#if open}
-		<div class="popover t-popup" role="dialog" aria-label="Saved layouts">
+		<div class="popover t-popup" role="dialog" aria-label="Saved layouts" {@attach keepInside}>
 			<form onsubmit={save}>
 				<input
 					bind:value={name}
@@ -124,7 +125,8 @@ saved one. The backend keeps them, so they outlast the page.
 	.popover {
 		position: absolute;
 		top: calc(100% + 6px);
-		/* Open leftward: the menu sits near the right end of the toolbar. */
+		/* Open leftward: the menu sits near the right end of the toolbar. keepInside moves
+		   it where the toolbar wraps and that would go under the lists. */
 		right: 0;
 		z-index: 10;
 		width: 340px;
