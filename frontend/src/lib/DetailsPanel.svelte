@@ -101,6 +101,7 @@ the local time there.
 		linkEnds,
 		linkName,
 		neighborsOf,
+		plural,
 		ROLE_LABEL,
 		ROLES,
 		shortInterface,
@@ -322,10 +323,6 @@ the local time there.
 	/** What a problem's networks say: unlike a "what if", what it takes now. */
 	const FIXING =
 		'What fixing it would bring back to each network, with everything else still down.';
-
-	function plural(n: number, noun: string): string {
-		return `${n} ${noun}${n === 1 ? '' : 's'}`;
-	}
 
 	function itemName(item: Failure): string {
 		if (item.kind === 'device') return shown(item.id);
@@ -581,7 +578,7 @@ the local time there.
 			{/each}
 		</ul>
 		{#if groups.length > MAX_GROUPS}
-			<p class="muted">and {groups.length - MAX_GROUPS} more groups</p>
+			<p class="muted">and {plural(groups.length - MAX_GROUPS, 'more group')}</p>
 		{/if}
 	{/if}
 	{#if i.cutOff.size === 0 && i.exposed.size === 0}
@@ -631,7 +628,7 @@ the local time there.
 					<p class="muted">No links join these devices, so there is no path.</p>
 				{:else}
 					<p class="muted">
-						{path.hops} hops by link count ·
+						{plural(path.hops, 'hop')} by link count ·
 						{path.count === 1 ? 'one path' : `${path.count} equal-length paths`}
 					</p>
 					<p class="actions"><button onclick={showPathInTopology}>Show in topology</button></p>

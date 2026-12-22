@@ -106,6 +106,38 @@ describe('what is down', () => {
 	});
 });
 
+describe('a count in the details', () => {
+	const words = (selection: LayerSelection) =>
+		wordsOf(LayerDetails, { index: layeredIndex(), selection, live: null, risks: null });
+
+	it('says one tunnel and one fabric, not "1 tunnels"', () => {
+		expect(words({ kind: 'network', id: 'blue' })).toContain('2 devices, 0 links, 1 tunnel');
+		expect(words({ kind: 'network', id: 'corp' })).toContain('3 devices, 0 links, 1 fabric');
+	});
+
+	it('says one site, for the circuits of a transport at one', () => {
+		const topology = structuredClone(layeredFixture);
+		topology.links = topology.links.filter((l) => !l.id.startsWith('a-wan-01:GigabitEthernet'));
+		const selection = { kind: 'transport', id: 'INET' } as const;
+		const index = indexTopology(topology);
+		expect(wordsOf(LayerDetails, { index, selection, live: null, risks: null })).toContain(
+			'1 from 1 site'
+		);
+	});
+
+	it('keeps a space on each side of the dot, in how a fabric is now', () => {
+		// Two spokes, so that they can build a tunnel to each other.
+		const topology = structuredClone(layeredFixture);
+		const spoke = { device: 'a-core-01', interface: 'Tunnel100', role: 'spoke' } as const;
+		topology.fabrics[0]!.members.push(spoke);
+		const index = indexTopology(topology);
+		const selection = { kind: 'fabric', id: 'DMVPN' } as const;
+		expect(wordsOf(LayerDetails, { index, selection, live: LIVE, risks: null })).toContain(
+			'All up · 0 spoke to spoke now'
+		);
+	});
+});
+
 describe('shared risk', () => {
 	it('keeps a space between New and the name beside it', () => {
 		const index = layeredIndex();

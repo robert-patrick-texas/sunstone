@@ -86,7 +86,7 @@ master zone, unless the view picks another in the header.
 	import { COLOR } from '#lib/theme.svelte.ts';
 	import { clock, spelledZone, zoneLabel, zones } from '#lib/time.svelte.ts';
 	import Timeline from '#lib/Timeline.svelte';
-	import { compareNatural, indexTopology, type TopologyIndex } from '#lib/topology.ts';
+	import { compareNatural, indexTopology, plural, type TopologyIndex } from '#lib/topology.ts';
 	import {
 		DEFAULT_HANDOVER_H,
 		fromQuery,
@@ -882,8 +882,11 @@ master zone, unless the view picks another in the header.
 					onforget={forgetRecent}
 				/>
 				<span class="stats">
-					{index.topology.sites.length} sites · {index.topology.devices.length} devices ·
-					{index.topology.links.length} links
+					{[
+						plural(index.topology.sites.length, 'site'),
+						plural(index.topology.devices.length, 'device'),
+						plural(index.topology.links.length, 'link')
+					].join(' · ')}
 				</span>
 			{/if}
 			<button title="Copy a link that shows someone else exactly this" onclick={copyLink}>

@@ -221,6 +221,17 @@ export function cidOf(link: Link): string | null {
 }
 
 /**
+ * A count with its noun: one is not many.
+ *
+ * @param n - How many.
+ * @param noun - The noun for one, which takes an "s" for more.
+ * @returns For example `1 site` or `9 sites`.
+ */
+export function plural(n: number, noun: string): string {
+	return `${n} ${noun}${n === 1 ? '' : 's'}`;
+}
+
+/**
  * A link's two ends.
  *
  * @param link - The link.

@@ -64,7 +64,7 @@ is on.
 	import { STATUS_GLYPH, STATUS_LABEL, statusInk, statusWord } from './status.ts';
 	import { HEALTH_INK } from './theme.svelte.ts';
 	import { clock, clockSpan, zoneNames } from './time.svelte.ts';
-	import type { TopologyIndex } from './topology.ts';
+	import { plural, type TopologyIndex } from './topology.ts';
 	import { DEFAULT_HANDOVER_H } from './url.ts';
 
 	const {
@@ -789,8 +789,13 @@ is on.
 						<p class="muted">Nothing went down or came back.</p>
 					{:else}
 						<p class="muted">
-							Began or ended in these hours: {sections.sites.length} at whole sites, {sections.links
-								.length} links on their own, and {sections.devices.length} single devices; {stillDown}
+							Began or ended in these hours: {sections.sites.length} at whole sites, {plural(
+								sections.links.length,
+								'link'
+							)} on {sections.links.length === 1 ? 'its' : 'their'} own, and {plural(
+								sections.devices.length,
+								'single device'
+							)}; {stillDown}
 							still down.
 						</p>
 					{/if}

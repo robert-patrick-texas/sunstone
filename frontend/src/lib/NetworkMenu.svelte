@@ -12,7 +12,7 @@ says how deep it sits. A network's name selects it.
 	import { select, ui } from './state.svelte.ts';
 	import { term } from './terms.ts';
 	import { depthColor } from './theme.svelte.ts';
-	import { compareNatural, type TopologyIndex } from './topology.ts';
+	import { compareNatural, plural, type TopologyIndex } from './topology.ts';
 
 	const { index, status = null }: { index: TopologyIndex; status?: StatusReport | null } = $props();
 	const troubled = $derived(status?.networks.filter((n) => n.status !== 'operational').length ?? 0);
@@ -86,7 +86,7 @@ says how deep it sits. A network's name selects it.
 						</button>
 						<span class="hint">
 							{n.rides.size ? `over ${[...n.rides].sort(compareNatural).join(', ')}` : 'circuits'}
-							· {n.sites.size} sites
+							· {plural(n.sites.size, 'site')}
 						</span>
 						{#if statusOf(status, n.name)}{const now = $derived(statusOf(status, n.name)!)}
 							<span class="status" style:--c={statusInk(now.status)}>

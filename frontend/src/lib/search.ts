@@ -72,6 +72,7 @@ import {
 	isDeviceEnd,
 	linkEnds,
 	linkName,
+	plural,
 	portName,
 	ROLE_LABEL,
 	shortInterface,
@@ -302,7 +303,7 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const detail = [
 			n.description,
 			s.rides.size ? `over ${[...s.rides].join(', ')}` : '',
-			`${s.sites.size} sites`
+			plural(s.sites.size, 'site')
 		];
 		return entry(head(n.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(n.name, NAME),
@@ -317,7 +318,7 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const t = index.transports.get(item.id);
 		if (!t) return null;
 		const circuits = index.linksByNode.get(`transport:${t.name}`)?.length ?? 0;
-		const detail = [t.description, t.carrier, `${circuits} circuits`];
+		const detail = [t.description, t.carrier, plural(circuits, 'circuit')];
 		return entry(head(t.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(t.name, NAME),
 			...field(t.carrier, ALIAS),
@@ -380,7 +381,12 @@ function layerEntry(index: TopologyIndex, item: LayerSelection): Entry | null {
 		const f = index.fabrics.get(item.id);
 		if (!f) return null;
 		const tunnels = fabricTunnels(f).length + onDemand(f);
-		const detail = [f.network, f.technology, `${f.members.length} members`, `${tunnels} tunnels`];
+		const detail = [
+			f.network,
+			f.technology,
+			plural(f.members.length, 'member'),
+			plural(tunnels, 'tunnel')
+		];
 		return entry(head(f.name, detail.filter(Boolean).join(' · ')), target, [
 			...field(f.name, NAME),
 			...idFields(f.enterprise_id),
@@ -439,7 +445,7 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 				kind: 'site',
 				key,
 				label: `${site.code} · ${site.name}`,
-				detail: [site.region, `${devices} devices`].filter(Boolean).join(' · ')
+				detail: [site.region, plural(devices, 'device')].filter(Boolean).join(' · ')
 			},
 			target,
 			[
@@ -512,7 +518,7 @@ export function itemEntry(index: TopologyIndex, item: AnySelection): Entry | nul
 				label: `Port channel ${cid ?? shortInterface(channel.a.interface)}`,
 				detail: [
 					`${shown(channel.a.device)} ${shortInterface(channel.a.interface)} – ${shown(channel.b.device)} ${shortInterface(channel.b.interface)}`,
-					`${members.length} members`,
+					plural(members.length, 'member'),
 					formatSpeed(links.reduce((sum, l) => sum + l.speed_mbps, 0))
 				].join(' · ')
 			},

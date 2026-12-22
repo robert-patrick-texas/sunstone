@@ -57,6 +57,7 @@ do, as the details panel does.
 		compareNatural,
 		formatSpeed,
 		nodeKey,
+		plural,
 		shortInterface,
 		siteOf,
 		type TopologyIndex
@@ -232,7 +233,7 @@ do, as the details panel does.
 			{const now = $derived(statusOf(status, network.name)!)}
 			<p class="now" style:--c={statusInk(now.status)}>
 				<i aria-hidden="true">{STATUS_GLYPH[now.status]}</i><b>{statusWord(now)}</b>
-				<span class="muted">· {now.reached} of {now.sites} sites reached</span>
+				<span class="muted">· {now.reached} of {plural(now.sites, 'site')} reached</span>
 			</p>
 			{#each now.reasons as reason (reason)}<p class="reason">{named(reason)}</p>{/each}
 			{#each now.caveats as caveat (caveat)}<p class="reason muted">* {named(caveat)}</p>{/each}
@@ -301,8 +302,13 @@ do, as the details panel does.
 			{/if}
 			<dt>Has</dt>
 			<dd>
-				{slice.devices.size} devices, {slice.links.size} links{#if slice.tunnels.length}, {slice
-						.tunnels.length} tunnels{/if}{#if slice.fabrics.length}, {slice.fabrics.length} fabrics{/if}
+				{plural(slice.devices.size, 'device')}, {plural(
+					slice.links.size,
+					'link'
+				)}{#if slice.tunnels.length}, {plural(
+						slice.tunnels.length,
+						'tunnel'
+					)}{/if}{#if slice.fabrics.length}, {plural(slice.fabrics.length, 'fabric')}{/if}
 			</dd>
 		</dl>
 		{@render facts(of, network.tags)}
@@ -370,7 +376,7 @@ do, as the details panel does.
 						<tr onclick={() => select({ kind: 'fabric', id: f.name }, true)}>
 							<td>{f.name}</td>
 							<td class="muted">{f.technology ?? ''}</td>
-							<td class="muted nowrap">{f.members.length} members</td>
+							<td class="muted nowrap">{plural(f.members.length, 'member')}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -461,7 +467,7 @@ do, as the details panel does.
 				<dd>{@render networkLink(transport.network)}</dd>{/if}
 			<dt>Circuits</dt>
 			<dd>
-				{circuits.length} from {sitesOf(circuits.map((l) => l.a.device)).length} sites
+				{circuits.length} from {plural(sitesOf(circuits.map((l) => l.a.device)).length, 'site')}
 				{#if down}<span style:color={HEALTH_INK.down}>· {down} down</span>{/if}
 			</dd>
 		</dl>
@@ -758,8 +764,9 @@ do, as the details panel does.
 		{#if live}
 			{const now = $derived(fabricLive(fabric.name))}
 			<p class={{ reason: now.down.length > 0 }}>
-				{now.down.length ? `${now.down.length} down` : 'All up'}{#if dynamic}
-					· {now.built.length} spoke to spoke now{/if}
+				{now.down.length ? `${now.down.length} down` : 'All up'}{dynamic
+					? ` · ${now.built.length} spoke to spoke now`
+					: ''}
 			</p>
 			{#each now.down as t (t)}<p class="reason">{named(tunnelName(t))} down</p>{/each}
 			{#each now.built as t (t)}<p class="muted">{named(tunnelName(t))}</p>{/each}

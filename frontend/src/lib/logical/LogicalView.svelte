@@ -35,7 +35,7 @@ go without moving the view. Finished layouts are kept while the page is open.
 	import { timedAsync } from '../perf.ts';
 	import { logical, logicalExpanded, ui, type AnySelection } from '../state.svelte.ts';
 	import { term } from '../terms.ts';
-	import type { TopologyIndex } from '../topology.ts';
+	import { plural, type TopologyIndex } from '../topology.ts';
 	import { layoutInWorker, Superseded } from '../topo/worker.ts';
 	import {
 		logicalGraph,
@@ -99,7 +99,7 @@ go without moving the view. Finished layouts are kept while the page is open.
 		const under = graph.under.length ? ` · over ${graph.under.join(', ')}, faintly` : '';
 		const sites = graph.nodes.filter((n) => n.kind === 'site' || n.kind === 'frame').length;
 		const spoke = graph.edges.reduce((n, e) => n + (e.dynamic ? (e.tunnels?.length ?? 0) : 0), 0);
-		return `${what}${under} · ${sites} sites${spoke ? ` · ${spoke} spoke to spoke now` : ''}`;
+		return `${what}${under} · ${plural(sites, 'site')}${spoke ? ` · ${spoke} spoke to spoke now` : ''}`;
 	});
 
 	onMount(() => {

@@ -64,11 +64,10 @@ export function tally(problems: Problem[]): {
 	const open = problems.filter(unhandled);
 	return {
 		high: open.filter((p) => p.priority === 'high').length,
-		kinds: KINDS.map((k) => ({
-			kind: k.kind,
-			short: k.short,
-			count: open.filter((p) => p.kind === k.kind).length
-		})).filter((k) => k.count > 0),
+		kinds: KINDS.map((k) => {
+			const count = open.filter((p) => p.kind === k.kind).length;
+			return { kind: k.kind, short: count === 1 ? (k.one ?? k.short) : k.short, count };
+		}).filter((k) => k.count > 0),
 		handled: problems.length - open.length
 	};
 }

@@ -9,7 +9,7 @@ it in the on-call list.
 	import { carriersFor, linksOf, ownerOf, personOf } from './oncall.ts';
 	import { showTeam, type Selection } from './state.svelte.ts';
 	import { clock } from './time.svelte.ts';
-	import type { TopologyIndex } from './topology.ts';
+	import { plural, type TopologyIndex } from './topology.ts';
 
 	const {
 		index,
@@ -78,7 +78,7 @@ it in the on-call list.
 		</p>
 	{/each}
 	{#if carriers.length > MAX_CIRCUITS}
-		<p class="muted">and {carriers.length - MAX_CIRCUITS} more circuits</p>
+		<p class="muted">and {plural(carriers.length - MAX_CIRCUITS, 'more circuit')}</p>
 	{/if}
 {/if}
 

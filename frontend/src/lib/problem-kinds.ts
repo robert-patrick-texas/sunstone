@@ -9,10 +9,13 @@ import { CRITICAL_PCT, HIGH_PCT, type DeviceHealth } from './live.ts';
 import { NO_REGION, type Scope } from './scope.ts';
 import { siteOf, type TopologyIndex } from './topology.ts';
 
-/** Kinds in the order the server ranks them, with a heading and a short name for each. */
-export const KINDS: { kind: ProblemKind; label: string; short: string }[] = [
+/**
+ * Kinds in the order the server ranks them, with a heading and a short name for
+ * each, and the short name for one where it is not the same.
+ */
+export const KINDS: { kind: ProblemKind; label: string; short: string; one?: string }[] = [
 	{ kind: 'outage', label: 'Unreachable', short: 'unreachable' },
-	{ kind: 'link-down', label: 'Links down', short: 'links down' },
+	{ kind: 'link-down', label: 'Links down', short: 'links down', one: 'link down' },
 	{ kind: 'congested', label: `Congested, ${CRITICAL_PCT}% or more`, short: 'congested' },
 	{ kind: 'loss', label: 'Packet loss', short: 'packet loss' },
 	{ kind: 'busy', label: `Busy, ${HIGH_PCT}% or more`, short: 'busy' },

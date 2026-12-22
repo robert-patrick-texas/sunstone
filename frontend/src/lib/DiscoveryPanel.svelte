@@ -38,7 +38,7 @@ of them.
 	import RuleForm from './RuleForm.svelte';
 	import { reviewFix, select, showDiscovery, ui, type Selection } from './state.svelte.ts';
 	import { clock } from './time.svelte.ts';
-	import type { TopologyIndex } from './topology.ts';
+	import { plural, type TopologyIndex } from './topology.ts';
 
 	const {
 		index,
@@ -158,20 +158,20 @@ of them.
 	{:else}
 		<p class="muted">
 			{comparison.source} LLDP and CDP at {clock(comparison.at)}{ui.at ? ' (replaying)' : ''} ·
-			{comparison.polled.length} devices answered
+			{plural(comparison.polled.length, 'device')} answered
 		</p>
 		<p class="summary">
-			<b>{comparison.confirmed}</b> of {index.topology.links.length} documented links confirmed{#each counts as [check, n] (check)}<span
+			<b>{comparison.confirmed}</b> of {plural(index.topology.links.length, 'documented link')} confirmed{#each counts as [check, n] (check)}<span
 					class="muted"
 				>
 					{` · ${n} ${CHECK_LABEL[check].toLowerCase()}`}
 				</span>{/each}{#if endpoints}<span class="muted">
-					{` · ${endpoints} endpoints on access ports`}
+					{` · ${plural(endpoints, 'endpoint')} on access ports`}
 				</span>{/if}
 		</p>
 		{#if tunnels.total}
 			<p class="summary">
-				<b>{tunnels.confirmed}</b> of {tunnels.total} tunnels confirmed over CDP or inside MACsec{#each tunnels.rest as [check, n] (check)}<span
+				<b>{tunnels.confirmed}</b> of {plural(tunnels.total, 'tunnel')} confirmed over CDP or inside MACsec{#each tunnels.rest as [check, n] (check)}<span
 						class="muted"
 					>
 						{` · ${n} ${TUNNEL_CHECK_LABEL[check].charAt(0).toLowerCase()}${TUNNEL_CHECK_LABEL[check].slice(1)}`}
@@ -315,7 +315,7 @@ of them.
 								{finding
 									? named(finding.detail)
 									: covered.length
-										? `Not answering; its ${covered.length} links not seen, as expected`
+										? `Not answering; its ${plural(covered.length, 'link')} not seen, as expected`
 										: `Not in the ${ui.at ? 'run then' : 'latest run'}`}
 							</span>
 							{#if finding}{@render when(finding)}{/if}

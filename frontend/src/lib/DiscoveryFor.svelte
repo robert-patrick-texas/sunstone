@@ -31,7 +31,7 @@ of many devices with one role, a rule.
 	import RuleForm from './RuleForm.svelte';
 	import { reviewFix, ui, type Selection } from './state.svelte.ts';
 	import { clock } from './time.svelte.ts';
-	import { linkName, type TopologyIndex } from './topology.ts';
+	import { linkName, plural, type TopologyIndex } from './topology.ts';
 
 	const {
 		index,
@@ -154,7 +154,7 @@ of many devices with one role, a rule.
 		{const check = $derived(deviceCheck(comparison, index, item.id))}
 		{#if check.polled}
 			<p>
-				{check.confirmed} of {check.links} documented links confirmed
+				{check.confirmed} of {plural(check.links, 'documented link')} confirmed
 				<span class="muted">· at {clock(comparison.at)}</span>
 			</p>
 			{#if check.endpoints}
@@ -224,7 +224,7 @@ of many devices with one role, a rule.
 			{/if}
 		{/each}
 		{#if item.ids.length > MAX_LINKS}
-			<p class="muted">and {item.ids.length - MAX_LINKS} more links</p>
+			<p class="muted">and {plural(item.ids.length - MAX_LINKS, 'more link')}</p>
 		{/if}
 	{/if}
 {/if}

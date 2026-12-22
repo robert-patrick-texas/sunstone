@@ -246,6 +246,8 @@ describe('networks and what is layered over the links', () => {
 			item: { kind: 'tunnel', id: 'GREY-A-C' }
 		});
 		expect(look('dmvpn')[0]?.entries[0]?.detail).toBe('corp · 3 members · 2 tunnels');
+		expect(look('red')[0]?.entries[0]?.detail).toBe('over grey · 1 site');
+		expect(look('blue')[0]?.entries[0]?.detail).toBe('over black · 2 sites');
 		expect(labels(look('TUN-0001'))).toEqual([['Tunnels', ['BLUE-A-C']]]);
 	});
 

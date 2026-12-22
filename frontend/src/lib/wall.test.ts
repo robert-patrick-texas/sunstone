@@ -66,4 +66,11 @@ describe('tally', () => {
 			handled: 1
 		});
 	});
+
+	it('says "link down" of one, and "links down" of more', () => {
+		const one = problem('a', 'link-down');
+		expect(tally([one]).kinds).toMatchObject([{ count: 1, short: 'link down' }]);
+		const two = [one, problem('b', 'link-down')];
+		expect(tally(two).kinds).toMatchObject([{ count: 2, short: 'links down' }]);
+	});
 });

@@ -18,7 +18,14 @@ import { named, shown } from './overrides.svelte.ts';
 import type { Failure } from './state.svelte.ts';
 import { STATUS_LABEL, statusWord } from './status.ts';
 import { term } from './terms.ts';
-import { compareNatural, isDeviceEnd, linkName, siteOf, type TopologyIndex } from './topology.ts';
+import {
+	compareNatural,
+	isDeviceEnd,
+	linkName,
+	plural,
+	siteOf,
+	type TopologyIndex
+} from './topology.ts';
 
 /** Most sites named before "and N more". */
 const NAMED_SITES = 4;
@@ -47,10 +54,6 @@ export interface NetworkLine {
 }
 
 const RANK: Record<Status, number> = { operational: 0, degraded: 1, offline: 2 };
-
-function plural(n: number, noun: string): string {
-	return `${n} ${noun}${n === 1 ? '' : 's'}`;
-}
 
 /**
  * Words joined as a list: `a`, `a and b`, `a, b, and c`.

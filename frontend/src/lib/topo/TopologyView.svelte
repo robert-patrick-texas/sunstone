@@ -43,7 +43,7 @@ the backend and opened again later.
 		type AnySelection,
 		type Selection
 	} from '../state.svelte.ts';
-	import { siteOf, type TopologyIndex } from '../topology.ts';
+	import { plural, siteOf, type TopologyIndex } from '../topology.ts';
 	import {
 		neighborhoodGraph,
 		networkGraph,
@@ -126,15 +126,15 @@ the backend and opened again later.
 			const [from, to] = [shown(path.from), shown(path.to)];
 			if (path.hops === null) return `${from} and ${to} are not connected`;
 			const paths = path.count === 1 ? '1 path' : `${path.count} equal-length paths`;
-			return `${from} → ${to} · ${path.hops} hops · ${paths} · ${path.devices.size} devices`;
+			return `${from} → ${to} · ${plural(path.hops, 'hop')} · ${paths} · ${plural(path.devices.size, 'device')}`;
 		}
 		if (!hood) {
-			const text = `${index.topology.sites.length} sites, ${expandedSites.size} expanded`;
+			const text = `${plural(index.topology.sites.length, 'site')}, ${expandedSites.size} expanded`;
 			return sitewise ? `${text} · laid out site by site above ${SITEWISE_ABOVE} nodes` : text;
 		}
 		if (hood.hops.size === 0) return '';
-		const hops = `${hood.reached} ${hood.reached === 1 ? 'hop' : 'hops'}`;
-		const text = `${centerName(topo.center)} · ${hops} · ${hood.hops.size} devices`;
+		const hops = plural(hood.reached, 'hop');
+		const text = `${centerName(topo.center)} · ${hops} · ${plural(hood.hops.size, 'device')}`;
 		if (!hood.cut) return text;
 		return `${text} — hop ${hood.reached + 1} would add ${hood.cut} more (limit ${LIMIT})`;
 	});
@@ -353,7 +353,7 @@ the backend and opened again later.
 	function centerName(center: Selection | null): string {
 		if (center?.kind === 'device') return shown(center.id);
 		if (center?.kind === 'site') return `Site ${center.id}`;
-		return center ? `${center.ids.length} links` : '';
+		return center ? plural(center.ids.length, 'link') : '';
 	}
 
 	function toNeighborhood(): void {

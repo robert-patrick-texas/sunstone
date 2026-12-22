@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { fixtureIndex, layeredIndex } from './test-fixture.ts';
-import { endLetters, endName, formatSpeed, neighborsOf, shortInterface } from './topology.ts';
+import {
+	endLetters,
+	endName,
+	formatSpeed,
+	neighborsOf,
+	plural,
+	shortInterface
+} from './topology.ts';
 
 describe('shortInterface', () => {
 	it.each([
@@ -21,6 +28,14 @@ describe('formatSpeed', () => {
 		[220_000, '220G'],
 		[1_200_000, '1.2T']
 	])('%d → %s', (mbps, text) => expect(formatSpeed(mbps)).toBe(text));
+});
+
+describe('plural', () => {
+	it.each([
+		[0, '0 sites'],
+		[1, '1 site'],
+		[2, '2 sites']
+	])('%d → %s', (n, text) => expect(plural(n, 'site')).toBe(text));
 });
 
 describe('neighborsOf', () => {

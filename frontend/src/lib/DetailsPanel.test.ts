@@ -4,6 +4,7 @@ import type { NetworkImpact } from './api/analysis.ts';
 import type { StatusReport } from './api/status.ts';
 import DetailsPanel from './DetailsPanel.svelte';
 import type { Impact } from './impact.ts';
+import { shortestPaths } from './paths.ts';
 import { ui } from './state.svelte.ts';
 import { layeredIndex, standing } from './test-fixture.ts';
 import { wordsOf } from './test-render.ts';
@@ -59,6 +60,13 @@ describe('the title of a connection', () => {
 
 	it('counts several', () => {
 		expect(title(cable, circuit).slice(0, 2)).toEqual(['×', '2 links']);
+	});
+});
+
+describe('a path', () => {
+	it('of one link says "1 hop"', () => {
+		const path = shortestPaths(layeredIndex(), 'c-wan-01', 'c-acc-01');
+		expect(words({ path })).toContain('1 hop by link count · one path');
 	});
 });
 
