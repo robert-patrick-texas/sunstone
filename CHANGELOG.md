@@ -7,6 +7,113 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## 0.17.0
+
+Sunstone has seven themes and a menu to choose one. They are the same themes
+that hirdir and vakr take, so the three tools look alike. Sunstone stays Dark
+until you choose another. Every view shows the same things in the same places
+in each theme, and the handover and an incident print again.
+
+### New
+
+- A theme menu in the header, the palette button: Light, Dark, America,
+  Energy, Federal, Military, Texas, or Match system, which follows your
+  device. The key `t` opens it too, and so does "Theme menu" in search.
+- Your browser remembers the theme, in its local storage only. There is no
+  cookie, the server never sees it, and a link does not carry it. Where the
+  browser blocks its storage, there is no menu, no key, and no command, as no
+  choice could be kept.
+- The map has a light style for the light themes, from the same service as
+  the dark one. A browser needs to reach no other address.
+
+### Changed
+
+- The header, buttons, lists, forms, and messages take one style, shared with
+  hirdir and vakr. The colors of the map, the graphs, and the charts come
+  from the theme, checked for color blindness in each.
+- The wall display stays Dark whatever theme the browser has saved.
+- With live state, a transport's details say how many of its circuits are
+  down, and the lists of tunnels and members say which are.
+- The title of a link names its two ends.
+- The server refuses a cover by the person who is on call already for all of
+  that time, and the form says why.
+- The server sends the theme files with `Cache-Control: no-cache`, so after
+  an upgrade a browser never mixes old and new ones.
+- Every component and dependency is at its newest release, but TypeScript.
+  New since 0.16.1: FastAPI 0.168.4, SvelteKit 3.6.0, Vite 8.4.5, and
+  MapLibre 6.23.1; and for the build, adapter-static 4.0.2,
+  vite-plugin-svelte 7.4.0, and svelte-check 4.8.2.
+
+### Fixed
+
+- The shift handover and an incident print again. Each hid the other on
+  paper, so both printed as an empty page.
+- The menu of saved layouts and the search results stay inside a window 1366
+  pixels wide with live state on.
+- The count beside "Networks" matches the rows under it.
+- "High" and "New" stand apart from the name beside them.
+- A count of one reads "1 site" and "1 link down".
+
+### Additional Notes
+
+- There is nothing to do before the upgrade: no setting is new, and state
+  saved by 0.16.1 loads as it is.
+- The theme files in `frontend/static/themes` are a copy from
+  texas2step-themes. Development, "Themes", says how to renew them.
+- The key `t` had no meaning before.
+- In a window about 1400 pixels wide, the header can take a second row where
+  it just fitted on one before: the menu's button is 40 pixels wide with its
+  gap.
+- Not tested: Firefox, Safari, and a printer. The browser tests run in
+  Chromium, and read the printed page as Chromium lays it out.
+- TypeScript is held at 6.0.3. 7.1.2 still fails: openapi-typescript 7.13.0,
+  its newest version, needs the compiler API that 7 no longer has, and
+  svelte-check 4.8.2 checks Svelte files under 7 only through a content
+  mapper.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 41 | 13,186 | 5,099 | 2,964 |
+| Backend tests | 31 | 9,570 | 417 | 1,415 |
+| Web UI tests | 47 | 6,078 | 158 | 583 |
+| Browser tests and benchmarks | 24 | 2,569 | 201 | 276 |
+| Web UI | 107 | 21,322 | 4,626 | 1,276 |
+| Packaging and CI | 15 | 784 | 240 | 94 |
+| Tools | 36 | 2,903 | 2,625 | 1,332 |
+| Documentation | 9 | 2,260 | 0 | 366 |
+| **Total** | **310** | **58,672** | **13,366** | **8,306** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
+
+### Versions
+
+| Component | Old (0.16.1) | New (0.17.0) |
+|---|---|---|
+| Sunstone | 0.16.1 | **0.17.0** |
+| Python | 3.15.3 | 3.15.3 |
+| FastAPI | 0.168.3 | **0.168.4** |
+| Starlette | 1.11.2 | 1.11.2 |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.58.0 | 0.58.0 |
+| PyYAML | 6.0.5 | 6.0.5 |
+| Node.js (builds the web UI) | 26.15.1 | 26.15.1 |
+| Svelte | 5.63.0 | 5.63.0 |
+| SvelteKit | 3.5.3 | **3.6.0** |
+| Vite | 8.4.4 | **8.4.5** |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.23.0 | **6.23.1** |
+| Cytoscape.js | 3.35.1 | 3.35.1 |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.8 | 0.17.8 |
+| ty | 1.5.0 | 1.5.0 |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.66.1 | 1.66.1 |
+| uv (package build) | 0.14.0 | 0.14.0 |
+| nfpm (package build) | 2.49.2 | 2.49.2 |
+| Ubuntu (package target) | 26.04 | 26.04 |
+
 ## 0.16.1
 
 Sunstone takes Svelte 5.63.0, the newest. The web UI no longer uses the two

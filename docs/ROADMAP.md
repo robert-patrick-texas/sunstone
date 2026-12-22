@@ -6,23 +6,11 @@ The latest release is [v0.16.1](https://github.com/robert-patrick-texas/sunstone
 
 ## Next
 
-The themes come first, before milestone 38 (the owner, 2026-12-21). Milestone 38 is not chosen yet.
-
-### Themes
-
-One look for Sunstone, hirdir, and vakr, from [the decisions](DECISIONS.md) of 2026-12-21. The layout of each view stays as it is.
-
-- [x] The seven shared themes in `frontend/static/themes`, copied whole, with a test that they stay unchanged.
-- [x] The theme menu in the header, its command in search, and its key, `t`. The browser keeps the choice; Dark is the default.
-- [x] Every color of the page from the theme: the header, buttons, lists, forms, and reports.
-- [x] The map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
-- [x] The wall display Dark whatever is saved, from its first paint.
-- [x] Reports printed black on white. The shift handover and an incident no longer print as an empty page: each hid the other on paper.
-- [x] The menu of saved layouts and the search results stay inside a window 1366 pixels wide.
+Milestone 38 is not chosen yet.
 
 ### Next release
 
-- [ ] TypeScript, held at 6.0.3. For 0.16.0, 7.1.2 failed: svelte-check 4.8.1 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
+- [ ] TypeScript, held at 6.0.3. For 0.17.0, 7.1.2 failed again: svelte-check 4.8.2 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
 
 ## Not done yet
 
@@ -90,6 +78,15 @@ SI-01 and SI-09 were built in milestone 37 (v0.16.0, under Done), on hirdir 0.9.
 ## Done
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
+
+### v0.17.0 (2026-12-22)
+
+- [x] One look for Sunstone, hirdir, and vakr, from [the decisions](DECISIONS.md) of 2026-12-21: seven shared themes in `frontend/static/themes`, copied whole, with a test that they stay unchanged. The layout of each view stays as it is.
+- [x] The theme menu in the header, its command in search, and its key, `t`. The browser keeps the choice; Dark is the default, and the wall display is Dark whatever is saved.
+- [x] The page, the map, the graphs, and the charts in each theme's colors, checked for color blindness, with a light map style.
+- [x] Reports printed black on white. The shift handover and an incident no longer print as an empty page: each hid the other on paper.
+- [x] Small faults in the words and counts of the lists and details, and a cover by the person who is on call already refused.
+- [x] Every component and dependency at its newest release but TypeScript.
 
 ### v0.16.1 (2026-12-21)
 
