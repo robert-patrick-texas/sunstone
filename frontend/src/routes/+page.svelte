@@ -1085,9 +1085,11 @@ master zone, unless the view picks another in the header.
 		}
 	}
 	.live-status {
-		color: var(--ink-muted);
 		font-size: 12px;
 		white-space: nowrap;
+	}
+	.live-status:not(.past) {
+		color: var(--ink-muted);
 	}
 	.live-status.past {
 		padding: 0 6px;

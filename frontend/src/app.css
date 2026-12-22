@@ -111,11 +111,15 @@ kbd {
 		--ink: #000;
 		--ink-muted: #444;
 		--ink-link: #000;
+		--ink-attention: #000;
+		--ink-error: #000;
+		--ink-neutral: #000;
 		--border: #ccc;
 		--edge-attention: #000;
 	}
 
-	.high-mark {
+	.high-mark,
+	.t-badge {
 		border-color: #000;
 		background: none;
 		color: #000;

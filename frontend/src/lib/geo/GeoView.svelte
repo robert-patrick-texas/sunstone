@@ -624,7 +624,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.text,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});
@@ -641,7 +641,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.text,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});
@@ -661,7 +661,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.muted,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});
@@ -669,7 +669,7 @@ a link's camera, if any, is where the map opens.
 		// and its label are always shown, and labels they meet give way.
 		addImage(
 			'needs-location',
-			unplacedMark(COLOR.needsLocation, COLOR.background, NEEDS_LOCATION_RADIUS)
+			unplacedMark(COLOR.needsLocation, COLOR.land, NEEDS_LOCATION_RADIUS)
 		);
 		addLayer({
 			id: 'site-needs-location',
@@ -698,7 +698,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.needsLocation,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});
@@ -756,7 +756,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.text,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});
@@ -774,7 +774,7 @@ a link's camera, if any, is where the map opens.
 			},
 			paint: {
 				'text-color': COLOR.text,
-				'text-halo-color': COLOR.background,
+				'text-halo-color': COLOR.land,
 				'text-halo-width': 1.5
 			}
 		});

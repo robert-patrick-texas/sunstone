@@ -78,6 +78,8 @@ export const ROLE_COLOR: Readonly<Record<Role, string>> = themed({
 
 export const COLOR = themed({
 	background: '--page',
+	/** The land of the map's own styles, positron and dark: around labels on the map. */
+	land: ['#f2f3f0', '#0c0c0c'],
 	text: '--ink',
 	muted: '--ink-muted',
 	site: WAN,

@@ -23,9 +23,6 @@ const OVER: Apart = [8, 6];
 /** Neighbors on the scale of link load. */
 const STEP: Apart = [9, 9];
 
-/** The land of the map's own styles, for light themes and dark ones. */
-const LAND = { light: '#f2f3f0', dark: '#0c0c0c' };
-
 const css = readFileSync(new URL('../../static/themes/themes.css', import.meta.url), 'utf8');
 const THEMES = [...css.matchAll(/^\[data-theme="(\w+)"\] \{\n([\s\S]*?)\n\}/gm)].map(
 	([, id = '', body = '']) => ({
@@ -147,7 +144,7 @@ const status = () => {
 const roles = () => ({ ...ROLE_COLOR });
 const load = () => Object.fromEntries(utilBands().map(([from, color]) => [`load ${from}%`, color]));
 const depths = () => Object.fromEntries(DEPTH_COLOR.map((color, i) => [`depth ${i + 1}`, color]));
-const grounds = () => [valueOf('--page'), valueOf('--surface'), LAND[isDark() ? 'dark' : 'light']];
+const grounds = () => [COLOR.background, COLOR.box, COLOR.land];
 
 test('every theme is checked', () => {
 	expect(THEMES.map((t) => t.id)).toEqual([
