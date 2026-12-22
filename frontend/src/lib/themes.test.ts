@@ -197,4 +197,19 @@ describe("the page's own styles", () => {
 	it.each([...themes])('can be read in %s', (_, values) => {
 		expect(own.flatMap((rule) => faint(rule, values))).toEqual([]);
 	});
+
+	it('fade no words', () => {
+		// The test above does not see what a rule fades. These are a mark, an answer that a
+		// newer one is about to replace, a line, and a dot.
+		const faded = own.filter(({ sets }) => {
+			const opacity = Number(sets.get('opacity') ?? 1);
+			return opacity > 0 && opacity < 1;
+		});
+		expect(faded.map(({ where }) => where).sort()).toEqual([
+			'lib/ProblemsPanel.svelte .handled i',
+			'lib/RuleForm.svelte .waiting',
+			'lib/TimeChart.svelte .cross',
+			'routes/+page.svelte 50%'
+		]);
+	});
 });

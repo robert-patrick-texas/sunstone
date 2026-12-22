@@ -413,7 +413,7 @@ of them.
 		font-size: 11px;
 	}
 	.gone {
-		opacity: 0.75;
+		color: var(--ink-muted);
 	}
 	.link {
 		font-size: 12px;

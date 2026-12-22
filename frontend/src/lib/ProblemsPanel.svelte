@@ -256,7 +256,12 @@ showing the impact.
 		display: block;
 		word-break: break-word;
 	}
-	.handled {
+	/* Someone is on it, or it was planned. Its mark fades, and its words stay readable. */
+	.handled,
+	.handled .tag {
+		color: var(--ink-muted);
+	}
+	.handled i {
 		opacity: 0.65;
 	}
 	.tag {
