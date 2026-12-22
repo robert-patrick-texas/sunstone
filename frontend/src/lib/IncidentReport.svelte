@@ -38,6 +38,8 @@ of the timeline leaves it and replays that moment.
 		oncopy: () => void;
 	} = $props();
 
+	/** The badge each status takes. */
+	const FAMILY = { open: 't-error', cleared: 't-attention', closed: 't-neutral' } as const;
 	// Timelines grow while an incident lasts, and people add notes; check now and then.
 	const POLL_MS = 30_000;
 	/** How far back history goes, so what can be replayed. */
@@ -212,7 +214,7 @@ of the timeline leaves it and replays that moment.
 				zoneNames(incident.began ?? incident.opened_at, incident.closed?.at ?? new Date(now))
 			)}
 			<span class="title">{named(incident.title)}</span>
-			<span class="status {incident.status}">{STATUS[incident.status]}</span>
+			<span class="status t-badge {FAMILY[incident.status]}">{STATUS[incident.status]}</span>
 			<span class="muted">Times in {times}</span>
 		{/if}
 		<select

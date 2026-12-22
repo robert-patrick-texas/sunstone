@@ -101,11 +101,13 @@ kbd {
 	min-width: 0;
 }
 
-/* On paper: black on white, whatever the theme. */
+/* On paper: black on white, whatever the theme, and in its header too. */
 @media print {
-	body {
+	body,
+	body .t-header {
 		--page: #fff;
 		--surface: #fff;
+		--surface-alt: #fff;
 		--ink: #000;
 		--ink-muted: #444;
 		--ink-link: #000;

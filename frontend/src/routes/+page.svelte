@@ -323,10 +323,11 @@ master zone, unless the view picks another in the header.
 		saveRecent(recent);
 	}
 
-	// The wall stays dark, whatever theme is chosen.
+	// The wall stays dark, whatever theme is chosen. Untracked: what restyles
+	// itself reads the theme in the same call, and must not run this again.
 	$effect(() => {
 		if (!ui.wall.on) return;
-		window.theme.hold('dark');
+		untrack(() => window.theme.hold('dark'));
 		return () => window.theme.release();
 	});
 
