@@ -1044,6 +1044,9 @@ is on.
 		.controls {
 			display: none;
 		}
+		i {
+			color: var(--ink);
+		}
 		.sheet {
 			display: block;
 			overflow: visible;

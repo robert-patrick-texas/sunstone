@@ -112,9 +112,12 @@ export const HEALTH_COLOR: Readonly<Record<DeviceHealth, string>> = themed({
 	unmonitored: '--edge-control'
 });
 
-/** The same for words, which need more contrast than a mark does. */
+/**
+ * The same for words, which need more contrast than a mark does. Healthy is its
+ * mark's blue with ink in it: a link is not blue in every theme.
+ */
 export const HEALTH_INK: Readonly<Record<DeviceHealth, string>> = {
-	up: 'var(--ink-link)',
+	up: `color-mix(in srgb, var(${UP}) 70%, var(--ink))`,
 	degraded: 'var(--ink-attention)',
 	down: 'var(--ink-error)',
 	nodata: 'var(--ink-neutral)',

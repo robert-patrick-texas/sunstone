@@ -175,6 +175,27 @@ test.each(THEMES)('$id: words read, and marks show', (theme) => {
 	expect(faint(load(), grounds(), 2)).toEqual([]);
 });
 
+/** A color as a style writes it, from the theme's names: one of them, or a mix of two. */
+function written(style: string): string {
+	const [a = '', b = a] = [...style.matchAll(/var\((--[\w-]+)\)/g)].map((m) => valueOf(m[1]!));
+	const share = Number(/([\d.]+)%/.exec(style)?.[1] ?? 100) / 100;
+	const part = (color: string, i: number) => parseInt(color.slice(i, i + 2), 16);
+	const mixed = [1, 3, 5].map((i) => Math.round(part(a, i) * share + part(b, i) * (1 - share)));
+	return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+test.each(THEMES)('$id: the word for each health reads, and healthy is blue', (theme) => {
+	show(theme);
+	const inks = Object.fromEntries(
+		Object.entries(colors.HEALTH_INK).map(([health, style]) => [health, written(style)])
+	);
+	const behind = ['--page', '--surface', '--surface-alt', '--fill-selected'].map(valueOf);
+	expect(faint(inks, behind, WORDS)).toEqual([]);
+	const [red, green, blue] = linear(inks.up!);
+	expect(blue).toBeGreaterThan(green);
+	expect(green).toBeGreaterThan(red);
+});
+
 test.each(THEMES)('$id: what only color tells apart stays apart', (theme) => {
 	show(theme);
 	expect(close(roles(), COLOR_ONLY)).toEqual([]);
