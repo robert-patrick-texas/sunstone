@@ -362,7 +362,9 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 				{/if}
 			{/if}
 			{#if p.reason}
-				<p class="warning reason">The topology would not take it: {p.reason}</p>
+				<p class="notice reason t-message t-attention">
+					The topology would not take it: {p.reason}
+				</p>
 			{/if}
 		{:else}
 			<p class="muted">{answer.problem}</p>
@@ -398,9 +400,11 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 		Your name
 		<input bind:value={ui.person} required maxlength="64" autocomplete="name" />
 	</label>
-	{#if problem}<p class="error" role="alert">Could not make the rule: {problem}</p>{/if}
+	{#if problem}<p class="notice t-message t-error" role="alert">
+			Could not make the rule: {problem}
+		</p>{/if}
 	<p class="actions">
-		<button type="submit" disabled={saving}>Make rule</button>
+		<button type="submit" class="t-primary" disabled={saving}>Make rule</button>
 		<button type="button" onclick={oncancel}>Cancel</button>
 	</p>
 </form>
@@ -460,10 +464,6 @@ The contract other components use: `index`, `preset`, `onmade`, `oncancel`.
 	}
 	.reason {
 		white-space: pre-line;
-	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 	.actions {
 		display: flex;

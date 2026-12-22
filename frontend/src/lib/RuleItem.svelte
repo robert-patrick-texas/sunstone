@@ -155,7 +155,7 @@ everyone.
 	<p class="by">
 		{byLine}
 	</p>
-	{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="notice t-message t-error" role="alert">{problem}</p>{/if}
 	{#if renewing}
 		<p class="actions">
 			<label>
@@ -228,9 +228,6 @@ everyone.
 		list-style: none;
 		margin: 2px 0 0;
 		padding-left: 14px;
-	}
-	.error {
-		color: var(--ink-error);
 	}
 	.actions {
 		display: flex;

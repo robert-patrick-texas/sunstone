@@ -115,7 +115,7 @@ highlighted and brought into view.
 		<p class="muted">Loading who is on call…</p>
 	{:else}
 		{#if ui.at}<p class="muted">As it was at {clock(ui.at)}.</p>{/if}
-		{#if failure}<p class="muted" role="alert">{failure}</p>{/if}
+		{#if failure}<p class="notice t-message t-error" role="alert">{failure}</p>{/if}
 		{#if escalating.length}
 			<h3>Paging now ({escalating.length})</h3>
 			<ul>
@@ -216,7 +216,7 @@ highlighted and brought into view.
 								<input bind:value={ui.person} required maxlength="64" autocomplete="name" />
 							</label>
 							<p class="actions">
-								<button type="submit">Save</button>
+								<button type="submit" class="t-primary">Save</button>
 								<button type="button" onclick={() => (draft = null)}>Cancel</button>
 							</p>
 						</form>

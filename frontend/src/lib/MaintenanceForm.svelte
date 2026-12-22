@@ -130,9 +130,11 @@ everyone; Check impact first shows what the work would take down.
 			Your name
 			<input bind:value={ui.person} required maxlength="64" autocomplete="name" />
 		</label>
-		{#if problem}<p class="error" role="alert">Could not save: {problem}</p>{/if}
+		{#if problem}<p class="notice t-message t-error" role="alert">Could not save: {problem}</p>{/if}
 		<p class="actions">
-			<button type="submit" disabled={saving || draft.targets.length === 0}>Save</button>
+			<button type="submit" class="t-primary" disabled={saving || draft.targets.length === 0}>
+				Save
+			</button>
 			<button
 				type="button"
 				disabled={draft.targets.length === 0}
@@ -197,11 +199,6 @@ everyone; Check impact first shows what the work would take down.
 	.muted {
 		margin: 0 0 6px;
 		color: var(--ink-muted);
-		font-size: 12px;
-	}
-	.error {
-		margin: 0;
-		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

@@ -120,7 +120,7 @@ on the ports it is about, and a note saying why, which it needs.
 					<li><span class="tag">seen</span>{portNow(port)}</li>
 				{/each}
 			</ul>
-			{#if warning}<p class="warning" role="note">{warning}</p>{/if}
+			{#if warning}<p class="notice t-message t-attention" role="note">{warning}</p>{/if}
 			<h4>What it changes</h4>
 			{#if expect}
 				<p class="muted">
@@ -137,7 +137,7 @@ on the ports it is about, and a note saying why, which it needs.
 		{:else if !problem}
 			<p class="muted">Working out what it would do…</p>
 		{/if}
-		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+		{#if problem}<p class="notice t-message t-error" role="alert">{problem}</p>{/if}
 		<input
 			bind:value={note}
 			required={expect}
@@ -154,7 +154,7 @@ on the ports it is about, and a note saying why, which it needs.
 			autocomplete="name"
 		/>
 		<p class="actions">
-			<button type="submit" disabled={saving || !review}>
+			<button type="submit" class="t-primary" disabled={saving || !review}>
 				{expect ? 'Mark expected' : 'Accept fix'}
 			</button>
 			<button type="button" onclick={() => (ui.fixing = null)}>Cancel</button>
@@ -218,15 +218,6 @@ on the ports it is about, and a note saying why, which it needs.
 		display: inline-block;
 		min-width: 76px;
 		color: var(--ink-muted);
-	}
-	.warning {
-		padding: 4px 6px;
-		border-left: 3px solid var(--edge-attention);
-		font-size: 12px;
-	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 	input {
 		font: inherit;

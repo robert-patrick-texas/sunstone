@@ -87,7 +87,7 @@ saved one. The backend keeps them, so they outlast the page.
 					placeholder="Name this layout"
 					aria-label="Layout name"
 				/>
-				<button type="submit" disabled={!name.trim()}>Save</button>
+				<button type="submit" class="t-primary" disabled={!name.trim()}>Save</button>
 			</form>
 			{#if message}<p class="message" aria-live="polite">{message}</p>{/if}
 			{#if layouts.length}

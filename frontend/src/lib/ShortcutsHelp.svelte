@@ -62,7 +62,6 @@ or the header's ? button; Escape or Close shuts it.
 		width: min(760px, 92vw);
 		max-height: 86vh;
 		padding: 18px 22px;
-		box-shadow: var(--shadow);
 	}
 	h2 {
 		margin: 0 0 10px;

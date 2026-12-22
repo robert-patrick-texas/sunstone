@@ -894,7 +894,6 @@ do, as the details panel does.
 	}
 	th {
 		text-align: left;
-		font-weight: normal;
 		padding: 3px 4px;
 	}
 	td {

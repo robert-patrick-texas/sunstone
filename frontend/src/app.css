@@ -88,6 +88,13 @@ kbd {
 	vertical-align: 0.1em;
 }
 
+/* What went wrong, or needs care, beside the button that asked: a message of the themes. */
+.notice.t-message {
+	margin: 4px 0;
+	padding: 4px 8px;
+	font-size: 12px;
+}
+
 /* A date and time field in a form, then the name of the zone it is read in. */
 .zoned {
 	display: flex;

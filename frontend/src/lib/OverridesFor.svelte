@@ -381,7 +381,7 @@ see an exported snippet that holds a $derived declaration. -->
 		</p>
 	{/each}
 	{#if refusal}
-		<p class="error" role="alert">{refusal.text}</p>
+		<p class="notice t-message t-error" role="alert">{refusal.text}</p>
 		{#if refusal.name}
 			<label>
 				Your name
@@ -461,9 +461,5 @@ see an exported snippet that holds a $derived declaration. -->
 	}
 	.rule .link {
 		margin: 0;
-	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 </style>

@@ -178,7 +178,6 @@ says how deep it sits. A network's name selects it.
 	.count {
 		margin-left: 6px;
 		padding: 0 5px;
-		border-radius: var(--radius-pill);
 		font-size: 11px;
 		font-weight: 700;
 	}

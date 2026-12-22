@@ -362,7 +362,7 @@ of the timeline leaves it and replays that moment.
 								aria-label="Your name"
 								autocomplete="name"
 							/>
-							<button type="submit" disabled={busy}>Add note</button>
+							<button type="submit" class="t-primary" disabled={busy}>Add note</button>
 						</form>
 					{/if}
 				</section>
@@ -386,10 +386,12 @@ of the timeline leaves it and replays that moment.
 								rows="4"
 								placeholder="What happened, and what is to be done about it"
 								aria-label="Postmortem summary"></textarea>
-							<button type="submit" disabled={busy}>Close incident</button>
+							<button type="submit" class="t-primary" disabled={busy}>Close incident</button>
 						</form>
 					{/if}
-					{#if actionProblem}<p class="error" role="alert">{actionProblem}</p>{/if}
+					{#if actionProblem}<p class="notice t-message t-error" role="alert">
+							{actionProblem}
+						</p>{/if}
 				</section>
 			</div>
 			<div class="column">
@@ -443,7 +445,6 @@ of the timeline leaves it and replays that moment.
 	}
 	.status {
 		padding: 1px 8px;
-		border-radius: var(--radius-pill);
 		font-size: 12px;
 	}
 	.grow {
@@ -543,10 +544,6 @@ of the timeline leaves it and replays that moment.
 	}
 	.write input.name {
 		flex: 0 1 140px;
-	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 	p {
 		margin: 4px 0;

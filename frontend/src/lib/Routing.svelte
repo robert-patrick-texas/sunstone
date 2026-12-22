@@ -131,7 +131,9 @@ the page as it stood then, without the buttons.
 						autocomplete="name"
 					/>
 				{/if}
-				<button type="submit" disabled={busy}>Page {steps[0]?.person.name ?? team.name}</button>
+				<button type="submit" class="t-primary" disabled={busy}>
+					Page {steps[0]?.person.name ?? team.name}
+				</button>
 			</form>
 			<p class="note">Simulated: Sunstone records the page and escalates it; nothing is sent.</p>
 		{/if}
@@ -149,7 +151,7 @@ the page as it stood then, without the buttons.
 				{/if}
 			</p>
 		{/each}
-		{#if failure}<p class="muted" role="alert">{failure}</p>{/if}
+		{#if failure}<p class="notice t-message t-error" role="alert">{failure}</p>{/if}
 	</div>
 {/if}
 

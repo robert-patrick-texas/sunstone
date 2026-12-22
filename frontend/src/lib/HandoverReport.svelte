@@ -473,12 +473,12 @@ is on.
 									placeholder="Anything to say back (optional)"
 									aria-label="Anything to say back"
 								/>
-								<button type="submit" disabled={signing}>Sign for it</button>
+								<button type="submit" class="t-primary" disabled={signing}>Sign for it</button>
 							</form>
 						{:else}
 							<p class="muted">No one signed for it.</p>
 						{/if}
-						{#if signProblem}<p class="error" role="alert">{signProblem}</p>{/if}
+						{#if signProblem}<p class="notice t-message t-error" role="alert">{signProblem}</p>{/if}
 					</section>
 				{/if}
 				<section aria-label={notesTitle}>
@@ -520,10 +520,10 @@ is on.
 								aria-label="Your name"
 								autocomplete="name"
 							/>
-							<button type="submit" disabled={saving}>Add note</button>
+							<button type="submit" class="t-primary" disabled={saving}>Add note</button>
 						</form>
 					{/if}
-					{#if noteProblem}<p class="error" role="alert">{noteProblem}</p>{/if}
+					{#if noteProblem}<p class="notice t-message t-error" role="alert">{noteProblem}</p>{/if}
 				</section>
 
 				{#if handover.incidents?.length}
@@ -931,10 +931,6 @@ is on.
 	.write input.name {
 		flex: 0 1 140px;
 	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
-	}
 	h3 {
 		margin: 10px 0 4px;
 		font-size: 12px;
@@ -1015,12 +1011,11 @@ is on.
 	}
 	th {
 		text-align: left;
-		font-weight: normal;
 		font-size: 12px;
 	}
 	td,
 	th {
-		padding: 3px 8px 3px 0;
+		padding: 3px 8px;
 	}
 
 	/* On paper: without the controls, one column. app.css has the colors of paper. */

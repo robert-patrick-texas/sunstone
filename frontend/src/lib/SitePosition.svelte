@@ -267,7 +267,7 @@ as two overrides made together, with a note that names the service.
 				<p>No match</p>
 			{/if}
 		{/if}
-		{#if here.problem}<p class="error" role="alert">{here.problem}</p>{/if}
+		{#if here.problem}<p class="notice t-message t-error" role="alert">{here.problem}</p>{/if}
 	</form>
 {:else if online}
 	<p class="actions"><button onclick={start}>Find position…</button></p>
@@ -314,10 +314,6 @@ as two overrides made together, with a note that names the service.
 		gap: 8px;
 	}
 	.credit {
-		font-size: 12px;
-	}
-	.error {
-		color: var(--ink-error);
 		font-size: 12px;
 	}
 	.actions {

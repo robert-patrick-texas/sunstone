@@ -105,7 +105,7 @@ with everyone, and where asked, making a rule like it.
 	<p class="by">
 		{byLine}
 	</p>
-	{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="notice t-message t-error" role="alert">{problem}</p>{/if}
 	{#if renewing}
 		<p class="actions">
 			<label>
@@ -172,9 +172,6 @@ with everyone, and where asked, making a rule like it.
 	}
 	.by {
 		color: var(--ink-muted);
-	}
-	.error {
-		color: var(--ink-error);
 	}
 	.actions {
 		display: flex;

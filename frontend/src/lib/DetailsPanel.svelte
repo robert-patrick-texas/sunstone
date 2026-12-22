@@ -754,10 +754,10 @@ the local time there.
 									aria-label="Your name"
 									autocomplete="name"
 								/>
-								<button type="submit">Acknowledge</button>
+								<button type="submit" class="t-primary">Acknowledge</button>
 							</form>
 						{/if}
-						{#if ackProblem}<p class="muted" role="alert">{ackProblem}</p>{/if}
+						{#if ackProblem}<p class="notice t-message t-error" role="alert">{ackProblem}</p>{/if}
 						{#if problem.incident}
 							{const number = $derived(problem.incident)}
 							<p class="handled">
@@ -782,7 +782,7 @@ the local time there.
 									aria-label="Opened by"
 									autocomplete="name"
 								/>
-								<button type="submit">Open incident</button>
+								<button type="submit" class="t-primary">Open incident</button>
 							</form>
 							{#each openIncidents.slice(0, 3) as i (i.number)}
 								<p class="muted">
@@ -792,7 +792,9 @@ the local time there.
 								</p>
 							{/each}
 						{/if}
-						{#if incidentProblem}<p class="muted" role="alert">{incidentProblem}</p>{/if}
+						{#if incidentProblem}<p class="notice t-message t-error" role="alert">
+								{incidentProblem}
+							</p>{/if}
 					{:else if problem.ack}
 						<p class="handled">
 							<span class="phase ack">On it</span>
@@ -1386,7 +1388,6 @@ the local time there.
 	}
 	th {
 		text-align: left;
-		font-weight: normal;
 		padding: 3px 4px;
 	}
 	td {

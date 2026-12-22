@@ -298,7 +298,7 @@ of them.
 				{/each}
 			</ul>
 		{/each}
-		{#if revertProblem}<p class="error" role="alert">{revertProblem}</p>{/if}
+		{#if revertProblem}<p class="notice t-message t-error" role="alert">{revertProblem}</p>{/if}
 		{#if expectations.length}
 			<h3>Expected ({expectations.length})</h3>
 			<ul>
@@ -447,9 +447,5 @@ of them.
 		padding: 4px 8px;
 		border: 1px solid var(--series-4);
 		border-radius: var(--radius-small);
-	}
-	.error {
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 </style>

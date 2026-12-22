@@ -216,9 +216,11 @@ lock of a field, a label of a key) takes the place of the one there.
 		Your name
 		<input bind:value={ui.person} required maxlength="64" autocomplete="name" />
 	</label>
-	{#if problem}<p class="error" role="alert">Could not override: {problem}</p>{/if}
+	{#if problem}<p class="notice t-message t-error" role="alert">
+			Could not override: {problem}
+		</p>{/if}
 	<p class="actions">
-		<button type="submit" disabled={saving}>Override</button>
+		<button type="submit" class="t-primary" disabled={saving}>Override</button>
 		<button type="button" onclick={oncancel}>Cancel</button>
 	</p>
 </form>
@@ -247,11 +249,6 @@ lock of a field, a label of a key) takes the place of the one there.
 		font: inherit;
 		font-size: 13px;
 		padding: 4px 6px;
-	}
-	.error {
-		margin: 0;
-		color: var(--ink-error);
-		font-size: 12px;
 	}
 	.actions {
 		display: flex;

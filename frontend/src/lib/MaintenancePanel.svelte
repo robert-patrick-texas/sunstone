@@ -107,7 +107,9 @@ the current selection as what it works on.
 			</button>
 		</p>
 		{#if problem}<p class="muted">Maintenance unavailable: {problem}</p>{/if}
-		{#if failure}<p class="muted" role="alert">Could not delete: {failure}</p>{/if}
+		{#if failure}<p class="notice t-message t-error" role="alert">
+				Could not delete: {failure}
+			</p>{/if}
 		{#if groups.length === 0 && !problem}
 			<p class="muted">No maintenance open, coming up, or ended in the last day.</p>
 		{/if}
