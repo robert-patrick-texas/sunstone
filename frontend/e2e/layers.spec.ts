@@ -117,12 +117,15 @@ test("a cable's ends are its A and B ends", async ({ page }) => {
 test('with live state, networks say whether they work, and why', async ({ page }) => {
 	await page.goto('/?live=1&network=grey&select=network:grey');
 	await expect(details(page).getByText(/\d+ of 10 sites reached/)).toBeVisible();
-	// Each network says how it stands. At quiet moments of the simulated day
-	// every one can be operational, so any state counts here.
-	await page.locator('summary', { hasText: /^Networks \(\d+\): / }).click();
-	await expect(
-		page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*?)/ }).first()
-	).toBeVisible();
+	// Each network that needs someone says how it stands. At quiet moments of
+	// the simulated day none does, and there is no line to open.
+	const line = page.locator('summary', { hasText: /^Networks \(\d+\): / });
+	if (await line.count()) {
+		await line.click();
+		await expect(
+			page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*?)/ }).first()
+		).toBeVisible();
+	}
 	await page.getByRole('button', { name: /^grey/ }).first().click();
 	const menu = page.getByRole('dialog', { name: 'Networks' });
 	await expect(menu.getByText(/^(Operational\*?|Degraded|Offline)$/).first()).toBeVisible();
@@ -582,8 +585,11 @@ test('high-priority problems come first, marked High', async ({ page }) => {
 	const { at, found } = await momentWith(
 		page,
 		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
-		(answer: { problems: { title: string; priority: string }[] }) =>
-			answer.problems.find((p) => p.priority === 'high')?.title
+		// Enough of them to scroll, and one that takes something from a network.
+		(answer: { problems: { title: string; priority: string; networks: unknown[] }[] }) =>
+			answer.problems.length >= 5 && answer.problems.some((p) => p.networks.length > 0)
+				? answer.problems.find((p) => p.priority === 'high')?.title
+				: undefined
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
 	const panel = page.getByRole('region', { name: 'Problems' });
@@ -600,14 +606,15 @@ test('high-priority problems come first, marked High', async ({ page }) => {
 	// On a laptop it starts in the first window, and the map keeps its room.
 	for (const width of [1351, 1265]) {
 		await page.setViewportSize({ width, height: 640 });
-		expect((await problem.boundingBox())!.y).toBeLessThanOrEqual(260);
+		expect((await rows.first().boundingBox())!.y).toBeLessThanOrEqual(260);
 		expect((await page.locator('.view').boundingBox())!.width).toBeGreaterThan(0.45 * width);
 	}
 	// The tabs stay where they are when the list scrolls and when a problem is open.
 	const tabs = page.getByRole('tablist', { name: 'List' });
+	await page.setViewportSize({ width: 1265, height: 400 });
 	const place = await tabs.boundingBox();
 	await panel.locator('summary').last().scrollIntoViewIfNeeded();
-	await expect(problem).not.toBeInViewport();
+	await expect(rows.first()).not.toBeInViewport();
 	expect(await tabs.boundingBox()).toEqual(place);
 	await panel.locator('[data-problem]').last().click();
 	await expect(details(page).getByRole('region', { name: 'Impact' })).toBeVisible();

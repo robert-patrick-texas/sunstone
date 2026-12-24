@@ -478,7 +478,7 @@ the local time there.
 				at={replayed}
 				onpick={replay}
 			/>
-		{:else if historyProblem}
+		{:else if historyProblem && historyDevice === name}
 			<p class="muted">History unavailable: {historyProblem}</p>
 		{/if}
 	{/if}
@@ -504,6 +504,7 @@ the local time there.
 
 {#snippet linkDay(link: Link)}
 	{const ends = $derived(endLetters([link]))}
+	{const own = $derived(deviceEnds(link).some((e) => e.device === historyDevice))}
 	{#if history}
 		{const series = $derived(linkHistory(history, link))}
 		{#if series}
@@ -524,7 +525,7 @@ the local time there.
 				onpick={replay}
 			/>
 		{/if}
-	{:else if historyProblem}
+	{:else if historyProblem && own}
 		<p class="muted">History unavailable: {historyProblem}</p>
 	{/if}
 {/snippet}

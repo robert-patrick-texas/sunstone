@@ -57,6 +57,13 @@ test('More opens by keyboard, runs what it offers, and says that a link is copie
 	await menu.getByRole('button', { name: 'Copy link' }).click();
 	await expect(page.getByText('Link copied')).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+
+	// In a narrow window the bar takes more rows, and the menu stays inside.
+	await page.setViewportSize({ width: 700, height: 640 });
+	await more.click();
+	const place = (await menu.boundingBox())!;
+	expect(place.x).toBeGreaterThanOrEqual(0);
+	expect(place.x + place.width).toBeLessThanOrEqual(700);
 });
 
 test('when live state fails, a line under the bar says why, and the bar stays one row', async ({

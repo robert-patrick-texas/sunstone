@@ -7,6 +7,7 @@ its key. Escape, a click elsewhere, or moving the focus away closes it.
 -->
 <script lang="ts">
 	import { COMMANDS, type CommandId } from './commands.ts';
+	import { keepInside } from './keep-inside.ts';
 	import { ui } from './state.svelte.ts';
 	import { shownZone, zoneLabel, zoneName } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
@@ -87,7 +88,7 @@ its key. Escape, a click elsewhere, or moving the focus away closes it.
 	</button>
 	{#if open}
 		<!-- Focusable, so a click on it where buttons take no focus keeps the focus here. -->
-		<div class="popover t-popup" role="dialog" aria-label="More" tabindex="-1">
+		<div class="popover t-popup" role="dialog" aria-label="More" tabindex="-1" {@attach keepInside}>
 			<ul>
 				{@render item(
 					'maintenance',
