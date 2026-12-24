@@ -3,8 +3,8 @@
 Readings over the last day, for the details panel: one line per series,
 broken where there was no reading, with a strip of states under it (down,
 packet loss, no data) and dashed marks at given levels. The key under the
-chart names each line with its latest value, and the axis the zone its
-times are in. Hovering, or moving with the arrow keys once focused, reads
+chart names each line with its latest value, and when that was if there was
+none since; and the axis the zone its times are in. Hovering, or moving with the arrow keys once focused, reads
 out every series at that time on the line above the chart; clicking, or
 Enter, replays that moment. The moment being replayed is marked.
 -->
@@ -98,9 +98,13 @@ Enter, replays that moment. The moment being replayed is marked.
 		return v === null || v === undefined ? 'no reading' : `${+v.toFixed(1)}${unit}`;
 	}
 
-	function latest(values: (number | null)[]): number | null {
-		for (let i = values.length - 1; i >= 0; i--) if (values[i] !== null) return values[i] ?? null;
-		return null;
+	/** A line's latest value; with its time when there was none since, as while a link is down. */
+	function latest(values: (number | null)[]): string {
+		const i = values.findLastIndex((v) => v !== null);
+		const value = format(values[i]);
+		return i < 0 || i === values.length - 1
+			? value
+			: `${value} at ${clock(new Date(start + i * step))}`;
 	}
 
 	function readout(i: number): string {
@@ -180,7 +184,7 @@ Enter, replays that moment. The moment being replayed is marked.
 		{#each series as s (s.label)}
 			<span>
 				<i class="line" style:background={s.color}></i>{s.label}
-				{format(latest(s.values))}
+				{latest(s.values)}
 			</span>
 		{/each}
 		{#each states as s (s.label)}

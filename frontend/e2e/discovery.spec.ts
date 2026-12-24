@@ -22,20 +22,23 @@ test('discovery lists where the network and the documentation disagree', async (
 	const detail = (await first.locator('.detail').textContent()) ?? '';
 	await first.click();
 	await expect(first).toHaveAttribute('aria-pressed', 'true');
-	await expect(details(page).getByRole('heading', { name: 'Discovery' })).toBeVisible();
-	await expect(details(page)).toContainText(detail);
+	// While the list shows, what the details say of it is open.
+	await expect(details(page).getByText(/^Discovery( \(\d+\))?$/)).toBeVisible();
+	await expect(details(page).getByText(detail)).toBeVisible();
 });
 
 test('a device and a link say what discovery found', async ({ page }) => {
 	await searchFor(page, 'hou-dist-01');
-	const section = details(page).getByRole('heading', { name: 'Discovery' });
-	await expect(section).toBeVisible();
+	await expect(details(page).getByRole('heading', { name: 'Discovery' })).toBeVisible();
 	await expect(
 		details(page).getByText(/documented links confirmed|did not answer the latest run/)
 	).toBeVisible();
 
+	// A link's is a part that opens, whose line says how it was seen.
 	await searchFor(page, 'ME-595185');
-	await expect(section).toBeVisible();
+	await details(page)
+		.locator('summary', { hasText: /^Discovery(: | \(1\))/ })
+		.click();
 	await expect(
 		details(page).getByText(/^(Confirmed|Seen elsewhere|Not seen|Down, so not seen|Not checked)$/)
 	).toBeVisible();

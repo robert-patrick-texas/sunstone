@@ -100,7 +100,7 @@ describe('a problem', () => {
 		networks: NETWORKS,
 		began: null
 	};
-	const span = { at: '2026-12-15T16:30:00Z', since: '2026-12-14T16:30:00Z' };
+	const span = { at: '2026-12-15T16:30:00Z', since: '2026-12-14T16:30:00Z', wrong: {} };
 
 	it('says since when and its priority under its name', () => {
 		const lines = words({ problem, span });

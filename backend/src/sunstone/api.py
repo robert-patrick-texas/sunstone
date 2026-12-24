@@ -682,7 +682,10 @@ def create_app(
             }
             problems.append(RoutedProblem.model_validate({**dict(p), **routed}))
         return RoutedProblemList(
-            at=found.at, history_since=onsets.since, problems=problems
+            at=found.at,
+            history_since=onsets.since,
+            wrong=onsets.wrong,
+            problems=problems,
         )
 
     @app.post("/api/impact")

@@ -6301,6 +6301,31 @@
     "title": "OnCall",
     "description": "Who is on call for every team at a moment, and how to reach them."
    },
+   "Onset": {
+    "properties": {
+     "began": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Began"
+     },
+     "just_began": {
+      "type": "boolean",
+      "title": "Just Began",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Onset",
+    "description": "Since when something has been wrong, as far as events say."
+   },
    "Outage": {
     "properties": {
      "title": {
@@ -7698,6 +7723,14 @@
       "type": "string",
       "format": "date-time",
       "title": "History Since"
+     },
+     "wrong": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Onset"
+      },
+      "type": "object",
+      "title": "Wrong",
+      "default": {}
      },
      "problems": {
       "items": {

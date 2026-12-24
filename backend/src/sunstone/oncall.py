@@ -39,7 +39,7 @@ from pydantic import (
 from sunstone.across import NetworkImpact
 from sunstone.layouts import Center
 from sunstone.model import Link, LinkKind, Role, Topology, device_ends
-from sunstone.problems import Ack, Note, PersonName, Problem, ProblemKind
+from sunstone.problems import Ack, Note, Onset, PersonName, Problem, ProblemKind
 from sunstone.zones import DEFAULT_TIME_ZONE, TimeZone, Utc, renamed
 
 Id = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
@@ -726,6 +726,10 @@ class RoutedProblemList(_Record):
     history_since: datetime
     """How far back the source's events go: a problem with no ``began`` that
     did not just begin is older than this."""
+    wrong: dict[str, Onset] = {}
+    """Since when each device and link that is not as it should be has been
+    so, by device name or link id: also those with no problem of their own,
+    such as what is behind an outage, and those that are ignored."""
     problems: list[RoutedProblem]
 
 

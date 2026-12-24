@@ -26,6 +26,8 @@ from sunstone.problems import (
     Onset,
     Past,
     ProblemList,
+    Wrong,
+    all_wrong,
     current_failures,
     find_problems,
 )
@@ -61,6 +63,8 @@ class Moment:
     fixing: dict[str, list[NetworkImpact]]
     """What fixing each outage and link down would bring back to each named
     network, by problem id."""
+    wrong: dict[str, Wrong]
+    """Every device and link not as it should be, by name or id."""
 
 
 @dataclass(frozen=True)
@@ -71,6 +75,9 @@ class Onsets:
     """How far back the source's events go."""
     problems: dict[str, Onset]
     """By problem id."""
+    wrong: dict[str, Onset]
+    """Since when each device and link that is not as it should be has been
+    so, by name or id."""
 
 
 class Monitor:
@@ -146,6 +153,7 @@ class Monitor:
                 tunnels=tuple(state.tunnels),
                 status=self.statuses.report(at, view),
                 fixing=self.across.fixing(at, failures, state.tunnels, problems),
+                wrong=all_wrong(self.network, view),
             )
             self._moments[at] = found
             while len(self._moments) > KEPT_MOMENTS:
@@ -173,9 +181,13 @@ class Monitor:
                 self._onsets.move_to_end(at)
                 return found
         since = self._clock() - self.source.retention
-        problems = self.moment(at).problems.problems
+        moment = self.moment(at)
         past = Past(self.source.events(since, at))
-        found = Onsets(since, {p.id: past.problem(p) for p in problems})
+        found = Onsets(
+            since,
+            {p.id: past.problem(p) for p in moment.problems.problems},
+            {name: past.wrong(name, what) for name, what in moment.wrong.items()},
+        )
         with self._lock:
             self._onsets[at] = found
             while len(self._onsets) > KEPT_MOMENTS:

@@ -459,6 +459,56 @@ def _loads(network: Network, view: LiveView) -> list[Problem]:
     return problems
 
 
+@dataclass(frozen=True)
+class Wrong:
+    """How a device or a link is not as it should be."""
+
+    kind: ProblemKind
+    """The kind of problem it would be on its own; ``outage`` for a device
+    that is down."""
+    ends: tuple[str, ...] = ()
+    """For a link, the devices at its ends that are down, or not reporting."""
+
+
+def all_wrong(network: Network, view: LiveView) -> dict[str, Wrong]:
+    """Every device and link that is not as it should be in a snapshot.
+
+    Unlike the problems, also what is behind an outage, and what is ignored.
+
+    Args:
+        network: The topology.
+        view: The snapshot.
+
+    Returns:
+        What is wrong with each, by device name or link id.
+
+    Raises:
+        None
+    """
+    of: dict[Health, ProblemKind] = {
+        "down": "outage",
+        "degraded": "loss",
+        "nodata": "nodata",
+    }
+    health = {name: view.health(name) for name in network.names}
+    found = {name: Wrong(of[h]) for name, h in health.items() if h in of}
+    for link in network.topology.links:
+        state = view.link(link)
+        ends = [e.device for e in device_ends(link)]
+        if state.health == "down":
+            down = tuple(d for d in ends if health[d] == "down")
+            found[link.id] = Wrong("link-down", down)
+        elif state.health == "nodata":
+            # With every device at its ends answering, no one knows since when.
+            if silent := tuple(d for d in ends if health[d] == "nodata"):
+                found[link.id] = Wrong("nodata", silent)
+        elif state.util is not None and state.util >= HIGH_PCT:
+            found[link.id] = Wrong(
+                "congested" if state.util >= CRITICAL_PCT else "busy"
+            )
+    return found
+
+
 class Onset(_Record):
     """Since when something has been wrong, as far as events say."""
 
@@ -518,6 +568,32 @@ class Past:
             # event says so but the one that brought it back.
             began = back
         return Onset(began=began)
+
+    def wrong(self, name: str, what: Wrong) -> Onset:
+        """Since when a device or a link has not been as it should be.
+
+        Args:
+            name: The device's name, or the link's id.
+            what: What is wrong with it now.
+
+        Returns:
+            When that began. A link is down from when it went down itself or
+            a device at its end did, whichever was first, and gives no
+            readings from when the last device that read it stopped.
+
+        Raises:
+            None
+        """
+        if not what.ends:
+            return self.since(name, what.kind)
+        if what.kind == "nodata":
+            return _last([self.since(d, "nodata") for d in what.ends])
+        ends = [self.since(d, "outage") for d in what.ends]
+        if any(o.began is None for o in ends):
+            return next(o for o in ends if o.began is None)
+        own = self.since(name, "link-down").began
+        starts = [own, *(o.began for o in ends)]
+        return Onset(began=min(t for t in starts if t))
 
     def problem(self, problem: Problem) -> Onset:
         """Since when a problem has been there.

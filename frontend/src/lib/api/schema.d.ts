@@ -2632,6 +2632,19 @@ export interface components {
             };
         };
         /**
+         * Onset
+         * @description Since when something has been wrong, as far as events say.
+         */
+        Onset: {
+            /** Began */
+            began?: string | null;
+            /**
+             * Just Began
+             * @default false
+             */
+            just_began: boolean;
+        };
+        /**
          * Outage
          * @description Devices and links that went down together, and came back.
          */
@@ -3168,6 +3181,13 @@ export interface components {
              * Format: date-time
              */
             history_since: string;
+            /**
+             * Wrong
+             * @default {}
+             */
+            wrong: {
+                [key: string]: components["schemas"]["Onset"];
+            };
             /** Problems */
             problems: components["schemas"]["RoutedProblem"][];
         };

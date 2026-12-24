@@ -138,6 +138,7 @@ test('a site hidden from the map is counted in the legend and can be shown again
 	page
 }) => {
 	await searchFor(page, 'BHM');
+	await details(page).locator('summary', { hasText: 'Overrides' }).click();
 	await details(page).getByRole('button', { name: 'Override…' }).click();
 	const form = page.getByRole('form', { name: /^Override / });
 	await form.getByLabel('Kind').selectOption({ label: 'Hide from the map' });

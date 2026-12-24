@@ -11,6 +11,7 @@ Milestone 38 is not chosen yet.
 ### Next release
 
 - [x] Problems before their effects, from [the decisions](DECISIONS.md) of 2026-12-24: each problem says since when and who has it (`began` and `history_since` on `GET /api/problems`), its details follow the order of the work, the tabs of the lists stay in sight, and the top bar is one row with a **More** menu. On the wall display, nothing covers the states or the clock.
+- [x] The details of a link and of a site start with their state, from the same decisions: since when, load, and the last 24 hours for a link; the names of what is down for a site, its circuits, and its devices, worst first; the rest in parts that open. `GET /api/problems` gives `wrong`, since when each device and link that is not as it should be has been so.
 - [ ] TypeScript, held at 6.0.3. For 0.17.0, 7.1.2 failed again: svelte-check 4.8.2 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
 
 ## Not done yet

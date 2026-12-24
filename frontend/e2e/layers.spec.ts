@@ -9,6 +9,12 @@ const heading = (page: Page) => details(page).getByRole('heading', { level: 2 })
 const networkRow = (impact: Locator, name: string) =>
 	impact.getByRole('row').filter({ has: impact.page().getByRole('cell', { name, exact: true }) });
 
+/** Open a part of the details that folds; it stays open on the next of the same kind. */
+const openPart = (page: Page, name: string) =>
+	details(page)
+		.locator('summary', { hasText: new RegExp(`^${name}`) })
+		.click();
+
 async function searchFor(page: Page, text: string): Promise<void> {
 	await page.getByRole('combobox', { name: 'Search' }).fill(text);
 	await page.keyboard.press('Enter');
@@ -82,6 +88,7 @@ test('a transport lists its circuits, and a circuit names its transport', async 
 	await expect(details(page).getByRole('columnheader', { name: 'A side' })).toBeVisible();
 	await expect(details(page).getByRole('columnheader', { name: 'Z side' })).toBeVisible();
 	// What it is for at the edge, and what LLDP and CDP show across it.
+	await openPart(page, 'Connection');
 	await expect(details(page).getByText('Transit, Egress')).toBeVisible();
 	await expect(details(page).getByText("The provider's equipment")).toBeVisible();
 	await expect(details(page).getByRole('button', { name: 'INET' })).toBeVisible();
@@ -335,7 +342,7 @@ test('events keep to the networks chosen, and to a region', async ({ page }) => 
 
 test("a site's details give its status in each network there", async ({ page }) => {
 	await page.goto('/?live=1&select=site:DAL');
-	await expect(details(page).getByRole('heading', { name: /^Networks \(\d+\)$/ })).toBeVisible();
+	await openPart(page, 'Networks \\(\\d+\\)');
 	const table = details(page).locator('table.site-networks');
 	await expect(table.getByRole('row').first()).toContainText('Enterprise');
 	const grey = networkRow(table, 'grey');
@@ -385,6 +392,7 @@ test('a circuit says what it is for at the edge, and the IDs it goes by', async 
 	// A circuit with our CID, the carrier's, and a local carrier's at each side.
 	await searchFor(page, 'AUS-SAT-01');
 	await expect(heading(page)).toHaveText('aus-wan-01 – sat-wan-02');
+	await openPart(page, 'Connection');
 	const facts = details(page).locator('dd');
 	await expect(facts.filter({ hasText: 'AUS-SAT-01' })).toBeVisible();
 	await expect(facts.filter({ hasText: 'ME-502327' })).toBeVisible();
@@ -485,6 +493,7 @@ test('a port channel has a CID of its own, and MACsec on each member', async ({ 
 	await expect(members.getByRole('row')).toHaveCount(3);
 	await members.getByRole('row').filter({ hasText: 'DAL-IAD-01' }).click();
 	await expect(heading(page)).toHaveText('dal-wan-02 – iad-wan-02');
+	await openPart(page, 'Connection');
 	const facts = details(page).locator('dd');
 	await expect(facts.filter({ hasText: 'E-Line · VPWS' })).toBeVisible();
 	await expect(facts.filter({ hasText: 'DAL-IAD-PO01 · 2 members' })).toBeVisible();
@@ -547,6 +556,7 @@ test('a resource lists its members, and a circuit its priority and resources', a
 	// A member circuit: the enterprise's to answer for, at the default for its role.
 	await details(page).getByRole('button', { name: 'DAL-REN-01' }).click();
 	await expect(heading(page)).toHaveText('dal-wan-01 – Prairie REN');
+	await openPart(page, 'Connection');
 	await expect(details(page).getByText('Medium · open, by default')).toBeVisible();
 	await expect(details(page).getByRole('button', { name: 'Global Access' })).toBeVisible();
 });
@@ -554,6 +564,7 @@ test('a resource lists its members, and a circuit its priority and resources', a
 test("high is the admins' to set; access is low, its tenant's first", async ({ page }) => {
 	await searchFor(page, 'DAL-IAD-01');
 	await expect(heading(page)).toHaveText('dal-wan-02 – iad-wan-02');
+	await openPart(page, 'Connection');
 	await expect(details(page).getByText('High · set on the link')).toBeVisible();
 	await searchFor(page, 'DAL-C0022');
 	await expect(heading(page)).toHaveText('dal-gsw-01 – alpha-dal-1');
@@ -729,4 +740,76 @@ test('a replayed moment shows whole in the bar, beside another zone and long nam
 		// The names narrow, and the button still says them, and the count, in full.
 		await expect(names).toHaveAttribute('title', 'red-alpha, red-bravo: shown in every view');
 	}
+});
+
+test("a circuit's details start with its state, its load, and its last day", async ({ page }) => {
+	await page.setViewportSize({ width: 1351, height: 640 });
+	const { at, found } = await momentWith(
+		page,
+		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
+		(answer: { problems: { kind: string; target: { kind: string; ids?: string[] } }[] }) =>
+			answer.problems.find((p) => ['congested', 'busy'].includes(p.kind))?.target.ids?.[0]
+	);
+	await page.goto(
+		`/?live=1&at=${encodeURIComponent(at)}&select=links:${encodeURIComponent(found)}`
+	);
+	const panel = details(page).getByRole('region', { name: 'Selection' });
+	await expect(panel.getByText(/^\W*(Congested, 95%|Busy, 80%) or more$/)).toBeVisible();
+	await expect(panel.getByText(/^(Since |For more than |Just began)/)).toBeVisible();
+	// Its load each way, in figures.
+	await expect(panel.locator('dd b')).toHaveText([/^\d+%$/, /^\d+%$/]);
+	const chart = panel.locator('figure');
+	const { y, height } = (await chart.boundingBox())!;
+	expect(y + height).toBeLessThanOrEqual(600);
+	// Whom to call, then its two ends.
+	const top = async (part: Locator) => (await part.boundingBox())!.y;
+	expect(await top(panel.getByRole('heading', { name: 'On call' }))).toBeGreaterThan(y);
+	const ends = panel.getByRole('columnheader', { name: /^(A|Z|B) (side|end)$/ }).first();
+	expect(await top(ends)).toBeGreaterThan(
+		await top(panel.getByRole('heading', { name: 'On call' }))
+	);
+	// The rest is folded, each part with its count, and opens by keyboard.
+	const facts = panel.locator('summary', { hasText: /^Connection \(\d+\)$/ });
+	await expect(panel.getByText('Responsible')).toBeHidden();
+	await facts.press('Enter');
+	await expect(panel.getByText('Responsible')).toBeVisible();
+	await expect(panel.locator('summary').last()).toHaveText(/^Overrides/);
+});
+
+test("a site's details name what is down there, since when, and its circuits", async ({ page }) => {
+	// A whole branch down: the most names there can be above its circuits.
+	const { at, found } = await momentWith(
+		page,
+		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
+		(answer: {
+			problems: { title: string; target: { kind: string; id?: string }; lost: number }[];
+		}) => answer.problems.find((p) => p.title.endsWith(' cut off') && p.lost > 3)?.target.id
+	);
+	await page.goto(`/?live=1&at=${encodeURIComponent(at)}&select=site:${found}`);
+	const panel = details(page).getByRole('region', { name: 'Selection' });
+	const wrong = panel.getByRole('list', { name: 'Not as they should be' }).getByRole('listitem');
+	await expect(wrong).toHaveCount(3);
+	await expect(wrong.first()).toContainText(/Down · (Since |For more than |Just began)/);
+	const circuits = panel.locator('table.circuits');
+	for (const width of [1351, 1265]) {
+		await page.setViewportSize({ width, height: 640 });
+		const { y, height } = (await circuits.boundingBox())!;
+		expect(y + height).toBeLessThanOrEqual(600);
+		// Each circuit is one row, and nothing scrolls sideways.
+		for (const row of await circuits.locator('tbody tr').all()) {
+			expect((await row.boundingBox())!.height).toBeLessThan(30);
+		}
+		expect(await details(page).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+	}
+	await panel
+		.getByRole('button', { name: /^Show all \d+$/ })
+		.first()
+		.click();
+	expect(await wrong.count()).toBeGreaterThan(3);
+	// Its devices, worst first, each one press away and with its state in words.
+	const devices = panel.locator('ul.devices li');
+	await expect(devices.first().getByRole('img')).toHaveAccessibleName('Down');
+	const name = (await devices.first().getByRole('button').textContent())!.trim();
+	await devices.first().getByRole('button').click();
+	await expect(heading(page)).toHaveText(name);
 });

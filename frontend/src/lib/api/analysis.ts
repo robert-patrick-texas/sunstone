@@ -17,12 +17,17 @@ export type ProblemKind = Schemas['RoutedProblem']['kind'];
 /** A problem, with the team that owns it and where its page stands. */
 export type Problem = Omit<Schemas['RoutedProblem'], 'impact'> & { impact: Impact | null };
 
+/** Since when something has been wrong, as far as the source's events say. */
+export type Onset = Schemas['Onset'];
+
 /** The stretch of time the problems of one moment are dated in. */
 export interface ProblemSpan {
 	/** The moment they are the problems of. */
 	at: string;
 	/** How far back the source's history goes: a problem with no start is older. */
 	since: string;
+	/** Since when each device and link that is not as it should be has been so, by name or id. */
+	wrong: Record<string, Onset>;
 }
 
 /** What some failures do to the whole network, or to one named network. */
@@ -65,7 +70,7 @@ export async function fetchProblems(
 	const list = (await response.json()) as Schemas['RoutedProblemList'];
 	return {
 		problems: list.problems.map((p) => ({ ...p, impact: p.impact ? toImpact(p.impact) : null })),
-		span: { at: list.at, since: list.history_since }
+		span: { at: list.at, since: list.history_since, wrong: list.wrong }
 	};
 }
 

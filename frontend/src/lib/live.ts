@@ -137,6 +137,45 @@ export function linkLive(live: LiveIndex, link: Link): LinkLive {
 	return { health: 'ok', aToB, bToA, utilPct: Math.max(aToB ?? 0, bToA ?? 0) };
 }
 
+/** A link's state in a word, with the color of a device's health and a mark. */
+export interface LinkSays {
+	health: DeviceHealth;
+	/** In place of the health's own mark, for a load that is high. */
+	glyph?: string;
+	label: string;
+}
+
+/**
+ * What a link's state says: whether it is up, and whether its load is high.
+ *
+ * @param state - The link's state.
+ * @returns For example `Up`, `Busy, 80% or more`, or `No recent data`.
+ */
+export function linkSays({ health, utilPct }: LinkLive): LinkSays {
+	if (health !== 'ok') return { health, label: HEALTH_LABEL[health] };
+	const pct = utilPct ?? 0;
+	if (pct >= CRITICAL_PCT) {
+		return { health: 'down', glyph: '%', label: `Congested, ${CRITICAL_PCT}% or more` };
+	}
+	if (pct >= HIGH_PCT)
+		return { health: 'degraded', glyph: '%', label: `Busy, ${HIGH_PCT}% or more` };
+	return { health: 'up', label: HEALTH_LABEL.up };
+}
+
+/** How bad each health is, worst first, for lists that start with trouble. */
+const WORST: DeviceHealth[] = ['down', 'degraded', 'nodata', 'up', 'unmonitored'];
+
+/**
+ * Compare two healths, worst first.
+ *
+ * @param a - One health.
+ * @param b - The other.
+ * @returns Negative when `a` is worse.
+ */
+export function byWorst(a: DeviceHealth, b: DeviceHealth): number {
+	return WORST.indexOf(a) - WORST.indexOf(b);
+}
+
 /**
  * The state of several links drawn as one line (a LAG, or a site pair).
  *

@@ -369,17 +369,20 @@ def test_a_site_was_cut_off_when_the_handover_says_it_was(
     now = datetime(2026, 12, 24, 16, 0, tzinfo=UTC)
     client = TestClient(create_app(path, warm=False, now=lambda: now))
     # One router of the branch has been down for a while; now the other is too.
-    [cut] = [
-        p
-        for p in client.get("/api/problems").json()["problems"]
-        if p["title"].endswith(" cut off")
-    ]
+    found = client.get("/api/problems").json()
+    [cut] = [p for p in found["problems"] if p["title"].endswith(" cut off")]
     [outage] = [
         o
         for o in client.get("/api/handover").json()["outages"]
         if o["target"] == cut["target"] and o["end"] is None
     ]
     assert cut["began"] == outage["start"]
+    # So does each device behind it, which has no problem of its own.
+    [first, *_] = [d for d in cut["impact"]["cut_off"] if d in found["wrong"]]
+    assert found["wrong"][first] == {"began": cut["began"], "just_began": False}
+    state = client.get("/api/state").json()
+    down = {d["device"] for d in state["devices"] if d["status"] == "down"}
+    assert down <= set(found["wrong"])
 
 
 def test_a_load_that_just_rose_is_not_older_than_the_history(tmp_path: Path) -> None:

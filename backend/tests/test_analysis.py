@@ -12,7 +12,15 @@ from sunstone.live import (
     StateEvent,
 )
 from sunstone.model import Topology
-from sunstone.problems import LiveView, Onset, Past, Problem, find_problems
+from sunstone.problems import (
+    LiveView,
+    Onset,
+    Past,
+    Problem,
+    Wrong,
+    all_wrong,
+    find_problems,
+)
 
 AT = datetime(2026, 10, 27, 15, 0, tzinfo=UTC)
 WAN = {
@@ -349,3 +357,52 @@ def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> No
         saw(40, "loss", "a-core-01"),
     ]
     assert began(loss, events) == 40
+
+
+def test_what_is_wrong_takes_in_what_has_no_problem_of_its_own(
+    network: Network,
+) -> None:
+    lossy = Reachability(position="west", rtt_ms=9, loss_pct=4)
+    state = NetworkState(
+        source="test",
+        generated_at=AT,
+        positions=[],
+        devices=[
+            device("a-wan-01"),
+            device("b-core-01"),
+            device("a-core-01", reachability=[lossy]),
+            device("b-wan-01", stale=True),
+            # The branch: its router is down, and what hangs off it with it.
+            device("c-wan-01", status="down"),
+            device("c-acc-01", status="down"),
+        ],
+        interfaces=[reading("a-wan-01", "Hu1/0/1", out_pct=97)],
+    )
+    wrong = all_wrong(network, LiveView(state))
+    kinds = {name: w.kind for name, w in wrong.items() if "--" not in name}
+    assert kinds == {
+        "a-core-01": "loss",
+        "b-wan-01": "nodata",
+        "c-wan-01": "outage",
+        "c-acc-01": "outage",
+    }
+    assert wrong[CIRCUIT_TO_A] == Wrong("link-down", ("c-wan-01",))
+    [hot] = [w for w in wrong.values() if w.kind == "congested"]
+    assert hot.ends == ()
+    # Its reading would come from the end that stopped reporting.
+    silent = {w.ends for w in wrong.values() if w.kind == "nodata" and w.ends}
+    assert silent == {("b-wan-01",)}
+
+
+def test_a_link_is_down_since_it_or_a_device_at_its_end_went_down() -> None:
+    def since(events: list[StateEvent], *ends: str) -> Onset:
+        return Past(events).wrong(CIRCUIT_TO_A, Wrong("link-down", ends))
+
+    at = {m: AT - timedelta(minutes=60 - m) for m in (10, 20)}
+    cut = saw(10, "link-down", CIRCUIT_TO_A)
+    down = saw(20, "down", "c-wan-01")
+    assert since([cut]).began == at[10]
+    assert since([cut, down], "c-wan-01").began == at[10]
+    assert since([down], "c-wan-01").began == at[20]
+    # Down before the events begin, whatever its circuit did since.
+    assert since([cut], "c-wan-01") == Onset()

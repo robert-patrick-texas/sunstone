@@ -33,6 +33,17 @@ by a field a lock keeps (`locked`).
 
 	export { facts, locked, overridden };
 
+	/**
+	 * How many facts overrides and rules add to an object, as `facts` lists them.
+	 *
+	 * @param of - The object.
+	 * @returns Its other names together as one, its tags together as one, and each label.
+	 */
+	export function factCount(of: Target): number {
+		const others = aliases(of).filter((a) => a !== renameOf(of)?.value);
+		return (others.length ? 1 : 0) + (tagged(of).length ? 1 : 0) + labelled(of).length;
+	}
+
 	/** The rename that applies now on a target, if any. */
 	function renameOf(of: Target) {
 		return on(of).find((o) => o.kind === 'rename' && o.state === 'active');
@@ -123,12 +134,21 @@ by a field a lock keeps (`locked`).
 		targetKey,
 		type RuleDraft
 	} from './overrides.svelte.ts';
+	import Part from './Part.svelte';
 	import RuleForm from './RuleForm.svelte';
 	import { rememberName, ui } from './state.svelte.ts';
 	import { clock } from './time.svelte.ts';
 	import { compareNatural, isDeviceEnd, shortInterface } from './topology.ts';
 
-	const { of, index }: { of: Target; index: TopologyIndex } = $props();
+	const {
+		of,
+		index,
+		folded = false
+	}: {
+		of: Target;
+		index: TopologyIndex;
+		/** Whether it is one line that opens. */ folded?: boolean;
+	} = $props();
 	const uid = $props.id();
 
 	/**
@@ -146,6 +166,11 @@ by a field a lock keeps (`locked`).
 
 	const listed = $derived([...on(of), ...(of.kind === 'device' ? onPorts(of.id) : [])]);
 	const ruled = $derived(rulesOn(of));
+	/** Folded, the line says that there are rules too, as their own heading is inside. */
+	const title = $derived(
+		`Overrides${listed.length ? ` (${listed.length})` : ''}` +
+			(folded && ruled.length ? `, rules (${ruled.length})` : '')
+	);
 	const ports = $derived(of.kind === 'device' ? portsOf(of.id) : []);
 	const port = $derived(target('port', of.id, iface.trim()));
 
@@ -301,95 +326,96 @@ see an exported snippet that holds a $derived declaration. -->
 	</button>
 {/snippet}
 
-<h3>Overrides{listed.length ? ` (${listed.length})` : ''}</h3>
-{#each listed as o (o.id)}
-	<OverrideItem
-		{o}
-		{index}
-		withTarget={o.target.kind === 'port'}
-		onrule={likable(o) ? likeThis : undefined}
-	/>
-{/each}
-{#if step === 'object'}
-	<OverrideForm {of} {index} onmade={close} oncancel={close} />
-{:else if step === 'choose'}
-	<form class="port" aria-label="Choose a port" onsubmit={choose}>
-		<label>
-			Port
-			<input
-				bind:value={iface}
-				list="{uid}-ports"
-				required
-				maxlength="200"
-				placeholder="One of its interfaces, or type one"
-			/>
-		</label>
-		<datalist id="{uid}-ports">
-			{#each ports as p (p)}<option value={p}></option>{/each}
-		</datalist>
+<Part {title} {folded}>
+	{#each listed as o (o.id)}
+		<OverrideItem
+			{o}
+			{index}
+			withTarget={o.target.kind === 'port'}
+			onrule={likable(o) ? likeThis : undefined}
+		/>
+	{/each}
+	{#if step === 'object'}
+		<OverrideForm {of} {index} onmade={close} oncancel={close} />
+	{:else if step === 'choose'}
+		<form class="port" aria-label="Choose a port" onsubmit={choose}>
+			<label>
+				Port
+				<input
+					bind:value={iface}
+					list="{uid}-ports"
+					required
+					maxlength="200"
+					placeholder="One of its interfaces, or type one"
+				/>
+			</label>
+			<datalist id="{uid}-ports">
+				{#each ports as p (p)}<option value={p}></option>{/each}
+			</datalist>
+			<p class="actions">
+				<button type="submit">Next</button>
+				<button type="button" onclick={close}>Cancel</button>
+			</p>
+		</form>
+	{:else if step === 'port'}
+		<OverrideForm of={port} {index} onmade={close} oncancel={close} />
+	{:else if step === 'rule'}
+		<!-- Made afresh for each override it is like. -->
+		{#key making}
+			<RuleForm {index} preset={making?.preset} onmade={close} oncancel={close} />
+		{/key}
+	{:else}
 		<p class="actions">
-			<button type="submit">Next</button>
-			<button type="button" onclick={close}>Cancel</button>
+			<button onclick={() => start('object')}>Override…</button>
+			{#if of.kind === 'device'}
+				<button onclick={() => start('choose')}>Override a port…</button>
+			{/if}
 		</p>
-	</form>
-{:else if step === 'port'}
-	<OverrideForm of={port} {index} onmade={close} oncancel={close} />
-{:else if step === 'rule'}
-	<!-- Made afresh for each override it is like. -->
-	{#key making}
-		<RuleForm {index} preset={making?.preset} onmade={close} oncancel={close} />
-	{/key}
-{:else}
-	<p class="actions">
-		<button onclick={() => start('object')}>Override…</button>
-		{#if of.kind === 'device'}
-			<button onclick={() => start('choose')}>Override a port…</button>
-		{/if}
-	</p>
-{/if}
-{#if ruled.length}
-	<h3>Rules ({ruled.length})</h3>
-	{#each ruled as r (r.rule.id)}
-		{const out = $derived(r.excepted)}
-		<p class={['rule', { muted: r.how === 'overridden' }]}>
-			{#if out}
-				Rule {@render ruleLink(r.rule)} does not apply here
-				<span class="muted">· taken out by {out.by}, {clock(out.at)}</span>
-				<button
-					type="button"
-					disabled={busy}
-					aria-label="Apply here again: {r.rule.name}"
-					onclick={() => stand((by) => includeInRule(r.rule.id, of, by))}
-				>
-					Apply here again
-				</button>
-			{:else}
-				From rule {@render ruleLink(r.rule)}: {doesHere(r.rule)}{r.how === 'overridden'
-					? '; overridden here'
-					: ''}
-				{#if r.how === 'applies'}
+	{/if}
+	{#if ruled.length}
+		<h3>Rules ({ruled.length})</h3>
+		{#each ruled as r (r.rule.id)}
+			{const out = $derived(r.excepted)}
+			<p class={['rule', { muted: r.how === 'overridden' }]}>
+				{#if out}
+					Rule {@render ruleLink(r.rule)} does not apply here
+					<span class="muted">· taken out by {out.by}, {clock(out.at)}</span>
 					<button
 						type="button"
 						disabled={busy}
-						aria-label="Not here: {r.rule.name}"
-						onclick={() => stand((by) => exceptFromRule(r.rule.id, of, by))}
+						aria-label="Apply here again: {r.rule.name}"
+						onclick={() => stand((by) => includeInRule(r.rule.id, of, by))}
 					>
-						Not here
+						Apply here again
 					</button>
+				{:else}
+					From rule {@render ruleLink(r.rule)}: {doesHere(r.rule)}{r.how === 'overridden'
+						? '; overridden here'
+						: ''}
+					{#if r.how === 'applies'}
+						<button
+							type="button"
+							disabled={busy}
+							aria-label="Not here: {r.rule.name}"
+							onclick={() => stand((by) => exceptFromRule(r.rule.id, of, by))}
+						>
+							Not here
+						</button>
+					{/if}
 				{/if}
+			</p>
+		{/each}
+		{#if refusal}
+			<p class="notice t-message t-error" role="alert">{refusal.text}</p>
+			{#if refusal.name}
+				<label>
+					Your name
+					<input bind:value={ui.person} maxlength="64" autocomplete="name" />
+				</label>
 			{/if}
-		</p>
-	{/each}
-	{#if refusal}
-		<p class="notice t-message t-error" role="alert">{refusal.text}</p>
-		{#if refusal.name}
-			<label>
-				Your name
-				<input bind:value={ui.person} maxlength="64" autocomplete="name" />
-			</label>
 		{/if}
 	{/if}
-{/if}
+</Part>
 
 <style>
 	/* As the details panel's own headings, lists, and notes. */

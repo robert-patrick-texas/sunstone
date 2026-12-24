@@ -25,7 +25,7 @@ const outage: Problem = {
 };
 
 describe('the problems list', () => {
-	const span = { at: '2026-12-15T16:30:00Z', since: '2026-12-14T16:30:00Z' };
+	const span = { at: '2026-12-15T16:30:00Z', since: '2026-12-14T16:30:00Z', wrong: {} };
 	const words = (problem: Partial<Problem> = {}, status: StatusReport | null = null) =>
 		wordsOf(ProblemsPanel, {
 			index: layeredIndex(),

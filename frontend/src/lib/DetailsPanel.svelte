@@ -31,26 +31,15 @@ the local time there.
 	import { acknowledge, unacknowledge, type Window } from './api/operations.ts';
 	import { joinIncident, openIncident, type IncidentSummary } from './api/incidents.ts';
 	import { fetchHistory, type DeviceHistory, type InterfaceHistory } from './api/state.ts';
-	import type { Endpoint, FarEnd, Link } from './api/topology.ts';
+	import type { Link } from './api/topology.ts';
 	import type { StatusReport } from './api/status.ts';
-	import { linkHistory } from './history.ts';
-	import { phaseOf, span, windowsFor } from './maintenance.ts';
+	import { span } from './maintenance.ts';
 	import type { Impact } from './impact.ts';
-	import {
-		deviceHealth,
-		groupHealth,
-		HEALTH_LABEL,
-		linkLive,
-		type DeviceHealth,
-		type LiveIndex
-	} from './live.ts';
+	import { deviceHealth, HEALTH_LABEL, type LiveIndex } from './live.ts';
 	import { linksBetween, type PathResult } from './paths.ts';
 	import {
-		addFailure,
-		planMaintenance,
 		rememberName,
 		clearPath,
-		expandedSites,
 		select,
 		showDiscovery,
 		showNeighborhood,
@@ -58,58 +47,53 @@ the local time there.
 		topo,
 		ui,
 		isPhysical,
-		type AnySelection,
 		type Failure,
 		type Selection
 	} from './state.svelte.ts';
+	import {
+		beyondLink,
+		deviceLink,
+		follow,
+		healthBadge,
+		load,
+		loadAt,
+		planButton,
+		siteLink,
+		whatIf
+	} from './DetailParts.svelte';
 	import LayerDetails from './LayerDetails.svelte';
-	import { siteStatus, statusInk, statusOf } from './status.ts';
+	import LinkDetails from './LinkDetails.svelte';
+	import LinkNow from './LinkNow.svelte';
+	import LocalTime from './LocalTime.svelte';
+	import MaintenanceFor from './MaintenanceFor.svelte';
+	import ShowAll, { FOLD } from './ShowAll.svelte';
+	import SiteDetails from './SiteDetails.svelte';
+	import SiteNow from './SiteNow.svelte';
+	import { statusInk } from './status.ts';
 	import { layersOf } from './layers.ts';
-	import { term } from './terms.ts';
 	import DiscoveryFor from './DiscoveryFor.svelte';
-	import ConnectionFacts from './ConnectionFacts.svelte';
-	import { carriersOf, circuitsOf, idsOf, lagMembers, lagOf } from './connections.ts';
-	import { linkRating, PRIORITY_LABEL, ratingText } from './priorities.ts';
+	import { circuitsOf } from './connections.ts';
+	import { PRIORITY_LABEL } from './priorities.ts';
 	import OnCallFor from './OnCallFor.svelte';
-	import OverridesFor, {
-		deviceHidden,
-		facts,
-		linkHidden,
-		locked,
-		overridden
-	} from './OverridesFor.svelte';
-	import { named, shown, target, targetOf } from './overrides.svelte.ts';
+	import OverridesFor, { deviceHidden, facts, locked, overridden } from './OverridesFor.svelte';
+	import { named, shown, target } from './overrides.svelte.ts';
 	import PageButton from './PageButton.svelte';
 	import { answers } from './problem-kinds.ts';
 	import Routing from './Routing.svelte';
 	import { sinceWhen } from './since.ts';
-	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
-	import {
-		COLOR,
-		depthColor,
-		HEALTH_COLOR,
-		HEALTH_GLYPH,
-		ROLE_COLOR,
-		SERIES_COLOR,
-		utilColor
-	} from './theme.svelte.ts';
+	import { depthColor, HEALTH_COLOR, ROLE_COLOR, SERIES_COLOR } from './theme.svelte.ts';
 	import TimeChart from './TimeChart.svelte';
-	import { clock, zoneLabel, zoneName } from './time.svelte.ts';
+	import { clock } from './time.svelte.ts';
 	import {
-		cidOf,
 		compareNatural,
 		deviceEnds,
-		endLetters,
-		endName,
 		isDeviceEnd,
 		formatSpeed,
-		linkEnds,
 		linkName,
 		neighborsOf,
 		plural,
 		ROLE_LABEL,
-		ROLES,
 		shortInterface,
 		siteOf,
 		type TopologyIndex
@@ -168,16 +152,8 @@ the local time there.
 		status?: StatusReport | null;
 	} = $props();
 
-	const HEALTHS: DeviceHealth[] = ['down', 'degraded', 'nodata', 'up', 'unmonitored'];
-	const LINK_STATE: Record<string, string> = {
-		down: 'down',
-		nodata: 'no data',
-		unmonitored: 'not monitored'
-	};
 	/** Most groups of exposed devices a "what if" lists one by one. */
 	const MAX_GROUPS = 8;
-	/** Most rows of each of a problem's lists before it is asked for all of them. */
-	const FOLD = 5;
 	/** The lists of a problem shown whole, by the problem's id and the list's name. */
 	let whole = $state<Record<string, boolean>>({});
 
@@ -187,7 +163,6 @@ the local time there.
 	let incidentTitle = $derived(named(problem?.title ?? ''));
 	let incidentProblem = $state<string | null>(null);
 	const openIncidents = $derived(incidents.filter((i) => i.status !== 'closed'));
-	const RECENT_MS = 24 * 60 * 60_000;
 
 	async function ack(e: SubmitEvent, id: string): Promise<void> {
 		e.preventDefault();
@@ -228,17 +203,6 @@ the local time there.
 		}
 	}
 
-	/** Load on a link as seen leaving and entering one of its ends. */
-	function loadAt(l: LiveIndex, link: Link, end: Endpoint) {
-		const state = linkLive(l, link);
-		const fromA = link.a.device === end.device && link.a.interface === end.interface;
-		return {
-			health: state.health,
-			out: fromA ? state.aToB : state.bToA,
-			in: fromA ? state.bToA : state.aToB
-		};
-	}
-
 	function minutesAgo(iso: string): string {
 		return `${Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000))} min ago`;
 	}
@@ -263,21 +227,6 @@ the local time there.
 
 	// The zone of the site selected, or of the device's site, for its local time.
 	const local = $derived(siteZone(index, selection));
-	let localNow = $state(Date.now());
-
-	// Local time is to the minute, so it moves on at each minute.
-	$effect(() => {
-		if (!local) return;
-		let timer: ReturnType<typeof setTimeout>;
-		const tick = () => {
-			const ms = Date.now();
-			localNow = ms;
-			timer = setTimeout(tick, 60_000 - (ms % 60_000));
-		};
-		tick();
-		return () => clearTimeout(timer);
-	});
-
 	/** History is fetched again this often while the same device stays selected. */
 	const HISTORY_REFRESH_MS = 5 * 60_000;
 	const DOWN = $derived({ label: 'Down', color: HEALTH_COLOR.down });
@@ -388,12 +337,6 @@ the local time there.
 		return [...groups.values()].sort((x, y) => y.devices.length - x.devices.length);
 	}
 
-	/** Select a name in the panel; the click must not also reach its row, which selects the link. */
-	function follow(e: MouseEvent, target: AnySelection): void {
-		e.stopPropagation();
-		select(target, true);
-	}
-
 	/** Interfaces of `device` on the given links, with their LAG if bundled; none for a transport. */
 	function interfacesOf(links: Link[], device: string): string {
 		if (device.startsWith('transport:')) return '';
@@ -407,37 +350,7 @@ the local time there.
 		topo.scope = 'path';
 		ui.view = 'topology';
 	}
-
-	function siteWanLinks(code: string): { local: Endpoint; remote: FarEnd; link: Link }[] {
-		return (index.devicesBySite.get(code) ?? []).flatMap((d) =>
-			neighborsOf(index, d.name).filter(
-				(n) => !isDeviceEnd(n.remote) || siteOf(index, n.remote.device) !== code
-			)
-		);
-	}
 </script>
-
-{#snippet healthBadge(health: DeviceHealth, text: string)}
-	<span class={['health', { hollow: health === 'unmonitored' }]} style:--c={HEALTH_COLOR[health]}>
-		<i>{HEALTH_GLYPH[health]}</i>{text}
-	</span>
-{/snippet}
-
-{#snippet load(health: string, out: number | null, inbound: number | null)}
-	{#if health === 'ok' && out !== null && inbound !== null}
-		<i class="bar" style:background={utilColor(Math.max(out, inbound))}></i>{Math.round(out)}% / {Math.round(
-			inbound
-		)}%
-	{:else}
-		<span class="muted">{LINK_STATE[health] ?? '—'}</span>
-	{/if}
-{/snippet}
-
-{#snippet deviceLink(name: string)}
-	<button class="link" onclick={(e) => follow(e, { kind: 'device', id: name })}>
-		{shown(name)}
-	</button>
-{/snippet}
 
 {#snippet deviceNow(name: string)}
 	{#if live}
@@ -488,145 +401,30 @@ the local time there.
 	{/if}
 {/snippet}
 
-{#snippet siteNow(code: string)}
-	{#if live}
-		{const { counts } = $derived(
-			groupHealth(
-				live,
-				(index.devicesBySite.get(code) ?? []).map((d) => d.name)
-			)
-		)}
-		<p class="roles">
-			{#each HEALTHS as health (health)}
-				{#if counts[health]}
-					{@render healthBadge(health, `${counts[health]} ${HEALTH_LABEL[health]}`)}
-				{/if}
-			{/each}
-		</p>
-	{/if}
-{/snippet}
-
-{#snippet linkDay(link: Link)}
-	{const ends = $derived(endLetters([link]))}
-	{const own = $derived(deviceEnds(link).some((e) => e.device === historyDevice))}
-	{#if history}
-		{const series = $derived(linkHistory(history, link))}
-		{#if series}
-			<h3>Last 24 hours</h3>
-			<TimeChart
-				label="Load on the link over the last 24 hours, as seen from {shown(history.device)}"
-				start={Date.parse(history.start)}
-				step={history.step_s * 1000}
-				series={[
-					{ label: `${ends.a}→${ends.b}`, color: SERIES_COLOR[0], values: series.aToB },
-					{ label: `${ends.b}→${ends.a}`, color: SERIES_COLOR[1], values: series.bToA }
-				]}
-				unit="%"
-				max={100}
-				levels={[80, 95]}
-				strip={series.down.map((d) => (d ? DOWN : null))}
-				at={replayed}
-				onpick={replay}
-			/>
-		{/if}
-	{:else if historyProblem && own}
-		<p class="muted">History unavailable: {historyProblem}</p>
-	{/if}
-{/snippet}
-
-{#snippet linkNow(link: Link)}
-	{#if live}
-		{const ends = $derived(endLetters([link]))}
-		{const at = $derived(loadAt(live, link, link.a))}
-		<p>
-			{#if at.health === 'down'}
-				{@render healthBadge('down', 'Down')}
-			{:else}
-				Load {ends.a}→{ends.b} / {ends.b}→{ends.a}: {@render load(at.health, at.out, at.in)}
-			{/if}
-		</p>
-		{@render linkDay(link)}
-	{/if}
-{/snippet}
-
 {#snippet stateNow(item: Selection)}
 	{#if item.kind === 'device'}
 		{@render deviceNow(item.id)}
-	{:else if item.kind === 'site'}
-		{@render siteNow(item.id)}
-	{:else}
+	{:else if live && item.kind === 'site'}
+		{#key item.id}
+			<SiteNow {index} code={item.id} {live} {status} span={problemSpan} />
+		{/key}
+	{:else if live && item.kind === 'links'}
 		{#each item.ids.flatMap((id) => index.links.get(id) ?? []) as link (link.id)}
-			{@render linkNow(link)}
+			{const own = $derived(deviceEnds(link).some((e) => e.device === historyDevice))}
+			<LinkNow
+				{link}
+				{live}
+				span={problemSpan}
+				{history}
+				historyProblem={own ? historyProblem : null}
+			/>
 		{/each}
 	{/if}
 {/snippet}
 
 {#snippet showAll(count: number, list: string)}
 	{const key = $derived(`${problem?.id} ${list}`)}
-	{#if count > FOLD}
-		<p>
-			<button
-				class="link"
-				aria-expanded={whole[key] ?? false}
-				onclick={() => (whole[key] = !whole[key])}
-			>
-				{whole[key] ? `Show the first ${FOLD}` : `Show all ${count}`}
-			</button>
-		</p>
-	{/if}
-{/snippet}
-
-{#snippet localTime(zone: string)}
-	<dt>Local time</dt>
-	<dd>
-		{clock(new Date(localNow), zone)}
-		{zoneName(new Date(localNow), zone)} <span class="muted">· {zoneLabel(zone)}</span>
-	</dd>
-{/snippet}
-
-{#snippet siteLink(code: string)}
-	<button class="link" onclick={(e) => follow(e, { kind: 'site', id: code })}>{code}</button>
-{/snippet}
-
-{#snippet whatIf(item: Failure, label: string, adding = 'Add to what if')}
-	{const added = $derived(ui.whatIf.some((f) => JSON.stringify(f) === JSON.stringify(item)))}
-	<button disabled={added} onclick={() => addFailure($state.snapshot(item))}>
-		{added ? 'In what if' : ui.whatIf.length ? adding : label}
-	</button>
-{/snippet}
-
-{#snippet siteNetworks(code: string)}
-	{const { networksAt, slices } = $derived(layersOf(index))}
-	{const names = $derived(networksAt.get(code) ?? [])}
-	{#if names.length}
-		<h3>Networks ({names.length + (status ? 1 : 0)})</h3>
-		<table class="site-networks">
-			<tbody>
-				{#if status}
-					{const here = $derived(siteStatus(status.whole, code))}
-					<tr>
-						<td class="nowrap">{status.whole.name}</td>
-						<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
-						<td class="muted">{named(here.reason)}</td>
-					</tr>
-				{/if}
-				{#each names as name (name)}
-					{const now = $derived(statusOf(status, name))}
-					{const here = $derived(now ? siteStatus(now, code) : null)}
-					<tr onclick={() => select({ kind: 'network', id: name }, true)}>
-						<td class="nowrap">
-							<span class="dot depth" style:--depth={depthColor(slices.get(name)?.depth ?? 0)}
-							></span>{name}
-						</td>
-						{#if here}
-							<td class="nowrap" style:color={statusInk(here.status)}>{here.word}</td>
-							<td class="muted">{named(here.reason)}</td>
-						{/if}
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	{/if}
+	<ShowAll {count} bind:whole={() => whole[key] ?? false, (all) => (whole[key] = all)} />
 {/snippet}
 
 {#snippet acrossNetworks(networks: NetworkImpact[], fixing: boolean)}
@@ -687,33 +485,6 @@ the local time there.
 	</table>
 {/snippet}
 
-{#snippet planButton(item: Selection)}
-	<button onclick={() => planMaintenance([$state.snapshot(item)])}>Plan maintenance…</button>
-{/snippet}
-
-{#snippet maintenanceOf(item: Selection)}
-	{const now = $derived(Date.now())}
-	{const found = $derived(
-		windowsFor(index, windows, item).filter(
-			(w) => phaseOf(w, now) !== 'ended' || now - Date.parse(w.end) < RECENT_MS
-		)
-	)}
-	{#if found.length}
-		<h3>Maintenance ({found.length})</h3>
-		<ul class="windows">
-			{#each found as w (w.id)}
-				{const phase = $derived(phaseOf(w, now))}
-				<li>
-					<span class="phase {phase}">
-						{phase === 'open' ? 'Open now' : phase === 'upcoming' ? 'Coming up' : 'Ended'}
-					</span>
-					{w.title} <span class="muted">· {span(w)} · {w.by}</span>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-{/snippet}
-
 {#snippet consequences(i: Impact)}
 	{#if ui.whatIf.length === 0 && i.failed.devices.size}
 		{const down = $derived([...i.failed.devices].sort(compareNatural))}
@@ -754,31 +525,6 @@ the local time there.
 	{#if i.cutOff.size === 0 && i.exposed.size === 0}
 		<p>Nothing else is cut off, and every device keeps a second path to the core.</p>
 	{/if}
-{/snippet}
-
-{#snippet endpoint(end: FarEnd)}
-	{#if isDeviceEnd(end)}
-		{@render deviceLink(end.device)}
-		<span class="mono">{shortInterface(end.interface)}</span>
-		{#if end.lag}<span class="tag">{shortInterface(end.lag)}</span>{/if}
-	{:else}
-		{@render beyondLink(end)}
-		{#if 'external' in end && end.interface}<span class="mono">{end.interface}</span>{/if}
-	{/if}
-{/snippet}
-
-{#snippet beyondLink(end: FarEnd)}
-	{const target: AnySelection = $derived(
-		'transport' in end
-			? { kind: 'transport', id: end.transport }
-			: { kind: 'external', id: endName(end) }
-	)}
-	<button class="link" onclick={(e) => follow(e, target)}>
-		{'transport' in end ? end.transport : shown(endName(end))}
-	</button>
-	<span class="tag outside">
-		{'transport' in end ? term(index, 'transport') : term(index, 'external')}
-	</span>
 {/snippet}
 
 {#if selection || layer || path || ui.pathFrom || impact || problem || (ui.whatIf.length && whatIfProblem)}
@@ -1046,7 +792,7 @@ the local time there.
 								</dd>{/if}
 							{#if device.location}<dt>Location</dt>
 								<dd>{device.location} {@render locked(of, 'location')}</dd>{/if}
-							{#if local}{@render localTime(local.zone)}{/if}
+							{#if local}<LocalTime zone={local.zone} />{/if}
 							{#if device.priority}<dt>Priority</dt>
 								<dd>
 									{#if deviceHidden(index, device.name)}
@@ -1072,7 +818,7 @@ the local time there.
 							{@render planButton(selection)}
 						</p>
 						<OnCallFor {index} {oncall} {ownership} item={selection} />
-						{@render maintenanceOf(selection)}
+						<MaintenanceFor {index} {windows} item={selection} />
 						<DiscoveryFor {index} {comparison} {changes} item={selection} />
 						<OverridesFor {of} {index} />
 						<h3>Neighbors ({neighbors.length})</h3>
@@ -1101,7 +847,7 @@ the local time there.
 											<td>{@render deviceLink(n.remote.device)}</td>
 											<td class="mono">{shortInterface(n.remote.interface)}</td>
 										{:else}
-											<td>{@render beyondLink(n.remote)}</td>
+											<td>{@render beyondLink(n.remote, index)}</td>
 											<td class="mono">
 												{'external' in n.remote ? (n.remote.interface ?? '') : ''}
 											</td>
@@ -1136,200 +882,34 @@ the local time there.
 				{:else if selection.kind === 'site'}
 					{const site = $derived(index.sites.get(selection.id))}
 					{#if site}
-						{const devices = $derived(index.devicesBySite.get(site.code) ?? [])}
-						{const wan = $derived(siteWanLinks(site.code))}
-						{const of = $derived(target('site', site.code))}
-						<h2>{site.code} · {site.name}</h2>
-						{@render overridden(of)}
-						<SitePosition {site} />
-						{#if local}<dl>{@render localTime(local.zone)}</dl>{/if}
-						{@render facts(of)}
-						<p class="roles">
-							{#each ROLES as role (role)}
-								{const count = $derived(devices.filter((d) => d.role === role).length)}
-								{#if count}
-									<span class="role" style:--role={ROLE_COLOR[role]}>
-										{count}
-										{ROLE_LABEL[role]}
-									</span>
-								{/if}
-							{/each}
-						</p>
-						{#if !problemsOwn}{@render siteNow(site.code)}{/if}
-						<p class="actions">
-							<button
-								title="Show the site's devices in the hierarchy and topology views"
-								onclick={() =>
-									expandedSites.has(site.code)
-										? expandedSites.delete(site.code)
-										: expandedSites.add(site.code)}
-							>
-								{expandedSites.has(site.code) ? 'Collapse site' : 'Expand site'}
-							</button>
-							<button onclick={() => showNeighborhood({ kind: 'site', id: site.code })}>
-								Show neighborhood
-							</button>
-							{@render whatIf(selection, 'What if it fails?')}
-							{@render planButton(selection)}
-						</p>
-						<OnCallFor {index} {oncall} {ownership} item={selection} />
-						{@render maintenanceOf(selection)}
-						<DiscoveryFor {index} {comparison} {changes} item={selection} />
-						<OverridesFor {of} {index} />
-						{@render siteNetworks(site.code)}
-						<h3>Links to other sites ({wan.length})</h3>
-						<table>
-							<thead><tr><th>Local</th><th>Remote</th><th>Speed</th><th>Circuit</th></tr></thead>
-							<tbody>
-								{#each wan as n (n.link.id)}
-									<tr onclick={() => select({ kind: 'links', ids: [n.link.id] }, true)}>
-										<td>{@render endpoint(n.local)}</td>
-										<td>
-											{#if isDeviceEnd(n.remote)}{@render siteLink(
-													siteOf(index, n.remote.device)
-												)}{/if}
-											{@render endpoint(n.remote)}
-										</td>
-										<td>{formatSpeed(n.link.speed_mbps)}</td>
-										<td class="muted">
-											{n.link.circuit ? `${n.link.circuit.carrier} ${cidOf(n.link) ?? ''}` : ''}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-						<details>
-							<summary>Devices ({devices.length})</summary>
-							<ul class="devices">
-								{#each devices as d (d.name)}
-									<li>
-										<span class="dot" style:--role={ROLE_COLOR[d.role]}></span>{@render deviceLink(
-											d.name
-										)}
-									</li>
-								{/each}
-							</ul>
-						</details>
+						{#key site.code}
+							<SiteDetails
+								{index}
+								{site}
+								now={problemsOwn ? null : stateNow}
+								{live}
+								{status}
+								span={problemSpan}
+								{oncall}
+								{ownership}
+								{windows}
+								{comparison}
+								{changes}
+							/>
+						{/key}
 					{/if}
 				{:else}
-					{const links = $derived(selection.ids.flatMap((id) => index.links.get(id) ?? []))}
-					{const ends = $derived(endLetters(links))}
-					{const total = $derived(links.reduce((s, l) => s + l.speed_mbps, 0))}
-					{const of = $derived(targetOf(selection))}
-					{const only = $derived(links.length === 1 ? links[0] : undefined)}
-					{#if only}<p class="kind">Link</p>{/if}
-					<h2>{only ? named(linkEnds(only)) : `${links.length} links`}</h2>
-					{#if of}{@render overridden(of)}{/if}
-					<p class="muted">
-						{formatSpeed(total)} total capacity
-						{#if of}
-							{@render locked(of, 'speed_mbps', 'Speed')}
-							{@render locked(of, 'kind', 'Kind')}
-						{/if}
-					</p>
-					{#if of}{@render facts(of)}{/if}
-					{const carriers = $derived(links.length === 1 ? carriersOf(links[0]?.circuit) : [])}
-					<p class="actions">
-						{@render whatIf(
-							selection,
-							links.length === 1 ? 'What if it fails?' : 'What if they fail?'
-						)}
-						{#each carriers as carrier (carrier)}
-							{@render whatIf(
-								{ kind: 'carrier', id: carrier },
-								`What if ${carrier} fails?`,
-								`Add ${carrier} to what if`
-							)}
-						{/each}
-						{@render planButton(selection)}
-					</p>
-					<OnCallFor {index} {oncall} {ownership} item={selection} />
-					{@render maintenanceOf(selection)}
-					<DiscoveryFor {index} {comparison} {changes} item={selection} />
-					{#if of}<OverridesFor {of} {index} />{/if}
-					<table>
-						<thead>
-							<tr>
-								<th>{ends.a} {ends.word}</th><th>{ends.b} {ends.word}</th><th>Speed</th>
-								{#if live}<th
-										title="Percent of capacity, {ends.a} to {ends.b} and {ends.b} to {ends.a}"
-									>
-										{ends.a}→{ends.b} / {ends.b}→{ends.a}
-									</th>{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each links as link (link.id)}
-								<tr>
-									<td>{@render endpoint(link.a)}</td>
-									<td>{@render endpoint(link.b)}</td>
-									<td>
-										{formatSpeed(link.speed_mbps)}
-										{#if link.kind === 'wan'}<span class="tag wan">WAN</span>{/if}
-									</td>
-									{#if live}
-										{const at = $derived(loadAt(live, link, link.a))}
-										<td class="nowrap">{@render load(at.health, at.out, at.in)}</td>
-									{/if}
-								</tr>
-								{#if link.circuit && links.length > 1}
-									<tr class="sub">
-										<td colspan={live ? 4 : 3}>
-											{named(linkName(link))} · {link.circuit.carrier}
-										</td>
-									</tr>
-								{/if}
-							{/each}
-						</tbody>
-					</table>
-					{const channel = $derived(links[0] ? lagOf(index.topology, links[0]) : null)}
-					{const members = $derived(channel ? lagMembers(index.topology, channel) : [])}
-					{#if channel && links.length > 1 && members.every((m) => selection.ids.includes(m.id))}
-						{const lag = $derived(target('lag', channel.id))}
-						<h3>Port channel</h3>
-						{@render overridden(lag)}
-						<dl>
-							<dt>Channel</dt>
-							<dd>
-								{shown(channel.a.device)}
-								{shortInterface(channel.a.interface)} – {shown(channel.b.device)}
-								{shortInterface(channel.b.interface)}
-							</dd>
-							{#each idsOf(channel) as id (id.label)}<dt>{id.label}</dt>
-								<dd>
-									<span class="mono">{id.value}</span>
-									{#if id.field}{@render locked(lag, id.field)}{/if}
-								</dd>{/each}
-						</dl>
-						<table class="members">
-							<thead>
-								<tr><th>Member</th><th>CID</th><th>Carrier CID</th><th>Priority</th></tr>
-							</thead>
-							<tbody>
-								{#each members as m (m.id)}
-									{const rating = $derived(linkRating(index.topology, m))}
-									<tr onclick={() => select({ kind: 'links', ids: [m.id] }, true)}>
-										<td class="mono">{shortInterface(m.a.interface)}</td>
-										<td class="mono">{m.circuit?.enterprise_circuit_id ?? m.cable_id ?? ''}</td>
-										<td class="mono">{m.circuit?.carrier_circuit_id ?? ''}</td>
-										<td
-											title={linkHidden(index, m)
-												? 'Ignored · hidden from status here'
-												: named(ratingText(rating))}
-										>
-											{PRIORITY_LABEL[rating.priority]}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-						{@render facts(lag)}
-						<OverridesFor of={lag} {index} />
-					{/if}
-					{#if links.length === 1 && links[0]}
-						<ConnectionFacts {index} item={{ kind: 'link', link: links[0] }} />
-					{/if}
-					{#if only && !problemsOwn}{@render linkDay(only)}{/if}
+					<LinkDetails
+						{index}
+						item={selection}
+						now={problemsOwn ? null : stateNow}
+						{live}
+						{oncall}
+						{ownership}
+						{windows}
+						{comparison}
+						{changes}
+					/>
 				{/if}
 			</section>
 		{/if}
@@ -1378,14 +958,6 @@ the local time there.
 	}
 	.now h3 {
 		margin-top: 8px;
-	}
-	.windows {
-		margin: 4px 0;
-		padding: 0;
-		list-style: none;
-	}
-	.windows li {
-		margin: 3px 0;
 	}
 	.phase {
 		display: inline-block;
@@ -1466,10 +1038,6 @@ the local time there.
 		color: var(--ink-muted);
 		cursor: pointer;
 	}
-	.kind {
-		color: var(--ink-muted);
-		font-size: 12px;
-	}
 	h2 {
 		margin: 0 24px 6px 0;
 		font-size: 17px;
@@ -1512,11 +1080,6 @@ the local time there.
 	tbody tr:hover {
 		cursor: pointer;
 	}
-	tr.sub td {
-		color: var(--ink-muted);
-		font-size: 12px;
-		padding-top: 0;
-	}
 	.mono {
 		font-family: var(--font-mono);
 		font-size: 12px;
@@ -1537,10 +1100,6 @@ the local time there.
 		color: var(--wan);
 		border-color: var(--wan);
 	}
-	.tag.outside {
-		border-style: dashed;
-		border-color: var(--edge-neutral);
-	}
 	.role {
 		display: inline-block;
 		padding: 1px 6px;
@@ -1549,39 +1108,6 @@ the local time there.
 		color: var(--role);
 		font-size: 12px;
 		margin-right: 4px;
-	}
-	.roles {
-		margin: 8px 0;
-	}
-	.health {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin-right: 10px;
-	}
-	.health i {
-		display: inline-grid;
-		place-items: center;
-		width: 14px;
-		height: 14px;
-		border-radius: 50%;
-		background: var(--c);
-		color: var(--page);
-		font-style: normal;
-		font-size: 11px;
-		font-weight: 700;
-	}
-	.health.hollow i {
-		box-sizing: border-box;
-		background: none;
-		border: 1px solid var(--c);
-	}
-	.bar {
-		display: inline-block;
-		width: 8px;
-		height: 8px;
-		border-radius: 2px;
-		margin-right: 5px;
 	}
 	.nowrap {
 		white-space: nowrap;
@@ -1597,12 +1123,6 @@ the local time there.
 	}
 	.actions button {
 		white-space: nowrap;
-	}
-	.devices {
-		columns: 2;
-		list-style: none;
-		padding: 0;
-		margin: 6px 0;
 	}
 	.dot {
 		display: inline-block;
