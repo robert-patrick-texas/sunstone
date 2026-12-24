@@ -23,10 +23,11 @@ from sunstone.impact import Failures, Network
 from sunstone.live import StateSource, TunnelState
 from sunstone.problems import (
     LiveView,
+    Onset,
+    Past,
     ProblemList,
     current_failures,
     find_problems,
-    when_began,
 )
 from sunstone.status import Statuses, StatusReport
 
@@ -68,8 +69,8 @@ class Onsets:
 
     since: datetime
     """How far back the source's events go."""
-    began: dict[str, datetime]
-    """By problem id; a problem left out began before ``since``."""
+    problems: dict[str, Onset]
+    """By problem id."""
 
 
 class Monitor:
@@ -173,7 +174,8 @@ class Monitor:
                 return found
         since = self._clock() - self.source.retention
         problems = self.moment(at).problems.problems
-        found = Onsets(since, when_began(problems, self.source.events(since, at)))
+        past = Past(self.source.events(since, at))
+        found = Onsets(since, {p.id: past.problem(p) for p in problems})
         with self._lock:
             self._onsets[at] = found
             while len(self._onsets) > KEPT_MOMENTS:

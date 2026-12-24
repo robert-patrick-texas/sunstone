@@ -12,7 +12,7 @@ from sunstone.live import (
     StateEvent,
 )
 from sunstone.model import Topology
-from sunstone.problems import LiveView, find_problems, when_began
+from sunstone.problems import LiveView, Onset, Past, Problem, find_problems
 
 AT = datetime(2026, 10, 27, 15, 0, tzinfo=UTC)
 WAN = {
@@ -241,11 +241,52 @@ def saw(minute: int, kind: str, name: str) -> StateEvent:
     return StateEvent.model_validate({"at": at, "kind": kind, of: name})
 
 
-def minute(began: datetime | None) -> int | None:
-    return None if began is None else 60 - int((AT - began).total_seconds() // 60)
+def began(problem: Problem, events: list[StateEvent]) -> int | None:
+    """The minute a problem began, or None if before the events do."""
+    onset = Past(events).problem(problem)
+    assert not onset.just_began
+    if onset.began is None:
+        return None
+    return 60 - int((AT - onset.began).total_seconds() // 60)
 
 
-def test_an_outage_began_when_the_first_of_its_devices_went_down(
+JUST = Onset(just_began=True)
+
+
+def test_a_site_is_cut_off_when_the_last_of_its_routers_goes() -> None:
+    topology = Topology.model_validate(
+        {
+            "sites": [
+                {"code": "HUB", "name": "Hub", "latitude": 32.8, "longitude": -96.8},
+                {"code": "SAT", "name": "Branch", "latitude": 29.4, "longitude": -98.5},
+            ],
+            "devices": [
+                {"name": "hub-core-01", "site": "HUB", "role": "core"},
+                {"name": "sat-wan-01", "site": "SAT", "role": "wan-edge"},
+                {"name": "sat-wan-02", "site": "SAT", "role": "wan-edge"},
+                {"name": "sat-acc-01", "site": "SAT", "role": "access"},
+            ],
+            "links": [
+                link("sat-wan-01:Gi1", "hub-core-01:Gi1", 1_000, **WAN),
+                link("sat-wan-02:Gi1", "hub-core-01:Gi2", 1_000, **WAN),
+                link("sat-acc-01:Gi1", "sat-wan-01:Gi2"),
+                link("sat-acc-01:Gi2", "sat-wan-02:Gi2"),
+            ],
+        }
+    )
+    routers = [device(d, status="down") for d in ("sat-wan-01", "sat-wan-02")]
+    [outage] = problems_for(Network(topology), routers, [])
+    assert outage.title == "SAT cut off"
+    # The first to go left the site with one way out, which is not cut off.
+    events = [saw(10, "down", "sat-wan-02"), saw(45, "down", "sat-wan-01")]
+    assert began(outage, events) == 45
+    # Down since before the events begin, it is older than the other.
+    assert began(outage, events[1:]) == 45
+    # One that came back in the last step and is down again now.
+    assert Past([*events, saw(50, "up", "sat-wan-01")]).problem(outage) == JUST
+
+
+def test_an_outage_began_when_the_device_at_its_edge_went_down(
     network: Network,
 ) -> None:
     [outage] = problems_for(network, [device("c-wan-01", status="down")], [])
@@ -259,11 +300,11 @@ def test_an_outage_began_when_the_first_of_its_devices_went_down(
         saw(10, "down", "c-wan-01"),
         saw(15, "down", "c-acc-01"),
     ]
-    assert minute(when_began([outage], events)[outage.id]) == 10
+    assert began(outage, events) == 10
     # Reported down with no event that says so: down before the events begin,
     # whatever happened behind it since.
-    assert when_began([outage], events[-1:]) == {}
-    assert when_began([outage], []) == {}
+    assert began(outage, events[-1:]) is None
+    assert began(outage, []) is None
 
 
 def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> None:
@@ -275,7 +316,7 @@ def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> No
     assert down.kind == "link-down"
     # Busy for a while before it went down is not down.
     events = [saw(5, "busy", CIRCUIT_TO_A), saw(20, "link-down", CIRCUIT_TO_A)]
-    assert minute(when_began([down], events)[down.id]) == 20
+    assert began(down, events) == 20
 
     [busy] = problems_for(
         network,
@@ -286,12 +327,16 @@ def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> No
     # Passing 95% does not start it again; coming back from down does, and the
     # source gives no event for a load that stayed as it was.
     events = [saw(5, "busy", CIRCUIT_TO_A), saw(9, "congested", CIRCUIT_TO_A)]
-    assert minute(when_began([busy], events)[busy.id]) == 5
+    assert began(busy, events) == 5
     events += [saw(20, "link-down", CIRCUIT_TO_A), saw(30, "link-up", CIRCUIT_TO_A)]
-    assert minute(when_began([busy], events)[busy.id]) == 30
-    assert minute(when_began([busy], events[-1:])[busy.id]) == 30
+    assert began(busy, events) == 30
+    assert began(busy, events[-1:]) == 30
+    # Events come in steps. Normal at the last one and busy now, it began since:
+    # it is not older than the events, though none says when it began.
     ended = [saw(5, "busy", CIRCUIT_TO_A), saw(9, "load-normal", CIRCUIT_TO_A)]
-    assert when_began([busy], ended) == {}
+    assert Past(ended).problem(busy) == JUST
+    assert Past([*events, saw(40, "load-normal", CIRCUIT_TO_A)]).problem(busy) == JUST
+    assert began(busy, []) is None
 
     lossy = Reachability(position="west", rtt_ms=9, loss_pct=4)
     [loss] = problems_for(network, [device("a-core-01", reachability=[lossy])], [])
@@ -303,4 +348,4 @@ def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> No
         saw(20, "up", "a-core-01"),
         saw(40, "loss", "a-core-01"),
     ]
-    assert minute(when_began([loss], events)[loss.id]) == 40
+    assert began(loss, events) == 40

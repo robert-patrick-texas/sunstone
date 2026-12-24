@@ -713,7 +713,10 @@ class RoutedProblem(Problem):
     (outages and links down only)."""
     began: datetime | None = None
     """When it began, from the source's events; None if no event says, so it
-    began before the source's history does."""
+    began before the source's history does, unless it just began."""
+    just_began: bool = False
+    """The source's last event about it says that it ended, so it began again
+    since; no event says when yet."""
 
 
 class RoutedProblemList(_Record):
@@ -721,8 +724,8 @@ class RoutedProblemList(_Record):
 
     at: datetime
     history_since: datetime
-    """How far back the source's events go: a problem with no ``began`` is
-    older than this."""
+    """How far back the source's events go: a problem with no ``began`` that
+    did not just begin is older than this."""
     problems: list[RoutedProblem]
 
 

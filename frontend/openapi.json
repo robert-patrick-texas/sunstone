@@ -7665,6 +7665,11 @@
        }
       ],
       "title": "Began"
+     },
+     "just_began": {
+      "type": "boolean",
+      "title": "Just Began",
+      "default": false
      }
     },
     "additionalProperties": false,

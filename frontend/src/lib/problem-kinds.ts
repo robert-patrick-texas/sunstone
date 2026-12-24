@@ -5,7 +5,7 @@
  * networks chosen.
  */
 import type { Problem, ProblemKind } from './api/analysis.ts';
-import { CRITICAL_PCT, HIGH_PCT, type DeviceHealth } from './live.ts';
+import { CRITICAL_PCT, deviceHealth, HIGH_PCT, type DeviceHealth, type LiveIndex } from './live.ts';
 import { NO_REGION, type Scope } from './scope.ts';
 import { siteOf, type TopologyIndex } from './topology.ts';
 
@@ -35,6 +35,25 @@ export const MARK: Record<ProblemKind, { health: DeviceHealth; glyph: string }> 
 /** 0 for a problem no one is on, 1 acknowledged, 2 accounted for by planned work. */
 export function handling(p: Problem): number {
 	return p.planned.length ? 2 : p.ack ? 1 : 0;
+}
+
+/**
+ * That devices of an outage answer all the same. An outage is what the core
+ * cannot reach over the documented links that are up; a device can answer the
+ * collectors over a way nobody documented.
+ *
+ * @param live - Live index.
+ * @param problem - The problem.
+ * @returns A sentence for its state now, or null if it is no outage or none answers.
+ */
+export function answers(live: LiveIndex, problem: Problem): string | null {
+	if (problem.kind !== 'outage' || !problem.impact) return null;
+	const devices = [...problem.impact.failed.devices, ...problem.impact.cutOff];
+	const n = devices.filter((d) => ['up', 'degraded'].includes(deviceHealth(live, d))).length;
+	if (n === 0) return null;
+	const who = devices.length === 1 ? 'It answers' : `${n} of its ${devices.length} devices answer`;
+	const them = devices.length === 1 ? 'it' : 'them';
+	return `${who} the collectors, but every documented path to ${them} from the core is down.`;
 }
 
 /** How the side panel groups problems. */

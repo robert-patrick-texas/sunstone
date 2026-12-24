@@ -80,6 +80,7 @@ the local time there.
 	} from './OverridesFor.svelte';
 	import { named, shown, target, targetOf } from './overrides.svelte.ts';
 	import PageButton from './PageButton.svelte';
+	import { answers } from './problem-kinds.ts';
 	import Routing from './Routing.svelte';
 	import { sinceWhen } from './since.ts';
 	import SitePosition from './SitePosition.svelte';
@@ -256,6 +257,9 @@ the local time there.
 			selection !== null &&
 			writeItem(selection) === writeItem(problem.target)
 	);
+
+	/** That a device of an outage answers all the same, which the core reaches over no documented path. */
+	const answering = $derived(live && problem ? answers(live, problem) : null);
 
 	// The zone of the site selected, or of the device's site, for its local time.
 	const local = $derived(siteZone(index, selection));
@@ -975,6 +979,7 @@ the local time there.
 					{#if live}
 						<div class="now" role="group" aria-label="State now">
 							{@render stateNow(problem.target)}
+							{#if answering}<p>{answering}</p>{/if}
 						</div>
 					{/if}
 					<Routing {index} {problem} {oncall} {onchange} />

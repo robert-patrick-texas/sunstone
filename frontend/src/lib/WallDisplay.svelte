@@ -4,9 +4,10 @@ The NOC wall display, for a screen no one sits at. A bar across the top
 gives the time, how fresh live state is, how many problems no one is on
 yet, high priority and of each kind, and the networks and resources
 degraded or offline; below it, the views show in turn an overview of the
-network, with a small label under the bar, then each of those problems close up, high
-priority first and marked so, with a large caption saying where it is and
-who is on call for it, and a bar showing how long until the next. Moving
+network, named in the bar so nothing covers it, then each of those problems
+close up, high priority first and marked so, with a large caption saying
+where it is and who is on call for it; and a line showing how long until the
+next. Moving
 the mouse shows controls; Space pauses, the arrow keys step, and Escape
 leaves.
 -->
@@ -164,9 +165,26 @@ leaves.
 
 <svelte:window onkeydown={onkey} onmousemove={wake} />
 
+{#snippet progress()}
+	{#key shownAt}
+		<span
+			class="progress"
+			style:animation-duration="{ui.wall.dwell}s"
+			style:animation-play-state={ui.wall.paused ? 'paused' : 'running'}
+		></span>
+	{/key}
+{/snippet}
+
 <div class="bar">
 	<span class="brand">
-		<img src={asset('favicon.svg')} alt="" width="26" height="26" />Sunstone
+		<span class="name">
+			<img src={asset('favicon.svg')} alt="" width="26" height="26" />Sunstone
+		</span>
+		<span aria-live="polite">
+			{#if slide?.kind === 'overview'}
+				<span class="showing">{slide.label}{@render progress()}</span>
+			{/if}
+		</span>
 	</span>
 	<span class="counts" aria-live="polite">
 		{#if counts.kinds.length === 0}<span class="clear">No open problems</span>{/if}
@@ -219,47 +237,27 @@ leaves.
 
 <!-- Under the bar, however many rows it takes: nothing here covers a state or the clock. -->
 <div class="under">
-	{#if slide}
-		<div
-			class={[
-				'caption',
-				{
-					overview: slide.kind === 'overview',
-					high: slide.kind === 'problem' && slide.problem.priority === 'high'
-				}
-			]}
-			aria-live="polite"
-		>
-			{#if slide.kind === 'overview'}
-				<p class="what">{slide.label}</p>
-			{:else}
-				<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
-				<p class="what">
-					<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
-						{MARK[slide.problem.kind].glyph}
-					</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
-						slide.problem.title
-					)}
+	{#if slide?.kind === 'problem'}
+		<div class={['caption', { high: slide.problem.priority === 'high' }]} aria-live="polite">
+			<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
+			<p class="what">
+				<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
+					{MARK[slide.problem.kind].glyph}
+				</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
+					slide.problem.title
+				)}
+			</p>
+			{#if slide.problem.detail}<p class="detail">{named(slide.problem.detail)}</p>{/if}
+			{const team = $derived(oncall?.teams.find((t) => t.id === slide.problem.team))}
+			{#if oncall && team}
+				{const paging = $derived(slide.problem.paging)}
+				<p class="detail">
+					{team.name} · on call {personOf(oncall, team.now.primary).name}{paging && !paging.stopped
+						? ' · paged'
+						: ''}
 				</p>
-				{#if slide.problem.detail}<p class="detail">{named(slide.problem.detail)}</p>{/if}
-				{const team = $derived(oncall?.teams.find((t) => t.id === slide.problem.team))}
-				{#if oncall && team}
-					{const paging = $derived(slide.problem.paging)}
-					<p class="detail">
-						{team.name} · on call {personOf(oncall, team.now.primary).name}{paging &&
-						!paging.stopped
-							? ' · paged'
-							: ''}
-					</p>
-				{/if}
 			{/if}
-			{#key shownAt}
-				<div
-					class="progress"
-					style:animation-duration="{ui.wall.dwell}s"
-					style:animation-play-state={ui.wall.paused ? 'paused' : 'running'}
-				></div>
-			{/key}
+			{@render progress()}
 		</div>
 	{/if}
 
@@ -289,10 +287,22 @@ leaves.
 		font-size: 20px;
 	}
 	.brand {
+		flex: none;
+	}
+	.name {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		font-weight: 600;
+	}
+	/* The view shown now, with how long until the next under it. */
+	.showing {
+		display: block;
+		margin-top: 4px;
+		font-size: 16px;
+	}
+	.showing .progress {
+		margin: 3px 0 0;
 	}
 	.counts {
 		display: flex;
@@ -369,18 +379,6 @@ leaves.
 	.under {
 		position: relative;
 	}
-	/* An overview needs the whole screen; its label sits small at the top. */
-	.caption.overview {
-		position: absolute;
-		top: 8px;
-		bottom: auto;
-		min-width: 0;
-		padding: 6px 16px 0;
-	}
-	.caption.overview .what {
-		font-size: 18px;
-		font-weight: normal;
-	}
 	.which {
 		color: var(--ink-muted);
 		font-size: 15px;
@@ -402,6 +400,7 @@ leaves.
 		font-size: 18px;
 	}
 	.progress {
+		display: block;
 		height: 4px;
 		margin: 10px -22px 0;
 		background: var(--action);

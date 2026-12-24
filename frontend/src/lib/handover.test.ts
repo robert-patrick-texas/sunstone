@@ -108,6 +108,7 @@ describe('standing', () => {
 		urgency: 'high',
 		priority: 'medium',
 		paging: null,
+		just_began: false,
 		networks: []
 	} as Problem;
 

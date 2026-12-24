@@ -117,19 +117,22 @@ says how deep it sits. A network's name selects it.
 </div>
 
 <style>
+	/* Two long names would push the header past its row: they narrow, and its badge stays. */
 	.menu {
 		position: relative;
+		flex: 0 1 auto;
+		min-width: 90px;
 	}
-	/* Two long names would push the header past its row. */
 	.menu > button {
+		display: flex;
+		align-items: center;
+		max-width: 100%;
 		white-space: nowrap;
 	}
 	.label {
-		display: inline-block;
 		max-width: 130px;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		vertical-align: bottom;
 	}
 	.popover {
 		position: absolute;

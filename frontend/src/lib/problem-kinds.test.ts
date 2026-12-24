@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { NetworkImpact, Problem } from './api/analysis.ts';
-import { grouped, inScope, problemSite, stepProblem, type ProblemView } from './problem-kinds.ts';
+import { indexState } from './live.ts';
+import {
+	answers,
+	grouped,
+	inScope,
+	problemSite,
+	stepProblem,
+	type ProblemView
+} from './problem-kinds.ts';
 import { scopeOf } from './scope.ts';
 import { layeredIndex } from './test-fixture.ts';
 
@@ -20,6 +28,7 @@ function problem(id: string, kind: Problem['kind'], extra: Partial<Problem> = {}
 		urgency: 'high',
 		priority: 'medium',
 		paging: null,
+		just_began: false,
 		networks: [],
 		...extra
 	};
@@ -41,6 +50,50 @@ describe('grouped', () => {
 			['link-down', ['d']],
 			['busy', ['c']]
 		]);
+	});
+});
+
+describe('answers', () => {
+	const at = '2026-10-27T15:00:00Z';
+	const live = indexState({
+		source: 'test',
+		generated_at: at,
+		positions: [],
+		interfaces: [],
+		tunnels: [],
+		devices: ['up', 'also-up', 'down'].map((device) => ({
+			device,
+			status: device === 'down' ? 'down' : 'up',
+			observed_at: at,
+			stale: false,
+			reachability: []
+		}))
+	});
+	const outage = (devices: string[], cutOff: string[], kind: Problem['kind'] = 'outage') =>
+		answers(
+			live,
+			problem('x', kind, {
+				impact: {
+					failed: { devices: new Set(devices), links: new Set() },
+					cutOff: new Set(cutOff),
+					exposed: new Map(),
+					tunnels: new Set()
+				}
+			})
+		);
+
+	it('says so when a device that the core cannot reach answers', () => {
+		expect(outage([], ['up'])).toBe(
+			'It answers the collectors, but every documented path to it from the core is down.'
+		);
+		expect(outage(['down'], ['up', 'also-up', 'unwatched'])).toBe(
+			'2 of its 4 devices answer the collectors, but every documented path to them from the core is down.'
+		);
+	});
+
+	it('says nothing when none answers, or of another kind of problem', () => {
+		expect(outage(['down'], ['unwatched'])).toBeNull();
+		expect(outage([], ['up'], 'link-down')).toBeNull();
 	});
 });
 

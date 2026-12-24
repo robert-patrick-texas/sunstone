@@ -88,24 +88,29 @@ view; clicking it again stops showing the impact.
 </script>
 
 <section aria-label="Problems" bind:this={list}>
-	{#if problems.length > 0}
-		<div class="by" role="group" aria-label="Group problems">
-			<button aria-pressed={ui.problemsBy === 'kind'} onclick={() => (ui.problemsBy = 'kind')}>
-				By kind
-			</button>
-			<button aria-pressed={ui.problemsBy === 'region'} onclick={() => (ui.problemsBy = 'region')}>
-				By region
-			</button>
-		</div>
-	{/if}
-	{#if problems.length === elsewhere}
-		<p class="muted">
-			{scope.networks.length ? `No problems in ${scope.networks.join(' or ')}` : 'Nothing wrong'}
-			{ui.at ? 'at this moment' : 'in the latest snapshot'}.
-		</p>
-	{:else}
-		<p class="muted">Click one to see it and what it affects.</p>
-	{/if}
+	<div class="head">
+		{#if problems.length > 0}
+			<div class="by" role="group" aria-label="Group problems">
+				<button aria-pressed={ui.problemsBy === 'kind'} onclick={() => (ui.problemsBy = 'kind')}>
+					By kind
+				</button>
+				<button
+					aria-pressed={ui.problemsBy === 'region'}
+					onclick={() => (ui.problemsBy = 'region')}
+				>
+					By region
+				</button>
+			</div>
+		{/if}
+		{#if problems.length === elsewhere}
+			<p class="muted">
+				{scope.networks.length ? `No problems in ${scope.networks.join(' or ')}` : 'Nothing wrong'}
+				{ui.at ? 'at this moment' : 'in the latest snapshot'}.
+			</p>
+		{:else}
+			<p class="muted">Click one to see its effects.</p>
+		{/if}
+	</div>
 	{#if elsewhere > 0}
 		<p class="muted">{elsewhere} not in {scope.networks.join(' or ')}.</p>
 	{/if}
@@ -218,7 +223,7 @@ view; clicking it again stops showing the impact.
 
 <style>
 	h3 {
-		margin: 14px 4px 4px;
+		margin: 10px 4px 4px;
 		font-size: 12px;
 		font-weight: normal;
 		color: var(--ink-muted);
@@ -230,10 +235,17 @@ view; clicking it again stops showing the impact.
 		color: var(--ink-muted);
 		font-size: 12px;
 	}
+	/* One row, so the first problem starts as high as it can. */
+	.head {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin: 0 0 4px 4px;
+	}
 	.by {
 		display: flex;
+		flex: none;
 		gap: 4px;
-		margin: 0 4px 8px;
 	}
 	.by button {
 		padding: 1px 8px;

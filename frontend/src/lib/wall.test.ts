@@ -18,6 +18,7 @@ function problem(id: string, kind: Problem['kind'], extra: Partial<Problem> = {}
 		urgency: 'high',
 		priority: 'medium',
 		paging: null,
+		just_began: false,
 		networks: [],
 		...extra
 	};

@@ -64,6 +64,7 @@ function problem(id: string, extra: Partial<Problem> = {}): Problem {
 		urgency: 'high',
 		priority: 'medium',
 		paging: null,
+		just_began: false,
 		networks: [],
 		...extra
 	};

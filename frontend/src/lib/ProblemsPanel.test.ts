@@ -20,6 +20,7 @@ const outage: Problem = {
 	urgency: 'high',
 	priority: 'high',
 	paging: null,
+	just_began: false,
 	networks: []
 };
 

@@ -21,7 +21,7 @@ position is degraded; a link takes its state from whichever end reports.
 
 import math
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
@@ -459,73 +459,99 @@ def _loads(network: Network, view: LiveView) -> list[Problem]:
     return problems
 
 
-def when_began(
-    problems: Sequence[Problem], events: Sequence[StateEvent]
-) -> dict[str, datetime]:
-    """When each problem began, from the source's events.
+class Onset(_Record):
+    """Since when something has been wrong, as far as events say."""
 
-    Args:
-        problems: The problems at a moment.
-        events: Everything the source saw up to that moment, oldest first.
+    began: datetime | None = None
+    """When it began; None if no event says."""
+    just_began: bool = False
+    """The last event about it says that it ended, so it began again since: a
+    source reports events in steps, and state at any moment. Without this and
+    ``began``, it began before the events do."""
 
-    Returns:
-        The time by problem id. One of several devices counts from the first
-        of them. A problem no event gives a start for is left out: it began
-        before the events do.
 
-    Raises:
-        None
-    """
-    seen: dict[str, list[StateEvent]] = {}
-    for e in events:
-        if name := e.device or e.link:
-            seen.setdefault(name, []).append(e)
+class Past:
+    """What the source's events up to a moment say of each device and link."""
 
-    def onset(name: str, kind: ProblemKind) -> datetime | None:
+    def __init__(self, events: Sequence[StateEvent]) -> None:
+        """Index the events.
+
+        Args:
+            events: Everything the source saw up to the moment, oldest first.
+
+        Raises:
+            None
+        """
+        self._seen: dict[str, list[StateEvent]] = {}
+        for e in events:
+            if name := e.device or e.link:
+                self._seen.setdefault(name, []).append(e)
+
+    def since(self, name: str, kind: ProblemKind) -> Onset:
+        """Since when a device or a link has been wrong in one way.
+
+        Args:
+            name: The device's name, or the link's id.
+            kind: What is wrong with it now.
+
+        Returns:
+            When that began.
+
+        Raises:
+            None
+        """
         begins, ends = _BEGAN[kind]
-        start: datetime | None = None
-        for e in seen.get(name, ()):
+        began: datetime | None = None
+        ended = False
+        back: datetime | None = None
+        for e in self._seen.get(name, ()):
             if e.kind in begins:
-                start = start or e.at
+                began, ended = began or e.at, False
             elif e.kind in ends:
-                start = None
-        return start
+                began, ended = None, True
+            elif e.kind == "link-up":
+                back = e.at
+        if ended:
+            return Onset(just_began=True)
+        if kind in ("busy", "congested") and back and (not began or back > began):
+            # A link still loaded when it comes back up starts again, and no
+            # event says so but the one that brought it back.
+            began = back
+        return Onset(began=began)
 
-    found: dict[str, datetime] = {}
-    for p in problems:
-        if p.kind == "outage":
-            began = _outage_began(p, onset)
-        elif isinstance(p.target, LinksCenter):
-            [link] = p.target.ids
-            began = onset(link, p.kind)
-            if p.kind in ("busy", "congested"):
-                # A link still loaded when it comes back up starts again, and
-                # no event says so but the one that brought it back.
-                back = [e.at for e in seen.get(link, ()) if e.kind == "link-up"]
-                began = max((t for t in (began, *back) if t), default=None)
-        else:
-            began = onset(p.target.id, p.kind)
-        if began is not None:
-            found[p.id] = began
-    return found
+    def problem(self, problem: Problem) -> Onset:
+        """Since when a problem has been there.
+
+        Args:
+            problem: The problem.
+
+        Returns:
+            When it began. An outage began when what it is about was cut off:
+            when the last of the devices at its edge went down.
+
+        Raises:
+            None
+        """
+        if problem.impact and problem.kind == "outage":
+            edge = [self.since(d, "outage") for d in problem.impact.failed.devices]
+            if edge:
+                return _last(edge)
+            # No one watches its edge. What is watched behind it went with it;
+            # else it was cut off when the last link to it went.
+            behind = [self.since(d, "outage") for d in problem.impact.cut_off]
+            links = [self.since(i, "link-down") for i in problem.impact.failed.links]
+            dated = [o for o in behind if o.began] or [o for o in links if o.began]
+            return _last(dated)
+        if isinstance(problem.target, LinksCenter):
+            return self.since(problem.target.ids[0], problem.kind)
+        return self.since(problem.target.id, problem.kind)
 
 
-def _outage_began(
-    outage: Problem, onset: Callable[[str, ProblemKind], datetime | None]
-) -> datetime | None:
-    """When an outage began: when the first of its devices went down."""
-    if outage.impact is None:
-        return None
-    down = [onset(d, "outage") for d in outage.impact.failed.devices]
-    if None in down:
-        # One reported down with no event that says so was down before.
-        return None
-    behind = [onset(d, "outage") for d in outage.impact.cut_off]
-    if starts := [t for t in down + behind if t]:
-        return min(starts)
-    # Nothing in it is watched: it was cut off when the last link went.
-    links = [onset(link, "link-down") for link in outage.impact.failed.links]
-    return max((t for t in links if t), default=None)
+def _last(parts: Sequence[Onset]) -> Onset:
+    """The latest of several: one with no start is the oldest of all."""
+    if any(o.just_began for o in parts):
+        return Onset(just_began=True)
+    return Onset(began=max((o.began for o in parts if o.began), default=None))
 
 
 def _raised(priority: Priority) -> ProblemPriority | None:

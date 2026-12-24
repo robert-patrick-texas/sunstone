@@ -52,6 +52,7 @@ from sunstone.operations import Title, Window
 from sunstone.problems import (
     Ack,
     Note,
+    Past,
     PersonName,
     Problem,
     ProblemKind,
@@ -89,6 +90,8 @@ EntryKind = Literal[
 KEPT_KINDS = {"event", "ack", "page", "notice", "maintenance", "fix"}
 _ONSET = {"down", "nodata", "loss", "link-down", "busy", "congested"}
 _END = {"up", "reporting", "loss-cleared", "link-up", "load-normal"}
+# A link's load is apart from whether it is up: neither ends the other.
+_LOAD = {"busy", "congested", "load-normal"}
 _SAYS = {
     "down": "down",
     "up": "back up",
@@ -346,21 +349,24 @@ def began(
 
     Returns:
         The earliest time one of them went wrong without coming right before
-        ``at``; None if no event says when, so it began before history.
+        ``at``; None if no event says when, so it began before history. A
+        link's load counts on while the link is down, if it never came back
+        to normal.
 
     Raises:
         None
     """
     concerned = set(devices) | set(links)
-    onset: dict[str, datetime] = {}
+    onset: dict[tuple[str, bool], datetime] = {}
     for e in events:
         name = e.device or e.link
-        if e.at > at or name not in concerned:
+        if name is None or e.at > at or name not in concerned:
             continue
+        of = (name, e.kind in _LOAD)
         if e.kind in _ONSET:
-            onset.setdefault(name, e.at)
+            onset.setdefault(of, e.at)
         elif e.kind in _END:
-            onset.pop(name, None)
+            onset.pop(of, None)
     return min(onset.values(), default=None)
 
 
@@ -382,6 +388,12 @@ def member(
         None
     """
     devices, links = scope(problem)
+    start = began(events, devices, links, at)
+    if (
+        start is None
+        and Past([e for e in events if e.at <= at]).problem(problem).just_began
+    ):
+        start = at
     return Member(
         problem=problem.id,
         title=problem.title,
@@ -391,7 +403,7 @@ def member(
         links=links,
         lost=problem.lost,
         exposed=problem.exposed,
-        began=began(events, devices, links, at),
+        began=start,
         joined_at=at,
         joined_by=by,
     )

@@ -678,7 +678,7 @@ def create_app(
                 if (in_incident := incidents.containing(p.id))
                 else None,
                 "networks": moment.fixing.get(p.id, []),
-                "began": onsets.began.get(p.id),
+                **dict(onsets.problems[p.id]),
             }
             problems.append(RoutedProblem.model_validate({**dict(p), **routed}))
         return RoutedProblemList(

@@ -115,17 +115,22 @@ test("a cable's ends are its A and B ends", async ({ page }) => {
 });
 
 test('with live state, networks say whether they work, and why', async ({ page }) => {
-	await page.goto('/?live=1&network=grey&select=network:grey');
+	// A moment when grey, or a network it rides, needs someone: at quiet ones none does.
+	const { at, found } = await momentWith(
+		page,
+		(at) => `/api/status?at=${encodeURIComponent(at)}`,
+		(answer: { networks: { name: string; status: string }[] }) =>
+			answer.networks.find(
+				(n) => ['grey', 'blue', 'blue2', 'black'].includes(n.name) && n.status !== 'operational'
+			)
+	);
+	const moment = encodeURIComponent(at);
+	await page.goto(`/?live=1&at=${moment}&network=grey&select=network:grey`);
 	await expect(details(page).getByText(/\d+ of 10 sites reached/)).toBeVisible();
-	// Each network that needs someone says how it stands. At quiet moments of
-	// the simulated day none does, and there is no line to open.
-	const line = page.locator('summary', { hasText: /^Networks \(\d+\): / });
-	if (await line.count()) {
-		await line.click();
-		await expect(
-			page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*?)/ }).first()
-		).toBeVisible();
-	}
+	await page.locator('summary', { hasText: /^Networks \(\d+\): / }).click();
+	await expect(
+		page.getByRole('button', { name: new RegExp(`^${found.name} ${found.status}`) })
+	).toBeVisible();
 	await page.getByRole('button', { name: /^grey/ }).first().click();
 	const menu = page.getByRole('dialog', { name: 'Networks' });
 	await expect(menu.getByText(/^(Operational\*?|Degraded|Offline)$/).first()).toBeVisible();
@@ -604,14 +609,26 @@ test('high-priority problems come first, marked High', async ({ page }) => {
 	expect(kinds.lastIndexOf('BUTTON')).toBeLessThan(kinds.indexOf('SUMMARY'));
 
 	// On a laptop it starts in the first window, and the map keeps its room.
-	for (const width of [1351, 1265]) {
-		await page.setViewportSize({ width, height: 640 });
-		expect((await rows.first().boundingBox())!.y).toBeLessThanOrEqual(260);
-		expect((await page.locator('.view').boundingBox())!.width).toBeGreaterThan(0.45 * width);
-	}
+	const laptops = async () => {
+		for (const width of [1351, 1265]) {
+			await page.setViewportSize({ width, height: 640 });
+			expect((await rows.first().boundingBox())!.y).toBeLessThanOrEqual(260);
+			expect((await page.locator('.view').boundingBox())!.width).toBeGreaterThan(0.45 * width);
+		}
+	};
+	await laptops();
+	// Also with a line for what is not in the networks chosen, and one for live state that fails.
+	await page.getByRole('button', { name: /^Networks/ }).click();
+	await page.getByRole('dialog', { name: 'Networks' }).getByRole('checkbox').first().check();
+	await page.keyboard.press('Escape');
+	await page.route('**/api/state*', (route) => route.fulfill({ status: 503 }));
+	await page.getByRole('button', { name: '5 minutes earlier' }).click();
+	await expect(page.getByText(/^Live state unavailable: /)).toBeVisible();
+	await laptops();
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
 	// The tabs stay where they are when the list scrolls and when a problem is open.
 	const tabs = page.getByRole('tablist', { name: 'List' });
-	await page.setViewportSize({ width: 1265, height: 400 });
+	await page.setViewportSize({ width: 1265, height: 500 });
 	const place = await tabs.boundingBox();
 	await panel.locator('summary').last().scrollIntoViewIfNeeded();
 	await expect(rows.first()).not.toBeInViewport();
@@ -676,10 +693,40 @@ test('on the wall, nothing covers the states or the clock', async ({ page }) => 
 		await expect(page.getByText(/simulated · as of/)).toBeVisible();
 		await page.mouse.move(300, 300);
 		await page.mouse.move(320, 320);
-		const bar = (await page.locator('.bar').boundingBox())!;
-		for (const part of [page.locator('.caption'), page.getByRole('toolbar')]) {
-			await expect(part).toBeVisible();
-			expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+		const bar = page.locator('.bar');
+		const { y, height } = (await bar.boundingBox())!;
+		const controls = page.getByRole('toolbar');
+		await expect(controls).toBeVisible();
+		expect((await controls.boundingBox())!.y).toBeGreaterThanOrEqual(y + height);
+		// The name of the view is in the bar, so it covers nothing of the view either.
+		await expect(bar.getByText('Network map')).toBeVisible();
+		await page.keyboard.press('ArrowRight');
+		await expect(bar.getByText('Sites and tiers')).toBeVisible();
+		await expect(page.locator('.caption')).toHaveCount(0);
+	}
+});
+
+test('a replayed moment shows whole in the bar, beside another zone and long names', async ({
+	page
+}) => {
+	const at = new Date(Date.now() - 20 * 60 * 60_000).toISOString();
+	const header = page.locator('.app > header');
+	const moment = header.getByText(/^simulated · replaying/);
+	const names = header.getByRole('button', { name: /^red-alpha, red-bravo/ });
+	for (const theme of ['dark', 'military']) {
+		await page.evaluate((t) => localStorage.setItem('sunstone.theme', t), theme);
+		await page.goto(`/?live=1&at=${at}&zone=America/Chicago&network=red-alpha,red-bravo`);
+		await expect(moment).toBeVisible();
+		await expect(header.getByRole('button', { name: /not master$/ })).toBeVisible();
+		for (const width of [1351, 1265]) {
+			await page.setViewportSize({ width, height: 640 });
+			expect(await moment.evaluate((e) => e.scrollWidth <= e.clientWidth), theme).toBe(true);
+			expect((await header.boundingBox())!.height).toBeLessThanOrEqual(50);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+				true
+			);
 		}
+		// The names narrow, and the button still says them, and the count, in full.
+		await expect(names).toHaveAttribute('title', 'red-alpha, red-bravo: shown in every view');
 	}
 });

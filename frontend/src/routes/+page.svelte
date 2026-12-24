@@ -198,6 +198,9 @@ master zone, unless the view picks another, which the header then shows.
 	let helpOpen = $state(false);
 	let searchBox = $state<ReturnType<typeof SearchBox>>();
 	let moreMenu = $state<ReturnType<typeof MoreMenu>>();
+	let problemsButton = $state<HTMLButtonElement>();
+	/** Whether the side panel's list is one of live state's own, which the header's Problems opens. */
+	const onProblems = $derived(ui.sideTab === 'problems' || ui.sideTab === 'events');
 	let themeMenu = $state<HTMLElement>();
 	/** What this browser looked at recently, newest first. */
 	let recent = $state(loadRecent());
@@ -717,6 +720,13 @@ master zone, unless the view picks another, which the header then shows.
 		ui.problemsOpen = !showing;
 	}
 
+	/** Close the lists, with the focus on what opens them: the button pressed goes away. */
+	function closeLists(): void {
+		ui.problemsOpen = false;
+		if (problemsButton && onProblems) problemsButton.focus();
+		else moreMenu?.focus();
+	}
+
 	/** Show the next or previous problem, in the order the list has them. */
 	function stepThrough(step: 1 | -1): void {
 		const view = index
@@ -845,7 +855,6 @@ master zone, unless the view picks another, which the header then shows.
 				<span
 					class={['live-status', ui.at !== null && 'past t-badge t-attention']}
 					aria-live="polite"
-					title={live ? `${live.state.source} · ${clock(live.state.generated_at)}` : undefined}
 				>
 					{#if live}
 						{live.state.source} · {ui.at ? 'replaying' : 'as of'}
@@ -855,13 +864,12 @@ master zone, unless the view picks another, which the header then shows.
 					{/if}
 				</span>
 				<button
-					aria-pressed={ui.problemsOpen && ui.sideTab !== 'maintenance'}
+					bind:this={problemsButton}
+					aria-pressed={ui.problemsOpen && onProblems}
 					title="Show or hide the problems no one is on yet, and events"
 					onclick={() => {
-						if (ui.sideTab === 'maintenance') {
-							ui.sideTab = 'problems';
-							ui.problemsOpen = true;
-						} else ui.problemsOpen = !ui.problemsOpen;
+						ui.problemsOpen = !(ui.problemsOpen && onProblems);
+						if (!onProblems) ui.sideTab = 'problems';
 					}}
 				>
 					Problems{live ? ` ${unhandled}` : ''}
@@ -916,53 +924,63 @@ master zone, unless the view picks another, which the header then shows.
 		{:else}
 			{#if !ui.wall.on && ui.problemsOpen && (live || (ui.sideTab !== 'problems' && ui.sideTab !== 'events'))}
 				<aside class="side" aria-label="Lists">
-					<div class="segmented tabs" role="tablist" aria-label="List">
-						{#if live}
+					<div class="top">
+						<div class="segmented tabs" role="tablist" aria-label="List">
+							{#if live}
+								<button
+									role="tab"
+									aria-selected={ui.sideTab === 'problems'}
+									title="{unhandled} no one is on yet, of {problems.length}"
+									onclick={() => (ui.sideTab = 'problems')}
+								>
+									Problems {unhandled}
+								</button>
+								<button
+									role="tab"
+									aria-selected={ui.sideTab === 'events'}
+									onclick={() => (ui.sideTab = 'events')}
+								>
+									Events{events ? ` ${events.events.length}` : ''}
+								</button>
+							{/if}
 							<button
 								role="tab"
-								aria-selected={ui.sideTab === 'problems'}
-								title="{unhandled} no one is on yet, of {problems.length}"
-								onclick={() => (ui.sideTab = 'problems')}
+								aria-selected={ui.sideTab === 'maintenance'}
+								onclick={() => (ui.sideTab = 'maintenance')}
 							>
-								Problems {unhandled}
+								Maintenance{coming ? ` ${coming}` : ''}
 							</button>
 							<button
 								role="tab"
-								aria-selected={ui.sideTab === 'events'}
-								onclick={() => (ui.sideTab = 'events')}
+								aria-selected={ui.sideTab === 'oncall'}
+								onclick={() => (ui.sideTab = 'oncall')}
 							>
-								Events{events ? ` ${events.events.length}` : ''}
+								On call
 							</button>
-						{/if}
+							<button
+								role="tab"
+								aria-selected={ui.sideTab === 'discovery'}
+								title="Where discovery and the documentation disagree"
+								onclick={() => (ui.sideTab = 'discovery')}
+							>
+								Discovery{comparison ? ` ${comparison.findings.length}` : ''}
+							</button>
+							<button
+								role="tab"
+								aria-selected={ui.sideTab === 'overrides'}
+								title="Sunstone's own exceptions to what the topology says"
+								onclick={() => (ui.sideTab = 'overrides')}
+							>
+								Overrides{applying ? ` ${applying}` : ''}
+							</button>
+						</div>
 						<button
-							role="tab"
-							aria-selected={ui.sideTab === 'maintenance'}
-							onclick={() => (ui.sideTab = 'maintenance')}
+							class="close"
+							title="Close the lists"
+							aria-label="Close the lists"
+							onclick={closeLists}
 						>
-							Maintenance{coming ? ` ${coming}` : ''}
-						</button>
-						<button
-							role="tab"
-							aria-selected={ui.sideTab === 'oncall'}
-							onclick={() => (ui.sideTab = 'oncall')}
-						>
-							On call
-						</button>
-						<button
-							role="tab"
-							aria-selected={ui.sideTab === 'discovery'}
-							title="Where discovery and the documentation disagree"
-							onclick={() => (ui.sideTab = 'discovery')}
-						>
-							Discovery{comparison ? ` ${comparison.findings.length}` : ''}
-						</button>
-						<button
-							role="tab"
-							aria-selected={ui.sideTab === 'overrides'}
-							title="Sunstone's own exceptions to what the topology says"
-							onclick={() => (ui.sideTab = 'overrides')}
-						>
-							Overrides{applying ? ` ${applying}` : ''}
+							×
 						</button>
 					</div>
 					<div class="list">
@@ -1116,11 +1134,8 @@ master zone, unless the view picks another, which the header then shows.
 			animation: none;
 		}
 	}
-	/* The last to narrow. */
+	/* The moment shows whole: the names of the networks chosen narrow before it. */
 	.live-status {
-		flex: 0 1 auto;
-		overflow: hidden;
-		text-overflow: ellipsis;
 		font-size: 12px;
 		white-space: nowrap;
 	}
@@ -1160,9 +1175,34 @@ master zone, unless the view picks another, which the header then shows.
 		overflow-y: auto;
 		padding: 0 10px 10px 0;
 	}
+	/* So low, as when zoomed in, the tabs would leave no room: all of it scrolls. */
+	@media (max-height: 480px) {
+		.side {
+			display: block;
+			overflow-y: auto;
+		}
+		.list {
+			overflow: visible;
+		}
+	}
+	.top {
+		display: flex;
+		align-items: flex-start;
+		margin: 0 4px 8px 0;
+	}
 	.tabs {
+		flex: 1;
 		flex-wrap: wrap;
-		margin: 0 10px 10px 0;
+	}
+	.close {
+		padding: 0 6px;
+		border: none;
+		background: none;
+		color: var(--ink-muted);
+		font-size: 20px;
+	}
+	.close:hover {
+		color: var(--ink);
 	}
 	.tabs button {
 		flex: 1 1 auto;

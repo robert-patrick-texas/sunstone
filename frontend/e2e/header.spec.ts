@@ -27,6 +27,51 @@ test('with Live on, the top bar is one row on a laptop in every theme', async ({
 	await expect(header.getByRole('button', { name: /^Problems \d+$/ })).toBeInViewport();
 });
 
+test('the lists close with their own button, and Problems goes to the problems', async ({
+	page
+}) => {
+	await page.goto('/');
+	await expect(page.getByText('5 sites · 52 devices · 106 links')).toBeVisible();
+	const lists = page.getByRole('complementary', { name: 'Lists' });
+	const close = lists.getByRole('button', { name: 'Close the lists' });
+	// With Live off, nothing else in sight closes them.
+	await page.keyboard.press('m');
+	await expect(lists).toBeVisible();
+	await close.click();
+	await expect(lists).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+
+	await page.goto('/?live=1');
+	const problems = page.locator('header').getByRole('button', { name: /^Problems/ });
+	const tab = (name: RegExp) => lists.getByRole('tab', { name });
+	await expect(problems).toHaveAttribute('aria-pressed', 'true');
+	await tab(/^Events/).click();
+	await expect(problems).toHaveAttribute('aria-pressed', 'true');
+	await tab(/^On call/).click();
+	await expect(problems).toHaveAttribute('aria-pressed', 'false');
+	// From another list, it goes to the problems; from its own, it closes.
+	await problems.click();
+	await expect(tab(/^Problems/)).toHaveAttribute('aria-selected', 'true');
+	await expect(problems).toHaveAttribute('aria-pressed', 'true');
+	await problems.click();
+	await expect(lists).toHaveCount(0);
+	await problems.click();
+	await close.click();
+	await expect(problems).toBeFocused();
+});
+
+test('in a low window, as when zoomed in, the tabs scroll away with the list', async ({ page }) => {
+	await page.setViewportSize({ width: 633, height: 320 });
+	await page.goto('/?live=1');
+	const lists = page.getByRole('complementary', { name: 'Lists' });
+	const first = lists.locator('[data-problem]').first();
+	await first.evaluate((e) => e.scrollIntoView({ block: 'start' }));
+	await expect(lists.getByRole('tablist')).not.toBeInViewport();
+	const [row, panel] = [(await first.boundingBox())!, (await lists.boundingBox())!];
+	expect(row.y).toBeGreaterThanOrEqual(panel.y - 1);
+	expect(row.y + Math.min(row.height, 60)).toBeLessThanOrEqual(panel.y + panel.height);
+});
+
 test('More opens by keyboard, runs what it offers, and says that a link is copied', async ({
 	page,
 	context

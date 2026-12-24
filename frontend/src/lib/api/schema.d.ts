@@ -3147,6 +3147,11 @@ export interface components {
             networks: components["schemas"]["NetworkImpact"][];
             /** Began */
             began?: string | null;
+            /**
+             * Just Began
+             * @default false
+             */
+            just_began: boolean;
         };
         /**
          * RoutedProblemList

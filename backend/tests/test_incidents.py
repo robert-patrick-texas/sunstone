@@ -17,6 +17,7 @@ from sunstone.incidents import (
     Member,
     Recorded,
     began,
+    member,
     report,
     timeline,
 )
@@ -31,11 +32,12 @@ from sunstone.live import (
 from sunstone.mockgen import PRESETS, generate, to_yaml
 from sunstone.model import Topology, device_b
 from sunstone.oncall import Notice, Page
-from sunstone.problems import Ack, link_name
+from sunstone.problems import Ack, Problem, link_name
 from sunstone.zones import DEFAULT_TIME_ZONE
 
 T0 = datetime(2026, 10, 27, 8, 0, tzinfo=UTC)
 STEP = timedelta(minutes=5)
+LOADS = ("busy", "congested", "load-normal")
 
 
 def at(steps: int) -> datetime:
@@ -43,9 +45,7 @@ def at(steps: int) -> datetime:
 
 
 def event(steps: int, kind: str, name: str, planned: bool = False) -> StateEvent:
-    field = (
-        "link" if kind.startswith("link") or kind in ("busy", "congested") else "device"
-    )
+    field = "link" if kind.startswith("link") or kind in LOADS else "device"
     return StateEvent.model_validate(
         {"at": at(steps), "kind": kind, field: name, "planned": planned}
     )
@@ -92,6 +92,36 @@ def test_a_problem_began_when_the_first_of_its_parts_went_wrong_and_stayed_so() 
     assert began(events, ["hou-a", "hou-b"], [], at(3)) is None
     assert began(events, ["hou-b"], [], at(10)) == at(5)
     assert began(events, [], ["L1"], at(10)) is None
+
+
+def test_a_busy_link_that_goes_down_and_comes_back_keeps_its_start() -> None:
+    events = [
+        event(0, "busy", "L1"),
+        event(2, "link-down", "L1"),
+        event(4, "link-up", "L1"),
+    ]
+    assert began(events, [], ["L1"], at(10)) == at(0)
+    # Its load ends on its own, and does not end that it is down.
+    events += [event(5, "link-down", "L1"), event(6, "load-normal", "L1")]
+    assert began(events, [], ["L1"], at(10)) == at(5)
+
+
+def test_a_problem_that_just_began_joins_an_incident_as_of_now() -> None:
+    busy = Problem(
+        id="load:L1",
+        kind="busy",
+        title="L1 at 80%",
+        detail="",
+        target=LinksCenter(kind="links", ids=["L1"]),
+        impact=None,
+        lost=0,
+        exposed=0,
+    )
+    # The last event says that the load is normal: it rose since.
+    ended = [event(0, "busy", "L1"), event(1, "load-normal", "L1")]
+    assert member(busy, "Pat", at(3), ended).began == at(3)
+    # With no event at all, it began before history does.
+    assert member(busy, "Pat", at(3), []).began is None
 
 
 def number_one(store: IncidentStore) -> Incident:

@@ -4,6 +4,7 @@ import type { NetworkImpact, Problem } from './api/analysis.ts';
 import type { StatusReport } from './api/status.ts';
 import DetailsPanel from './DetailsPanel.svelte';
 import type { Impact } from './impact.ts';
+import { indexState } from './live.ts';
 import { shortestPaths } from './paths.ts';
 import { ui } from './state.svelte.ts';
 import { layeredIndex, standing } from './test-fixture.ts';
@@ -95,6 +96,7 @@ describe('a problem', () => {
 		urgency: 'high',
 		priority: 'medium',
 		paging: null,
+		just_began: false,
 		networks: NETWORKS,
 		began: null
 	};
@@ -103,6 +105,35 @@ describe('a problem', () => {
 	it('says since when and its priority under its name', () => {
 		const lines = words({ problem, span });
 		expect(lines[lines.indexOf('c-wan-01 down') + 1]).toBe('For more than 24 h · Medium priority');
+	});
+
+	it('says so when what the core cannot reach answers all the same', () => {
+		const live = indexState({
+			source: 'test',
+			generated_at: span.at,
+			positions: [],
+			interfaces: [],
+			tunnels: [],
+			devices: [
+				{
+					device: 'c-wan-01',
+					status: 'up',
+					observed_at: span.at,
+					stale: false,
+					reachability: []
+				}
+			]
+		});
+		const cut: Impact = {
+			failed: { devices: new Set(), links: new Set() },
+			cutOff: new Set(['c-wan-01']),
+			exposed: new Map(),
+			tunnels: new Set()
+		};
+		const lines = words({ problem: { ...problem, impact: cut }, impact: cut, span, live });
+		expect(lines).toContain(
+			'It answers the collectors, but every documented path to it from the core is down.'
+		);
 	});
 
 	it('lists the first five networks that fixing it brings back, and offers the rest', () => {

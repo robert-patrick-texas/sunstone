@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sunstone.api import create_app
 from sunstone.live import NetworkState
 from sunstone.mockgen import PRESETS, generate, to_yaml
+from sunstone.mocklayers import generate_layers
 from sunstone.model import Topology, device_b
 from sunstone.simulate import (
     FAULT_WINDOW_S,
@@ -346,7 +347,9 @@ def test_problems_say_when_they_began_and_how_far_back_history_goes(
     for i, moment in enumerate(moments):
         for p in moment["problems"]:
             began = p["began"] and datetime.fromisoformat(p["began"])
+            assert not (began and p["just_began"])
             if began is None:
+                assert not p["just_began"]
                 # Then it was there when history begins.
                 assert p["id"] in there[0], p["title"]
                 continue
@@ -356,3 +359,43 @@ def test_problems_say_when_they_began_and_how_far_back_history_goes(
             first = next(j for j in range(i, -1, -1) if p["id"] not in there[j]) + 1
             assert began <= steps[first], p["title"]
     assert dated > 50
+
+
+def test_a_site_was_cut_off_when_the_handover_says_it_was(
+    tmp_path: Path, topology: Topology
+) -> None:
+    path = tmp_path / "small.yaml"
+    path.write_text(to_yaml(topology, "test"), encoding="utf-8")
+    now = datetime(2026, 12, 24, 16, 0, tzinfo=UTC)
+    client = TestClient(create_app(path, warm=False, now=lambda: now))
+    # One router of the branch has been down for a while; now the other is too.
+    [cut] = [
+        p
+        for p in client.get("/api/problems").json()["problems"]
+        if p["title"].endswith(" cut off")
+    ]
+    [outage] = [
+        o
+        for o in client.get("/api/handover").json()["outages"]
+        if o["target"] == cut["target"] and o["end"] is None
+    ]
+    assert cut["began"] == outage["start"]
+
+
+def test_a_load_that_just_rose_is_not_older_than_the_history(tmp_path: Path) -> None:
+    path = tmp_path / "layers.yaml"
+    path.write_text(to_yaml(generate_layers(1), "test"), "utf-8")
+    now = datetime(2026, 12, 24, 17, 0, tzinfo=UTC)
+    client = TestClient(create_app(path, warm=False, now=lambda: now))
+    # Between two steps of the events: normal at the last, over 80% now.
+    at = {"at": "2026-12-23T21:36:30Z"}
+    [busy] = [
+        p
+        for p in client.get("/api/problems", params=at).json()["problems"]
+        if p["just_began"]
+    ]
+    assert (busy["kind"], busy["began"]) == ("busy", None)
+    [link] = busy["target"]["ids"]
+    events = client.get("/api/events").json()["events"]
+    before = [e for e in events if e["link"] == link and e["at"] <= at["at"]]
+    assert before[-1]["kind"] == "load-normal"
