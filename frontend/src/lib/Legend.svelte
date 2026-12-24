@@ -6,7 +6,8 @@ devices and links are affected, or while discovery is shown, what it sees
 that the documentation does not. Every color is named here, and the glyphs
 are shown, so color is never the only cue. With named networks shown, also
 what their colors and dashes mean; where resources are drawn, their hexagons.
-With sites on the map that need a location, how many. With anything hidden
+With sites on the map that need a location, how many.
+How big the network is comes last. With anything hidden
 from the map, how many, and a switch to show them anyway.
 -->
 <script lang="ts">
@@ -37,7 +38,8 @@ from the map, how many, and a switch to show them anyway.
 		layers = false,
 		resources = false,
 		map = false,
-		needsLocation = 0
+		needsLocation = 0,
+		size = ''
 	}: {
 		live: boolean;
 		impact: boolean;
@@ -50,6 +52,8 @@ from the map, how many, and a switch to show them anyway.
 		map?: boolean;
 		/** Sites the map draws on a ring amid the others, as they have no position. */
 		needsLocation?: number;
+		/** How big the network is: its sites, devices, and links; left out when empty. */
+		size?: string;
 	} = $props();
 	const DEPTHS = ['Over circuits', 'Over another', 'Three deep'];
 
@@ -166,6 +170,7 @@ from the map, how many, and a switch to show them anyway.
 			<label><input type="checkbox" bind:checked={overrides.showHidden} />Show</label>
 		</div>
 	{/if}
+	{#if size}<div class="row">{size}</div>{/if}
 </div>
 
 <style>

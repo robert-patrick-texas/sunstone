@@ -17,6 +17,14 @@ export type ProblemKind = Schemas['RoutedProblem']['kind'];
 /** A problem, with the team that owns it and where its page stands. */
 export type Problem = Omit<Schemas['RoutedProblem'], 'impact'> & { impact: Impact | null };
 
+/** The stretch of time the problems of one moment are dated in. */
+export interface ProblemSpan {
+	/** The moment they are the problems of. */
+	at: string;
+	/** How far back the source's history goes: a problem with no start is older. */
+	since: string;
+}
+
 /** What some failures do to the whole network, or to one named network. */
 export type NetworkImpact = Schemas['NetworkImpact'];
 /** What some failures do to one resource. */
@@ -45,15 +53,20 @@ function toImpact(api: ApiImpact, tunnels: string[] = []): Impact {
  * Fetch the problems in the live state as of a moment.
  *
  * @param at - The `generated_at` of the state being shown, so the two match.
- * @returns The problems, most urgent first.
+ * @returns The problems, most urgent first, and the time their starts are told in.
  * @throws Error when the API answers with anything but 200.
  */
-export async function fetchProblems(at: string): Promise<Problem[]> {
+export async function fetchProblems(
+	at: string
+): Promise<{ problems: Problem[]; span: ProblemSpan }> {
 	const url = `api/problems?at=${encodeURIComponent(at)}`;
 	const response = await fetch(url);
 	if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
 	const list = (await response.json()) as Schemas['RoutedProblemList'];
-	return list.problems.map((p) => ({ ...p, impact: p.impact ? toImpact(p.impact) : null }));
+	return {
+		problems: list.problems.map((p) => ({ ...p, impact: p.impact ? toImpact(p.impact) : null })),
+		span: { at: list.at, since: list.history_since }
+	};
 }
 
 /**

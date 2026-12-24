@@ -148,6 +148,7 @@ test('with storage blocked, there is no theme menu, and no key or command for it
 	await page.getByRole('combobox', { name: 'Search' }).fill('theme menu');
 	await expect(page.getByText('Nothing matches')).toBeVisible();
 	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'More', exact: true }).click();
 	await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
 	const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
 	await expect(help.getByText('Hierarchy view')).toBeVisible();

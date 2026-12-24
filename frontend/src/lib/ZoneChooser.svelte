@@ -1,26 +1,34 @@
 <!--
 @component
-Choose the zone every time shows in: the master zone, the selected site's
-zone, or another zone the sites use. The button names the zone shown; away
-from the master zone it takes the accent color, and its hover text and
-spoken name say so, so no one takes a site's time for the master time. The link carries the choice. Escape, a click elsewhere, or
-moving the focus away closes the list.
+The zone every time shows in while that is not the master zone: a button that
+names it, in amber, whose hover text and spoken name say that it is not the
+master zone, so no one takes a site's time for the master time. It opens the
+zones to choose from. On the master zone there is nothing to warn of, and the
+choice is in the header's More menu. Escape, a click elsewhere, or moving the
+focus away closes the list.
 -->
 <script lang="ts">
-	import { ui } from './state.svelte.ts';
 	import { shownZone, zoneLabel, zoneName, zones } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
-	import { onMaster, viewZone, zoneChoices } from './zones.ts';
+	import ZoneList from './ZoneList.svelte';
+	import { onMaster } from './zones.ts';
 
-	const { index }: { index: TopologyIndex } = $props();
+	const {
+		index,
+		onmaster
+	}: {
+		index: TopologyIndex;
+		/** Called when the master zone is chosen, as this button then goes away. */
+		onmaster: () => void;
+	} = $props();
 
 	let root: HTMLDivElement;
 	let toggle: HTMLButtonElement;
 	let open = $state(false);
-	const choices = $derived(zoneChoices(index, zones.master, ui.selection));
 
-	function pick(zone: string): void {
-		zones.view = viewZone(zone);
+	function picked(): void {
+		if (onMaster()) onmaster();
+		else toggle.focus();
 		open = false;
 	}
 
@@ -46,12 +54,10 @@ moving the focus away closes the list.
 <div class="menu" bind:this={root} onfocusout={onFocusOut}>
 	<button
 		bind:this={toggle}
-		class={onMaster() ? undefined : 't-badge t-attention'}
-		aria-label={onMaster() ? undefined : `${zoneName()} · not master`}
+		class="t-badge t-attention"
+		aria-label="{zoneName()} · not master"
 		aria-expanded={open}
-		title={onMaster()
-			? `Times in ${zoneLabel(shownZone())}, the master zone`
-			: `Times in ${zoneLabel(shownZone())}, not the master zone (${zoneLabel(zones.master)})`}
+		title="Times in {zoneLabel(shownZone())}, not the master zone ({zoneLabel(zones.master)})"
 		onclick={() => (open = !open)}
 	>
 		{zoneName()}
@@ -59,18 +65,7 @@ moving the focus away closes the list.
 	{#if open}
 		<!-- Focusable, so a click on it where buttons take no focus keeps the focus here. -->
 		<div class="popover t-popup" role="dialog" aria-label="Time zone" tabindex="-1">
-			<p class="hint">Show times in</p>
-			<ul>
-				{#each choices as c (c.zone)}
-					<li>
-						<button aria-pressed={c.zone === shownZone()} onclick={() => pick(c.zone)}>
-							<b>{zoneName(undefined, c.zone)}</b>
-							{zoneLabel(c.zone)}
-							<span class="hint">{c.master ? 'master' : (c.site ?? '')}</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
+			<ZoneList {index} onpick={picked} />
 		</div>
 	{/if}
 </div>
@@ -93,37 +88,5 @@ moving the focus away closes the list.
 		z-index: 20;
 		width: 260px;
 		padding: 10px;
-	}
-	ul {
-		list-style: none;
-		margin: 6px 0 0;
-		padding: 0;
-		max-height: 340px;
-		overflow-y: auto;
-	}
-	li button {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		width: 100%;
-		margin: 1px 0;
-		border-color: var(--border);
-		text-align: left;
-	}
-	li button[aria-pressed='true'] {
-		color: var(--ink);
-		background: var(--fill-selected);
-		border-color: var(--action);
-	}
-	b {
-		min-width: 3em;
-	}
-	.hint {
-		color: var(--ink-muted);
-		font-size: 12px;
-		margin: 0;
-	}
-	li .hint {
-		margin-left: auto;
 	}
 </style>

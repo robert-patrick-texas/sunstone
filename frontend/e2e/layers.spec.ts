@@ -119,7 +119,7 @@ test('with live state, networks say whether they work, and why', async ({ page }
 	await expect(details(page).getByText(/\d+ of 10 sites reached/)).toBeVisible();
 	// Each network says how it stands. At quiet moments of the simulated day
 	// every one can be operational, so any state counts here.
-	await expect(page.getByRole('heading', { name: /^Networks \(\d+\)$/ })).toBeVisible();
+	await page.locator('summary', { hasText: /^Networks \(\d+\): / }).click();
 	await expect(
 		page.getByRole('button', { name: /^[\w-]+ (degraded|offline|operational\*?)/ }).first()
 	).toBeVisible();
@@ -296,6 +296,8 @@ test('problems follow the networks chosen, by kind or by region', async ({ page 
 	const note = await panel.getByText(/^\d+ not in grey\.$/).allTextContents();
 	expect(listed + Number(/^\d+/.exec(note[0] ?? '0')?.[0])).toBe(total);
 	// Only grey, and what it rides (blue, blue2, black), among the networks.
+	const networks = panel.locator('summary', { hasText: 'Networks (' });
+	if (await networks.count()) await networks.click();
 	await expect(
 		panel.getByRole('button', { name: /^(corp|dci|red-alpha|red-bravo|partners) / })
 	).toHaveCount(0);
@@ -551,7 +553,9 @@ test("high is the admins' to set; access is low, its tenant's first", async ({ p
 	await expect(details(page).getByText('Alpha (tenant)')).toBeVisible();
 });
 
-test('resources not operational are listed with the networks in Problems', async ({ page }) => {
+test('resources not operational are listed after the problems, in a line that opens', async ({
+	page
+}) => {
 	const { at, found } = await momentWith(
 		page,
 		(at) => `/api/status?at=${encodeURIComponent(at)}`,
@@ -560,8 +564,12 @@ test('resources not operational are listed with the networks in Problems', async
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
 	const panel = page.getByRole('region', { name: 'Problems' });
-	await expect(panel.getByRole('heading', { name: /^Resources \(\d+\)$/ })).toBeVisible();
-	await panel.getByRole('button', { name: new RegExp(`^\\W*${found} (degraded|offline)`) }).click();
+	const row = panel.getByRole('button', { name: new RegExp(`^\\W*${found} (degraded|offline)`) });
+	const line = panel.locator('summary', { hasText: 'Resources (' });
+	await expect(line).toHaveText(/^Resources \(\d+\): (\d+ offline(, )?)?(\d+ degraded)?$/);
+	await expect(row).toBeHidden();
+	await line.press('Enter');
+	await row.click();
 	await expect(heading(page)).toHaveText(found);
 	await expect(
 		details(page)
@@ -579,10 +587,92 @@ test('high-priority problems come first, marked High', async ({ page }) => {
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
 	const panel = page.getByRole('region', { name: 'Problems' });
-	// After the networks and resources not as they should be, the problems.
-	const first = panel.getByRole('heading', { name: /^(?!Networks |Resources ).*\(\d+\)$/ }).first();
+	const first = panel.getByRole('heading', { name: /\(\d+\)$/ }).first();
 	await expect(first).toHaveText(/^High priority \(\d+\)$/);
-	// The problem's title can also be a network's reason, listed above it.
+	// The problem's title can also be a network's reason, listed below it.
 	const problem = panel.getByRole('button', { name: `High ${found}` }).first();
 	await expect(problem.getByText('High', { exact: true })).toBeVisible();
+	// What the problems do comes after every one of them.
+	const rows = panel.locator('[data-problem], summary');
+	const kinds = await rows.evaluateAll((all) => all.map((e) => e.tagName));
+	expect(kinds.lastIndexOf('BUTTON')).toBeLessThan(kinds.indexOf('SUMMARY'));
+
+	// On a laptop it starts in the first window, and the map keeps its room.
+	for (const width of [1351, 1265]) {
+		await page.setViewportSize({ width, height: 640 });
+		expect((await problem.boundingBox())!.y).toBeLessThanOrEqual(260);
+		expect((await page.locator('.view').boundingBox())!.width).toBeGreaterThan(0.45 * width);
+	}
+	// The tabs stay where they are when the list scrolls and when a problem is open.
+	const tabs = page.getByRole('tablist', { name: 'List' });
+	const place = await tabs.boundingBox();
+	await panel.locator('summary').last().scrollIntoViewIfNeeded();
+	await expect(problem).not.toBeInViewport();
+	expect(await tabs.boundingBox()).toEqual(place);
+	await panel.locator('[data-problem]').last().click();
+	await expect(details(page).getByRole('region', { name: 'Impact' })).toBeVisible();
+	expect(await tabs.boundingBox()).toEqual(place);
+});
+
+test('a problem says since when, and its details follow the order of the work', async ({
+	page
+}) => {
+	interface Found {
+		id: string;
+		kind: string;
+		began: string | null;
+		networks: unknown[];
+		target: { kind: string };
+	}
+	const { at, found } = await momentWith(
+		page,
+		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
+		(answer: { problems: Found[] }) =>
+			answer.problems.find(
+				(p) => p.kind === 'outage' && p.target.kind === 'device' && p.networks.length > 0
+			)
+	);
+	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
+	const row = page.locator(`[data-problem="${found.id}"]`);
+	const when = found.began
+		? /Since (\w{3} )?\d\d:\d\d · (\d+ h ?)?(\d+ min)?/
+		: /For more than \d+ h/;
+	await expect(row).toContainText(when);
+	await expect(row).toContainText(/No one on it|On it: |Planned: /);
+	await row.click();
+	const impact = page.getByRole('region', { name: 'Impact' });
+	await expect(impact).toContainText(when);
+	await expect(impact).toContainText(/(High|Medium|Low) priority/);
+	// The device's state is here, and not a second time below.
+	const now = impact.getByRole('group', { name: 'State now' });
+	await expect(now.getByRole('table')).toHaveCount(1);
+	await expect(details(page).getByRole('columnheader', { name: 'Round trip' })).toHaveCount(1);
+	const top = async (part: Locator) => (await part.boundingBox())!.y;
+	const call = impact.getByRole('group', { name: 'Paging' });
+	const networks = impact.getByRole('heading', { name: /^Networks \(\d+\)$/ });
+	expect(await top(now)).toBeLessThan(await top(call));
+	expect(await top(call)).toBeLessThan(await top(networks));
+	const rows = impact.locator('table.across tr');
+	const all = found.networks.length;
+	await expect(rows).toHaveCount(Math.min(5, all));
+	if (all > 5) {
+		await impact.getByRole('button', { name: `Show all ${all}` }).click();
+		await expect(rows).toHaveCount(all);
+	}
+});
+
+test('on the wall, nothing covers the states or the clock', async ({ page }) => {
+	for (const width of [1366, 1920]) {
+		await page.setViewportSize({ width, height: 768 });
+		await page.goto('/?wall=1&dwell=300');
+		await expect(page.getByText('Network map')).toBeVisible();
+		await expect(page.getByText(/simulated · as of/)).toBeVisible();
+		await page.mouse.move(300, 300);
+		await page.mouse.move(320, 320);
+		const bar = (await page.locator('.bar').boundingBox())!;
+		for (const part of [page.locator('.caption'), page.getByRole('toolbar')]) {
+			await expect(part).toBeVisible();
+			expect((await part.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+		}
+	}
 });

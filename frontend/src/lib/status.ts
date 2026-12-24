@@ -78,6 +78,21 @@ export function needing(report: StatusReport): NetworkStatus[] {
 		.sort((x, y) => rank[x.status] - rank[y.status] || (x.network === null ? -1 : 0));
 }
 
+/**
+ * How many are in each state, worst first.
+ *
+ * @param list - Networks or resources.
+ * @returns For example `2 offline, 9 degraded`; one that works over something
+ *   degraded is `operational*`, as its own row says.
+ */
+export function statusCounts(list: { status: Status }[]): string {
+	return (['offline', 'degraded', 'operational'] as const)
+		.map((status) => ({ status, n: list.filter((x) => x.status === status).length }))
+		.filter(({ n }) => n > 0)
+		.map(({ status, n }) => `${n} ${status}${status === 'operational' ? '*' : ''}`)
+		.join(', ');
+}
+
 /** A site's status in the whole network or in one named network. */
 export interface SiteStatus {
 	status: Status;

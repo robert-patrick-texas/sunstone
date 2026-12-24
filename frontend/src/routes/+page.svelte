@@ -1,6 +1,7 @@
 <!--
 @component
-The app: header with view switch and search, the current view, the legend,
+The app: header of one row with view switch, live state, problems, search,
+and handover, and the rest under its More menu; the current view, the legend,
 the details panel for whatever is selected, a side panel of maintenance
 windows and who is on call, and with live state, a time slider over the
 last day and problems and events in the side panel too. The address bar always holds a link to
@@ -10,7 +11,7 @@ returns from. Every command has a place in search and most have a key;
 `?` lists them. In wall display mode, the wall's bar and captions take the
 place of the controls. The shift handover covers everything while it is
 open, and leaves it as it was when it closes. Every time shows in the
-master zone, unless the view picks another in the header.
+master zone, unless the view picks another, which the header then shows.
 -->
 <script lang="ts">
 	import '../app.css';
@@ -22,7 +23,8 @@ master zone, unless the view picks another in the header.
 		fetchWhatIf,
 		type NetworkImpact,
 		type ResourceImpact,
-		type Problem
+		type Problem,
+		type ProblemSpan
 	} from '#lib/api/analysis.ts';
 	import { fetchRisks, type RiskReport } from '#lib/api/risks.ts';
 	import { fetchStatus, type StatusReport } from '#lib/api/status.ts';
@@ -57,6 +59,7 @@ master zone, unless the view picks another in the header.
 	import Legend from '#lib/Legend.svelte';
 	import { phaseOf } from '#lib/maintenance.ts';
 	import MaintenancePanel from '#lib/MaintenancePanel.svelte';
+	import MoreMenu from '#lib/MoreMenu.svelte';
 	import OnCallPanel from '#lib/OnCallPanel.svelte';
 	import { indexState, type LiveIndex } from '#lib/live.ts';
 	import { shortestPaths } from '#lib/paths.ts';
@@ -98,7 +101,7 @@ master zone, unless the view picks another in the header.
 	} from '#lib/url.ts';
 	import WallDisplay from '#lib/WallDisplay.svelte';
 	import ZoneChooser from '#lib/ZoneChooser.svelte';
-	import { viewZone } from '#lib/zones.ts';
+	import { onMaster, viewZone } from '#lib/zones.ts';
 
 	// Small networks open fully expanded in the hierarchy; larger ones start as one box per site.
 	const EXPAND_ALL_UP_TO = 400;
@@ -158,6 +161,8 @@ master zone, unless the view picks another in the header.
 	const path = $derived(index && ui.path ? shortestPaths(index, ui.path.from, ui.path.to) : null);
 	// Problems come with each snapshot, found once on the server for every viewer.
 	let problems = $state.raw<Problem[]>([]);
+	/** The time the problems' starts are told in. */
+	let problemSpan = $state.raw<ProblemSpan | null>(null);
 	/** Every network's status, while live state is shown. */
 	let status = $state.raw<StatusReport | null>(null);
 	let whatIf = $state.raw<Impact | null>(null);
@@ -172,6 +177,15 @@ master zone, unless the view picks another in the header.
 	const focused = $derived(problems.find((p) => p.id === ui.problem) ?? null);
 	// Problems someone is on, or that planned work accounts for, are handled.
 	const unhandled = $derived(problems.filter((p) => !p.ack && p.planned.length === 0).length);
+	const networkSize = $derived(
+		index
+			? [
+					plural(index.topology.sites.length, 'site'),
+					plural(index.topology.devices.length, 'device'),
+					plural(index.topology.links.length, 'link')
+				].join(' · ')
+			: ''
+	);
 	// A path, when shown, takes the place of an impact, and either of discovery.
 	const impact = $derived.by(() => {
 		if (!index || path || ui.pathFrom) return null;
@@ -183,6 +197,7 @@ master zone, unless the view picks another in the header.
 	let copied = $state<string | null>(null);
 	let helpOpen = $state(false);
 	let searchBox = $state<ReturnType<typeof SearchBox>>();
+	let moreMenu = $state<ReturnType<typeof MoreMenu>>();
 	let themeMenu = $state<HTMLElement>();
 	/** What this browser looked at recently, newest first. */
 	let recent = $state(loadRecent());
@@ -385,7 +400,7 @@ master zone, unless the view picks another in the header.
 				if (stopped) return;
 				const pingOnly = index?.topology.devices.filter((d) => d.ping_only).map((d) => d.name);
 				live = timed('live index', () => indexState(state, pingOnly));
-				problems = found;
+				({ problems, span: problemSpan } = found);
 				status = report;
 				liveProblem = null;
 			} catch (e) {
@@ -809,7 +824,7 @@ master zone, unless the view picks another in the header.
 		{#if index}<WallDisplay {index} {problems} {live} {liveProblem} {oncall} {status} />{/if}
 	{:else}
 		<header class="t-header">
-			<h1><img src={asset('favicon.svg')} alt="" width="22" height="22" />Sunstone</h1>
+			<h1><img src={asset('favicon.svg')} alt="" width="22" height="22" /><span>Sunstone</span></h1>
 			<div class="segmented" role="group" aria-label="View">
 				{#each VIEWS as view (view.id)}
 					<button aria-pressed={ui.view === view.id} onclick={() => (ui.view = view.id)}>
@@ -827,6 +842,18 @@ master zone, unless the view picks another in the header.
 				<span class="pulse" aria-hidden="true"></span>Live
 			</button>
 			{#if ui.live}
+				<span
+					class={['live-status', ui.at !== null && 'past t-badge t-attention']}
+					aria-live="polite"
+					title={live ? `${live.state.source} · ${clock(live.state.generated_at)}` : undefined}
+				>
+					{#if live}
+						{live.state.source} · {ui.at ? 'replaying' : 'as of'}
+						{clock(live.state.generated_at)}
+					{:else}
+						{liveProblem ? 'No live state' : 'Loading live state…'}
+					{/if}
+				</span>
 				<button
 					aria-pressed={ui.problemsOpen && ui.sideTab !== 'maintenance'}
 					title="Show or hide the problems no one is on yet, and events"
@@ -839,35 +866,8 @@ master zone, unless the view picks another in the header.
 				>
 					Problems{live ? ` ${unhandled}` : ''}
 				</button>
-				<span
-					class={['live-status', ui.at !== null && 'past t-badge t-attention']}
-					aria-live="polite"
-				>
-					{#if liveProblem}
-						Live state unavailable: {liveProblem}
-					{:else if live}
-						{live.state.source} · {ui.at ? 'replaying' : 'as of'}
-						{clock(live.state.generated_at)}
-					{:else}
-						Loading live state…
-					{/if}
-				</span>
 			{/if}
-			{#if index}<ZoneChooser {index} />{/if}
-			<button
-				aria-pressed={ui.problemsOpen && ui.sideTab === 'maintenance'}
-				title="Show or hide maintenance windows"
-				onclick={() => toggleTab('maintenance')}
-			>
-				Maintenance{coming ? ` ${coming}` : ''}
-			</button>
-			<button
-				aria-pressed={ui.problemsOpen && ui.sideTab === 'oncall'}
-				title="Show or hide who is on call"
-				onclick={() => toggleTab('oncall')}
-			>
-				On call
-			</button>
+			{#if index && !onMaster()}<ZoneChooser {index} onmaster={() => moreMenu?.focus()} />{/if}
 			{#if index}
 				<SearchBox
 					bind:this={searchBox}
@@ -881,17 +881,7 @@ master zone, unless the view picks another in the header.
 					oncommand={run}
 					onforget={forgetRecent}
 				/>
-				<span class="stats">
-					{[
-						plural(index.topology.sites.length, 'site'),
-						plural(index.topology.devices.length, 'device'),
-						plural(index.topology.links.length, 'link')
-					].join(' · ')}
-				</span>
 			{/if}
-			<button title="Copy a link that shows someone else exactly this" onclick={copyLink}>
-				{copied ?? 'Copy link'}
-			</button>
 			<button
 				title={unsigned
 					? `No one has signed for the handover at ${clock(unsigned.until)} yet (h)`
@@ -900,17 +890,20 @@ master zone, unless the view picks another in the header.
 			>
 				Handover{#if unsigned}{' · '}<span class="due-mark t-badge t-attention">to sign</span>{/if}
 			</button>
-			<button title="Full-screen display for a NOC wall" onclick={enterWall}>Wall display</button>
+			<MoreMenu bind:this={moreMenu} {index} {coming} oncommand={run} />
 			<theme-menu bind:this={themeMenu}></theme-menu>
-			<button
-				class="help"
-				aria-label="Keyboard shortcuts"
-				title="Keyboard shortcuts (?)"
-				onclick={() => (helpOpen = true)}
-			>
-				?
-			</button>
 		</header>
+		{#if ui.live && liveProblem}
+			<p class="live-problem t-message t-error" role="alert">
+				Live state unavailable: {liveProblem}
+			</p>
+		{/if}
+		<!-- The reports have a Copy link of their own, which says so itself. -->
+		<div aria-live="polite">
+			{#if copied && ui.handover === null && ui.incident === null}
+				<p class="copied t-popup">{copied}</p>
+			{/if}
+		</div>
 	{/if}
 	{#if ui.live && events && !ui.wall.on}
 		<Timeline log={events} {index} />
@@ -972,25 +965,27 @@ master zone, unless the view picks another in the header.
 							Overrides{applying ? ` ${applying}` : ''}
 						</button>
 					</div>
-					{#if ui.sideTab === 'overrides'}
-						<OverridesPanel {index} />
-					{:else if ui.sideTab === 'discovery'}
-						<DiscoveryPanel
-							{index}
-							{comparison}
-							problem={discoveryProblem}
-							{changes}
-							ondocumented={loadChanges}
-						/>
-					{:else if ui.sideTab === 'oncall'}
-						<OnCallPanel {oncall} problem={oncallProblem} {problems} onchange={refetch} />
-					{:else if ui.sideTab === 'maintenance'}
-						<MaintenancePanel {index} {windows} problem={windowsProblem} onchange={refetch} />
-					{:else if ui.sideTab === 'problems'}
-						<ProblemsPanel {index} {problems} {windows} {oncall} {status} />
-					{:else}
-						<EventsPanel {index} log={events} problem={eventsProblem} />
-					{/if}
+					<div class="list">
+						{#if ui.sideTab === 'overrides'}
+							<OverridesPanel {index} />
+						{:else if ui.sideTab === 'discovery'}
+							<DiscoveryPanel
+								{index}
+								{comparison}
+								problem={discoveryProblem}
+								{changes}
+								ondocumented={loadChanges}
+							/>
+						{:else if ui.sideTab === 'oncall'}
+							<OnCallPanel {oncall} problem={oncallProblem} {problems} onchange={refetch} />
+						{:else if ui.sideTab === 'maintenance'}
+							<MaintenancePanel {index} {windows} problem={windowsProblem} onchange={refetch} />
+						{:else if ui.sideTab === 'problems'}
+							<ProblemsPanel {index} {problems} span={problemSpan} {windows} {oncall} {status} />
+						{:else}
+							<EventsPanel {index} log={events} problem={eventsProblem} />
+						{/if}
+					</div>
 				</aside>
 			{/if}
 			<section class="view">
@@ -1018,6 +1013,7 @@ master zone, unless the view picks another in the header.
 						(ui.view === 'geo' || ui.view === 'logical')}
 					map={ui.view === 'geo'}
 					needsLocation={needingLocation(index)}
+					size={ui.wall.on ? '' : networkSize}
 				/>
 				{#if ui.pathFrom}
 					<p class="picking t-popup" aria-live="polite">
@@ -1032,6 +1028,7 @@ master zone, unless the view picks another in the header.
 					{path}
 					{impact}
 					problem={focused}
+					span={problemSpan}
 					{whatIfNetworks}
 					{whatIfResources}
 					{whatIfProblem}
@@ -1067,16 +1064,33 @@ master zone, unless the view picks another in the header.
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
-		padding: 8px 14px;
+		gap: 6px 8px;
+		padding: 6px 12px;
 	}
+	/* One row on a laptop and wider: what has room to give narrows instead. */
+	@media (min-width: 1200px) {
+		header {
+			flex-wrap: nowrap;
+		}
+	}
+	header > :global(*) {
+		flex: none;
+	}
+	/* Search narrows first, then the name goes, whole, onto a line that does not show. */
 	h1 {
+		/* A few pixels more than the name needs in any theme, so it does not go for want of one. */
+		flex: 0 1000 106px;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 0 8px;
+		min-width: 22px;
+		height: 24px;
 		margin: 0;
+		overflow: hidden;
 		font-size: 17px;
 		font-weight: 600;
+		line-height: 24px;
 	}
 	.live {
 		display: inline-flex;
@@ -1102,9 +1116,26 @@ master zone, unless the view picks another in the header.
 			animation: none;
 		}
 	}
+	/* The last to narrow. */
 	.live-status {
+		flex: 0 1 auto;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-size: 12px;
 		white-space: nowrap;
+	}
+	.live-problem {
+		margin: 0;
+		padding: 4px 14px;
+		font-size: 13px;
+	}
+	.copied {
+		position: fixed;
+		top: 56px;
+		right: 12px;
+		z-index: 25;
+		margin: 0;
+		padding: 6px 12px;
 	}
 	.live-status:not(.past) {
 		color: var(--ink-muted);
@@ -1112,47 +1143,40 @@ master zone, unless the view picks another in the header.
 	.live-status.past {
 		padding: 0 6px;
 	}
+	/* The tabs stay in sight: only the list under them scrolls. */
 	.side {
 		flex: none;
+		display: flex;
+		flex-direction: column;
 		width: min(330px, 30vw);
-		overflow-y: auto;
 		background: var(--surface);
 		border-right: 1px solid var(--border);
-		padding: 10px;
+		padding: 10px 0 0 10px;
 		font-size: 13px;
 	}
-	.tabs {
-		margin-bottom: 10px;
+	.list {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 0 10px 10px 0;
 	}
 	.tabs {
 		flex-wrap: wrap;
+		margin: 0 10px 10px 0;
 	}
 	.tabs button {
 		flex: 1 1 auto;
 		padding: 4px 6px;
 		white-space: nowrap;
 	}
-	.help {
-		width: 28px;
-		padding: 4px 0;
-		border-radius: 50%;
-	}
 	header button {
 		white-space: nowrap;
 	}
+	header .segmented button {
+		padding: 4px 8px;
+	}
 	.due-mark {
 		padding: 0 5px;
-	}
-	/* Takes the room left over, and gives it up first. */
-	.stats {
-		flex: 1 1 0;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		text-align: right;
-		color: var(--ink-muted);
-		font-size: 12px;
-		white-space: nowrap;
 	}
 	main {
 		display: flex;

@@ -109,6 +109,7 @@ test('? lists every shortcut', async ({ page }) => {
 	await expect(view(page, 'Geographic')).toHaveAttribute('aria-pressed', 'true');
 	await page.keyboard.press('Escape');
 	await expect(help).toBeHidden();
+	await page.getByRole('button', { name: 'More', exact: true }).click();
 	await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
 	await expect(help).toBeVisible();
 });

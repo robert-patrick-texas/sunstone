@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ComponentProps } from 'svelte';
-import type { NetworkImpact } from './api/analysis.ts';
+import type { NetworkImpact, Problem } from './api/analysis.ts';
 import type { StatusReport } from './api/status.ts';
 import DetailsPanel from './DetailsPanel.svelte';
 import type { Impact } from './impact.ts';
@@ -67,6 +67,52 @@ describe('a path', () => {
 	it('of one link says "1 hop"', () => {
 		const path = shortestPaths(layeredIndex(), 'c-wan-01', 'c-acc-01');
 		expect(words({ path })).toContain('1 hop by link count · one path');
+	});
+});
+
+describe('a problem', () => {
+	const NETWORKS = [null, ...NAMED].map((network): NetworkImpact => ({
+		network,
+		before: 'operational',
+		after: standing(network),
+		tunnels: 0,
+		tunnels_lost: [],
+		links_lost: [],
+		sites_lost: []
+	}));
+	const problem: Problem = {
+		id: 'outage:c-wan-01',
+		kind: 'outage',
+		title: 'c-wan-01 down',
+		detail: '',
+		target: { kind: 'device', id: 'c-wan-01' },
+		impact: null,
+		lost: 1,
+		exposed: 0,
+		planned: [],
+		ack: null,
+		team: null,
+		urgency: 'high',
+		priority: 'medium',
+		paging: null,
+		networks: NETWORKS,
+		began: null
+	};
+	const span = { at: '2026-12-15T16:30:00Z', since: '2026-12-14T16:30:00Z' };
+
+	it('says since when and its priority under its name', () => {
+		const lines = words({ problem, span });
+		expect(lines[lines.indexOf('c-wan-01 down') + 1]).toBe('For more than 24 h · Medium priority');
+	});
+
+	it('lists the first five networks that fixing it brings back, and offers the rest', () => {
+		const lines = words({ problem, span });
+		expect(counted(lines, 'Networks')).toBe('Networks (6)');
+		expect(NAMED.filter((name) => lines.includes(name))).toHaveLength(4);
+		expect(lines).toContain('Show all 6');
+		expect(words({ problem: { ...problem, networks: NETWORKS.slice(0, 5) }, span })).not.toContain(
+			'Show all 5'
+		);
 	});
 });
 

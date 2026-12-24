@@ -5,8 +5,11 @@ its WAN links, or a set of links. With live state, also health, round-trip
 times from each monitoring position, and load on each link. Above it, the
 shortest paths between two devices when a path is shown, hop by hop with
 interfaces; or the impact being shown, of a problem or of "what if"
-failures, with what the failures do to each named network they reach (for
-a problem, what fixing it would bring back) and to each resource. A
+failures, with what the failures do to each named network they reach and to
+each resource. A problem reads in the order of the work: since when it has
+been there and its priority, taking it on, paging and opening an incident,
+how what it is about is now, whom to call, what fixing it would bring back,
+then everything it touches, the first few of each until asked for all. A
 device's priority, and each member's of a port channel, say how urgent its
 cables and circuits are. With live state, charts of the
 last day: round trip to a device, load on each of its links, and load on a
@@ -20,7 +23,7 @@ the local time there.
 -->
 <script lang="ts">
 	import { lineDetail, networkLine, resourceLine, type ResourceImpact } from './across.ts';
-	import type { NetworkImpact, Problem } from './api/analysis.ts';
+	import type { NetworkImpact, Problem, ProblemSpan } from './api/analysis.ts';
 	import type { RiskReport } from './api/risks.ts';
 	import type { Change } from './api/changes.ts';
 	import type { Comparison } from './api/discovery.ts';
@@ -76,7 +79,9 @@ the local time there.
 		overridden
 	} from './OverridesFor.svelte';
 	import { named, shown, target, targetOf } from './overrides.svelte.ts';
+	import PageButton from './PageButton.svelte';
 	import Routing from './Routing.svelte';
+	import { sinceWhen } from './since.ts';
 	import SitePosition from './SitePosition.svelte';
 	import Spark from './Spark.svelte';
 	import {
@@ -108,6 +113,7 @@ the local time there.
 		siteOf,
 		type TopologyIndex
 	} from './topology.ts';
+	import { writeItem } from './url.ts';
 	import { siteZone } from './zones.ts';
 
 	const {
@@ -115,6 +121,7 @@ the local time there.
 		path,
 		impact,
 		problem,
+		span: problemSpan = null,
 		whatIfNetworks = [],
 		whatIfResources = [],
 		whatIfProblem,
@@ -133,6 +140,8 @@ the local time there.
 		path: PathResult | null;
 		impact: Impact | null;
 		problem: Problem | null;
+		/** The time the problem's start is told in. */
+		span?: ProblemSpan | null;
 		/** What the "what if" failures do to the whole network and each named network. */
 		whatIfNetworks?: NetworkImpact[];
 		/** Each resource whose status or reasons the "what if" failures change. */
@@ -164,9 +173,12 @@ the local time there.
 		nodata: 'no data',
 		unmonitored: 'not monitored'
 	};
-	/** Most groups of exposed devices, and failed devices, listed one by one. */
+	/** Most groups of exposed devices a "what if" lists one by one. */
 	const MAX_GROUPS = 8;
-	const MAX_NAMED = 12;
+	/** Most rows of each of a problem's lists before it is asked for all of them. */
+	const FOLD = 5;
+	/** The lists of a problem shown whole, by the problem's id and the list's name. */
+	let whole = $state<Record<string, boolean>>({});
 
 	let ackNote = $state('');
 	let ackProblem = $state<string | null>(null);
@@ -235,6 +247,15 @@ the local time there.
 	const selection = $derived(ui.selection && isPhysical(ui.selection) ? ui.selection : null);
 	const layer = $derived(ui.selection && !isPhysical(ui.selection) ? ui.selection : null);
 	const replayed = $derived(ui.at ? Date.parse(ui.at) : null);
+	/** Whether the selection is what the problem shown is about, whose state now is in the problem's part. */
+	const problemsOwn = $derived(
+		problem !== null &&
+			!path &&
+			!ui.pathFrom &&
+			!ui.whatIf.length &&
+			selection !== null &&
+			writeItem(selection) === writeItem(problem.target)
+	);
 
 	// The zone of the site selected, or of the device's site, for its local time.
 	const local = $derived(siteZone(index, selection));
@@ -335,6 +356,11 @@ the local time there.
 		return links.length === 1 && links[0] ? named(linkName(links[0])) : `${links.length} links`;
 	}
 
+	/** A problem's list as shown: its first rows, or all of them once asked for. */
+	function folded<T>(rows: T[], list: string): T[] {
+		return whole[`${problem?.id} ${list}`] ? rows : rows.slice(0, FOLD);
+	}
+
 	function sitesOf(devices: Iterable<string>): string[] {
 		return [...new Set([...devices].map((d) => siteOf(index, d)))].sort(compareNatural);
 	}
@@ -409,6 +435,142 @@ the local time there.
 	</button>
 {/snippet}
 
+{#snippet deviceNow(name: string)}
+	{#if live}
+		{const record = $derived(live.devices.get(name))}
+		{const health = $derived(deviceHealth(live, name))}
+		<p>
+			{@render healthBadge(health, HEALTH_LABEL[health])}
+			{#if record?.stale}<span class="muted">
+					· last reading {minutesAgo(record.observed_at)}
+				</span>{/if}
+		</p>
+		{#if record}
+			<table class="reach">
+				<thead><tr><th>From</th><th>Round trip</th><th>Loss</th></tr></thead>
+				<tbody>
+					{#each record.reachability as r (r.position)}
+						{const at = $derived(live.state.positions.find((p) => p.name === r.position))}
+						<tr>
+							<td>{r.position}{at ? ` (${at.site})` : ''}</td>
+							<td>{r.rtt_ms === null ? '—' : `${r.rtt_ms.toFixed(1)} ms`}</td>
+							<td>{r.loss_pct === null ? '—' : `${r.loss_pct}%`}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else}
+			<p class="muted">The {live.state.source} source does not watch this device.</p>
+		{/if}
+		{#if history?.device === name}
+			<h3>Last 24 hours</h3>
+			<TimeChart
+				label="Round trip to {shown(name)} over the last 24 hours"
+				start={Date.parse(history.start)}
+				step={history.step_s * 1000}
+				series={Object.entries(history.rtt_ms).map(([position, values], i) => ({
+					label: positionLabel(position),
+					color: SERIES_COLOR[i % SERIES_COLOR.length] ?? '',
+					values
+				}))}
+				unit=" ms"
+				strip={deviceStrip(history)}
+				at={replayed}
+				onpick={replay}
+			/>
+		{:else if historyProblem}
+			<p class="muted">History unavailable: {historyProblem}</p>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet siteNow(code: string)}
+	{#if live}
+		{const { counts } = $derived(
+			groupHealth(
+				live,
+				(index.devicesBySite.get(code) ?? []).map((d) => d.name)
+			)
+		)}
+		<p class="roles">
+			{#each HEALTHS as health (health)}
+				{#if counts[health]}
+					{@render healthBadge(health, `${counts[health]} ${HEALTH_LABEL[health]}`)}
+				{/if}
+			{/each}
+		</p>
+	{/if}
+{/snippet}
+
+{#snippet linkDay(link: Link)}
+	{const ends = $derived(endLetters([link]))}
+	{#if history}
+		{const series = $derived(linkHistory(history, link))}
+		{#if series}
+			<h3>Last 24 hours</h3>
+			<TimeChart
+				label="Load on the link over the last 24 hours, as seen from {shown(history.device)}"
+				start={Date.parse(history.start)}
+				step={history.step_s * 1000}
+				series={[
+					{ label: `${ends.a}→${ends.b}`, color: SERIES_COLOR[0], values: series.aToB },
+					{ label: `${ends.b}→${ends.a}`, color: SERIES_COLOR[1], values: series.bToA }
+				]}
+				unit="%"
+				max={100}
+				levels={[80, 95]}
+				strip={series.down.map((d) => (d ? DOWN : null))}
+				at={replayed}
+				onpick={replay}
+			/>
+		{/if}
+	{:else if historyProblem}
+		<p class="muted">History unavailable: {historyProblem}</p>
+	{/if}
+{/snippet}
+
+{#snippet linkNow(link: Link)}
+	{#if live}
+		{const ends = $derived(endLetters([link]))}
+		{const at = $derived(loadAt(live, link, link.a))}
+		<p>
+			{#if at.health === 'down'}
+				{@render healthBadge('down', 'Down')}
+			{:else}
+				Load {ends.a}→{ends.b} / {ends.b}→{ends.a}: {@render load(at.health, at.out, at.in)}
+			{/if}
+		</p>
+		{@render linkDay(link)}
+	{/if}
+{/snippet}
+
+{#snippet stateNow(item: Selection)}
+	{#if item.kind === 'device'}
+		{@render deviceNow(item.id)}
+	{:else if item.kind === 'site'}
+		{@render siteNow(item.id)}
+	{:else}
+		{#each item.ids.flatMap((id) => index.links.get(id) ?? []) as link (link.id)}
+			{@render linkNow(link)}
+		{/each}
+	{/if}
+{/snippet}
+
+{#snippet showAll(count: number, list: string)}
+	{const key = $derived(`${problem?.id} ${list}`)}
+	{#if count > FOLD}
+		<p>
+			<button
+				class="link"
+				aria-expanded={whole[key] ?? false}
+				onclick={() => (whole[key] = !whole[key])}
+			>
+				{whole[key] ? `Show the first ${FOLD}` : `Show all ${count}`}
+			</button>
+		</p>
+	{/if}
+{/snippet}
+
 {#snippet localTime(zone: string)}
 	<dt>Local time</dt>
 	<dd>
@@ -474,7 +636,7 @@ the local time there.
 	{#if fixing}<p class="muted">{FIXING}</p>{/if}
 	<table class="across">
 		<tbody>
-			{#each lines as l (l.network ?? '')}
+			{#each fixing ? folded(lines, 'networks') : lines as l (l.network ?? '')}
 				{const name = $derived(l.network)}
 				<tr onclick={() => name !== null && select({ kind: 'network', id: name }, true)}>
 					<td class="nowrap">
@@ -489,6 +651,7 @@ the local time there.
 			{/each}
 		</tbody>
 	</table>
+	{#if fixing}{@render showAll(lines.length, 'networks')}{/if}
 	{#if hidden.length}
 		<p class="actions">
 			<button
@@ -551,25 +714,25 @@ the local time there.
 		{const down = $derived([...i.failed.devices].sort(compareNatural))}
 		<h3>Down ({down.length})</h3>
 		<p class="names">
-			{#each down.slice(0, MAX_NAMED) as d (d)}{@render deviceLink(d)}{/each}
-			{#if down.length > MAX_NAMED}<span class="muted">
-					and {down.length - MAX_NAMED} more
-				</span>{/if}
+			{#each folded(down, 'down') as d (d)}{@render deviceLink(d)}{/each}
 		</p>
+		{@render showAll(down.length, 'down')}
 	{/if}
 	{#if i.cutOff.size}
+		{const sites = $derived(countBySite(i.cutOff))}
 		<h3>Cut off ({i.cutOff.size})</h3>
 		<p class="names">
-			{#each countBySite(i.cutOff) as [site, n] (site)}
+			{#each ui.whatIf.length ? sites : folded(sites, 'cut off') as [site, n] (site)}
 				<span>{@render siteLink(site)} {n}</span>
 			{/each}
 		</p>
+		{#if !ui.whatIf.length}{@render showAll(sites.length, 'cut off')}{/if}
 	{/if}
 	{#if i.exposed.size}
 		{const groups = $derived(dependents(i.exposed))}
 		<h3>No redundancy left ({i.exposed.size})</h3>
 		<ul class="groups">
-			{#each groups.slice(0, MAX_GROUPS) as g (g.chain.join(' '))}
+			{#each ui.whatIf.length ? groups.slice(0, MAX_GROUPS) : folded(groups, 'exposed') as g (g.chain.join(' '))}
 				<li>
 					{plural(g.devices.length, 'device')} at {sitesOf(g.devices).join(', ')}
 					{g.devices.length === 1 ? 'depends' : 'depend'} on
@@ -577,7 +740,9 @@ the local time there.
 				</li>
 			{/each}
 		</ul>
-		{#if groups.length > MAX_GROUPS}
+		{#if !ui.whatIf.length}
+			{@render showAll(groups.length, 'exposed')}
+		{:else if groups.length > MAX_GROUPS}
 			<p class="muted">and {plural(groups.length - MAX_GROUPS, 'more group')}</p>
 		{/if}
 	{/if}
@@ -719,6 +884,12 @@ the local time there.
 						×
 					</button>
 					<h2>{named(problem.title)}</h2>
+					<p>
+						{problemSpan ? `${sinceWhen(problem, problemSpan)} · ` : ''}
+						{#if problem.priority === 'high'}
+							<b class="high-mark">High priority</b>
+						{:else}{PRIORITY_LABEL[problem.priority]} priority{/if}
+					</p>
 					{#if problem.detail}<p class="muted">{named(problem.detail)}</p>{/if}
 					{#each problem.planned as id (id)}
 						{const w = $derived(windows.find((x) => x.id === id))}
@@ -756,6 +927,7 @@ the local time there.
 							</form>
 						{/if}
 						{#if ackProblem}<p class="notice t-message t-error" role="alert">{ackProblem}</p>{/if}
+						<PageButton {problem} {oncall} {onchange} />
 						{#if problem.incident}
 							{const number = $derived(problem.incident)}
 							<p class="handled">
@@ -799,6 +971,11 @@ the local time there.
 							{problem.ack.by} since {clock(problem.ack.at)}
 						</p>
 					{/if}
+					{#if live}
+						<div class="now" role="group" aria-label="State now">
+							{@render stateNow(problem.target)}
+						</div>
+					{/if}
 					<Routing {index} {problem} {oncall} {onchange} />
 					{#if comparison && problem.target.kind === 'links'}
 						{const ids = $derived(problem.target.ids)}
@@ -811,11 +988,12 @@ the local time there.
 						{/each}
 					{/if}
 				{/if}
+				{#if !ui.whatIf.length && problem?.networks.length}
+					{@render acrossNetworks(problem.networks, true)}
+				{/if}
 				{#if impact}{@render consequences(impact)}{/if}
 				{#if ui.whatIf.length && whatIfNetworks.length}
 					{@render acrossNetworks(whatIfNetworks, false)}
-				{:else if !ui.whatIf.length && problem?.networks.length}
-					{@render acrossNetworks(problem.networks, true)}
 				{/if}
 				{#if ui.whatIf.length && whatIfResources.length}
 					{@render acrossResources(whatIfResources)}
@@ -843,52 +1021,7 @@ the local time there.
 							{@render locked(of, 'role', 'Role')}
 							{@render locked(of, 'site', 'Site')}
 						</p>
-						{#if live}
-							{const record = $derived(live.devices.get(device.name))}
-							{const health = $derived(deviceHealth(live, device.name))}
-							<p>
-								{@render healthBadge(health, HEALTH_LABEL[health])}
-								{#if record?.stale}<span class="muted">
-										· last reading {minutesAgo(record.observed_at)}
-									</span>{/if}
-							</p>
-							{#if record}
-								<table class="reach">
-									<thead><tr><th>From</th><th>Round trip</th><th>Loss</th></tr></thead>
-									<tbody>
-										{#each record.reachability as r (r.position)}
-											{const at = $derived(live.state.positions.find((p) => p.name === r.position))}
-											<tr>
-												<td>{r.position}{at ? ` (${at.site})` : ''}</td>
-												<td>{r.rtt_ms === null ? '—' : `${r.rtt_ms.toFixed(1)} ms`}</td>
-												<td>{r.loss_pct === null ? '—' : `${r.loss_pct}%`}</td>
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							{:else}
-								<p class="muted">The {live.state.source} source does not watch this device.</p>
-							{/if}
-							{#if history?.device === device.name}
-								<h3>Last 24 hours</h3>
-								<TimeChart
-									label="Round trip to {shown(device.name)} over the last 24 hours"
-									start={Date.parse(history.start)}
-									step={history.step_s * 1000}
-									series={Object.entries(history.rtt_ms).map(([position, values], i) => ({
-										label: positionLabel(position),
-										color: SERIES_COLOR[i % SERIES_COLOR.length] ?? '',
-										values
-									}))}
-									unit=" ms"
-									strip={deviceStrip(history)}
-									at={replayed}
-									onpick={replay}
-								/>
-							{:else if historyProblem}
-								<p class="muted">History unavailable: {historyProblem}</p>
-							{/if}
-						{/if}
+						{#if !problemsOwn}{@render deviceNow(device.name)}{/if}
 						<dl>
 							{#if device.hostname}<dt>Hostname</dt>
 								<dd class="mono">{device.hostname}</dd>{/if}
@@ -1016,21 +1149,7 @@ the local time there.
 								{/if}
 							{/each}
 						</p>
-						{#if live}
-							{const { counts } = $derived(
-								groupHealth(
-									live,
-									devices.map((d) => d.name)
-								)
-							)}
-							<p class="roles">
-								{#each HEALTHS as health (health)}
-									{#if counts[health]}
-										{@render healthBadge(health, `${counts[health]} ${HEALTH_LABEL[health]}`)}
-									{/if}
-								{/each}
-							</p>
-						{/if}
+						{#if !problemsOwn}{@render siteNow(site.code)}{/if}
 						<p class="actions">
 							<button
 								title="Show the site's devices in the hierarchy and topology views"
@@ -1204,31 +1323,7 @@ the local time there.
 					{#if links.length === 1 && links[0]}
 						<ConnectionFacts {index} item={{ kind: 'link', link: links[0] }} />
 					{/if}
-					{#if links.length === 1 && links[0] && history}
-						{const series = $derived(linkHistory(history, links[0]))}
-						{#if series}
-							<h3>Last 24 hours</h3>
-							<TimeChart
-								label="Load on the link over the last 24 hours, as seen from {shown(
-									history.device
-								)}"
-								start={Date.parse(history.start)}
-								step={history.step_s * 1000}
-								series={[
-									{ label: `${ends.a}→${ends.b}`, color: SERIES_COLOR[0], values: series.aToB },
-									{ label: `${ends.b}→${ends.a}`, color: SERIES_COLOR[1], values: series.bToA }
-								]}
-								unit="%"
-								max={100}
-								levels={[80, 95]}
-								strip={series.down.map((d) => (d ? DOWN : null))}
-								at={replayed}
-								onpick={replay}
-							/>
-						{/if}
-					{:else if historyProblem}
-						<p class="muted">History unavailable: {historyProblem}</p>
-					{/if}
+					{#if only && !problemsOwn}{@render linkDay(only)}{/if}
 				{/if}
 			</section>
 		{/if}
@@ -1266,6 +1361,17 @@ the local time there.
 		padding: 14px 16px;
 		border-bottom: 1px solid var(--border);
 		background: var(--fill-error);
+	}
+	/* On the panel's own ground, which the chart's colors are checked on. */
+	.now {
+		margin: 8px 0;
+		padding: 6px 8px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-small);
+		background: var(--surface);
+	}
+	.now h3 {
+		margin-top: 8px;
 	}
 	.windows {
 		margin: 4px 0;

@@ -48,10 +48,12 @@ says how deep it sits. A network's name selects it.
 	<button
 		aria-expanded={open}
 		aria-pressed={ui.networks.length > 0}
-		title="Show named networks in every view"
+		title={ui.networks.length
+			? `${ui.networks.join(', ')}: shown in every view`
+			: 'Show named networks in every view'}
 		onclick={() => (open = !open)}
 	>
-		{label}{#if troubled}<span
+		<span class="label">{label}</span>{#if troubled}<span
 				class="count t-badge t-error"
 				title="Named networks not operational (the whole network is not counted)"
 			>
@@ -117,6 +119,17 @@ says how deep it sits. A network's name selects it.
 <style>
 	.menu {
 		position: relative;
+	}
+	/* Two long names would push the header past its row. */
+	.menu > button {
+		white-space: nowrap;
+	}
+	.label {
+		display: inline-block;
+		max-width: 130px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		vertical-align: bottom;
 	}
 	.popover {
 		position: absolute;

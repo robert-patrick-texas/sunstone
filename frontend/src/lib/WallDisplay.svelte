@@ -4,7 +4,7 @@ The NOC wall display, for a screen no one sits at. A bar across the top
 gives the time, how fresh live state is, how many problems no one is on
 yet, high priority and of each kind, and the networks and resources
 degraded or offline; below it, the views show in turn an overview of the
-network, with a small label, then each of those problems close up, high
+network, with a small label under the bar, then each of those problems close up, high
 priority first and marked so, with a large caption saying where it is and
 who is on call for it, and a bar showing how long until the next. Moving
 the mouse shows controls; Space pauses, the arrow keys step, and Escape
@@ -217,61 +217,65 @@ leaves.
 	</span>
 </div>
 
-{#if slide}
-	<div
-		class={[
-			'caption',
-			{
-				overview: slide.kind === 'overview',
-				high: slide.kind === 'problem' && slide.problem.priority === 'high'
-			}
-		]}
-		aria-live="polite"
-	>
-		{#if slide.kind === 'overview'}
-			<p class="what">{slide.label}</p>
-		{:else}
-			<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
-			<p class="what">
-				<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
-					{MARK[slide.problem.kind].glyph}
-				</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
-					slide.problem.title
-				)}
-			</p>
-			{#if slide.problem.detail}<p class="detail">{named(slide.problem.detail)}</p>{/if}
-			{const team = $derived(oncall?.teams.find((t) => t.id === slide.problem.team))}
-			{#if oncall && team}
-				{const paging = $derived(slide.problem.paging)}
-				<p class="detail">
-					{team.name} · on call {personOf(oncall, team.now.primary).name}{paging && !paging.stopped
-						? ' · paged'
-						: ''}
+<!-- Under the bar, however many rows it takes: nothing here covers a state or the clock. -->
+<div class="under">
+	{#if slide}
+		<div
+			class={[
+				'caption',
+				{
+					overview: slide.kind === 'overview',
+					high: slide.kind === 'problem' && slide.problem.priority === 'high'
+				}
+			]}
+			aria-live="polite"
+		>
+			{#if slide.kind === 'overview'}
+				<p class="what">{slide.label}</p>
+			{:else}
+				<p class="which">Problem {slide.number} of {slide.of} · at {where(slide.problem.target)}</p>
+				<p class="what">
+					<i style:--c={HEALTH_COLOR[MARK[slide.problem.kind].health]} aria-hidden="true">
+						{MARK[slide.problem.kind].glyph}
+					</i>{#if slide.problem.priority === 'high'}<b class="high-mark">High</b>{/if}{named(
+						slide.problem.title
+					)}
 				</p>
+				{#if slide.problem.detail}<p class="detail">{named(slide.problem.detail)}</p>{/if}
+				{const team = $derived(oncall?.teams.find((t) => t.id === slide.problem.team))}
+				{#if oncall && team}
+					{const paging = $derived(slide.problem.paging)}
+					<p class="detail">
+						{team.name} · on call {personOf(oncall, team.now.primary).name}{paging &&
+						!paging.stopped
+							? ' · paged'
+							: ''}
+					</p>
+				{/if}
 			{/if}
-		{/if}
-		{#key shownAt}
-			<div
-				class="progress"
-				style:animation-duration="{ui.wall.dwell}s"
-				style:animation-play-state={ui.wall.paused ? 'paused' : 'running'}
-			></div>
-		{/key}
-	</div>
-{/if}
+			{#key shownAt}
+				<div
+					class="progress"
+					style:animation-duration="{ui.wall.dwell}s"
+					style:animation-play-state={ui.wall.paused ? 'paused' : 'running'}
+				></div>
+			{/key}
+		</div>
+	{/if}
 
-<div
-	class={['controls', { shown: controls || ui.wall.paused }]}
-	role="toolbar"
-	aria-label="Wall display"
->
-	<button aria-label="Previous" onclick={() => show(position - 1)}>‹</button>
-	<button onclick={() => (ui.wall.paused = !ui.wall.paused)}>
-		{ui.wall.paused ? 'Resume' : 'Pause'}
-	</button>
-	<button aria-label="Next" onclick={() => show(position + 1)}>›</button>
-	<button onclick={fullScreen}>Full screen</button>
-	<button onclick={leave}>Leave wall</button>
+	<div
+		class={['controls', { shown: controls || ui.wall.paused }]}
+		role="toolbar"
+		aria-label="Wall display"
+	>
+		<button aria-label="Previous" onclick={() => show(position - 1)}>‹</button>
+		<button onclick={() => (ui.wall.paused = !ui.wall.paused)}>
+			{ui.wall.paused ? 'Resume' : 'Pause'}
+		</button>
+		<button aria-label="Next" onclick={() => show(position + 1)}>›</button>
+		<button onclick={fullScreen}>Full screen</button>
+		<button onclick={leave}>Leave wall</button>
+	</div>
 </div>
 
 <style>
@@ -361,9 +365,14 @@ leaves.
 		border-color: var(--edge-attention);
 		box-shadow: inset 4px 0 0 var(--edge-attention);
 	}
+	/* No height of its own: what hangs from it lies over the view, not the bar. */
+	.under {
+		position: relative;
+	}
 	/* An overview needs the whole screen; its label sits small at the top. */
 	.caption.overview {
-		top: 86px;
+		position: absolute;
+		top: 8px;
 		bottom: auto;
 		min-width: 0;
 		padding: 6px 16px 0;
@@ -413,8 +422,8 @@ leaves.
 		}
 	}
 	.controls {
-		position: fixed;
-		top: 86px;
+		position: absolute;
+		top: 8px;
 		right: 64px;
 		z-index: 21;
 		display: flex;

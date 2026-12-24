@@ -2,7 +2,7 @@
 @component
 Every keyboard shortcut, by what it is for, from the same list the keys and
 search use, so the help cannot drift from what the keys do. Opened with `?`
-or the header's ? button; Escape or Close shuts it.
+or from the header's More menu; Escape or Close shuts it.
 -->
 <script lang="ts">
 	import { COMMANDS, type Command } from './commands.ts';

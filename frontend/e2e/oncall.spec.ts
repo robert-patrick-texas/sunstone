@@ -52,7 +52,7 @@ test('a problem is paged, escalates on paper, and stops when acknowledged', asyn
 	await expect(paging(page).getByText(/A page would go to .* \(primary\) at once/)).toBeVisible();
 	// Paging asks for a name only once: in the acknowledgement form above it.
 	await details(page).getByRole('textbox', { name: 'Your name' }).fill('Sam');
-	await paging(page)
+	await details(page)
 		.getByRole('button', { name: /^Page / })
 		.click();
 	await expect(paging(page).getByText(/^Paged .* \(primary\) at /)).toBeVisible();

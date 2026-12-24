@@ -1,18 +1,17 @@
 <!--
 @component
-Where a problem goes: the team that owns it, whether it is urgent, and its
-page. Before a page, it says whom the page would go to and lets someone
-send it; after, who has been told, who is next and when, or why escalation
-stopped. Sunstone only records the page and escalates it on paper: nothing
-is sent. For circuits, it gives the carrier's NOC. When replaying, it shows
-the page as it stood then, without the buttons.
+Whom to call about a problem: the team that owns it, whether it is urgent,
+and who is on call for it, with their phone. Before a page, it says whom one
+would go to; after, who has been told, who is next and when, or why
+escalation stopped. Sunstone only records the page and escalates it on
+paper: nothing is sent. For circuits, it gives the carrier's NOC. When
+replaying, it shows the page as it stood then.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { Problem } from './api/analysis.ts';
-	import { sendPage, withdrawPage, type OnCall } from './api/oncall.ts';
+	import { withdrawPage, type OnCall } from './api/oncall.ts';
 	import { carriersFor, linksOf, personOf, wouldPage } from './oncall.ts';
-	import { rememberName, showTeam, ui } from './state.svelte.ts';
+	import { showTeam, ui } from './state.svelte.ts';
 	import { clock } from './time.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
@@ -25,18 +24,14 @@ the page as it stood then, without the buttons.
 		index: TopologyIndex;
 		problem: Problem;
 		oncall: OnCall | null;
-		/** Called after a page is sent or withdrawn. */
+		/** Called after a page is withdrawn. */
 		onchange: () => void;
 	} = $props();
 
 	let failure = $state<string | null>(null);
-	let busy = $state(false);
-	// Asked for once, if the browser does not know it yet, and kept while it
-	// is typed; but not while the acknowledgement form above asks for it.
-	const unnamed = !untrack(() => ui.person.trim());
-	const askName = $derived(unnamed && problem.ack !== null && problem.ack !== undefined);
 
 	const team = $derived(oncall?.teams.find((t) => t.id === problem.team));
+	const onDuty = $derived(oncall && team ? personOf(oncall, team.now.primary) : undefined);
 	const steps = $derived(oncall && team ? wouldPage(oncall, team) : []);
 	// An outage's circuits are where reach stops; a link problem's are its own.
 	const carriers = $derived(
@@ -51,25 +46,6 @@ the page as it stood then, without the buttons.
 	const name = (id: string) => (oncall ? personOf(oncall, id).name : id);
 	const after = (minutes: number) => (minutes ? `after ${minutes} min` : 'at once');
 
-	async function page(e: SubmitEvent): Promise<void> {
-		e.preventDefault();
-		if (!ui.person.trim()) {
-			failure = 'Give your name in the box above first.';
-			return;
-		}
-		rememberName(ui.person.trim());
-		busy = true;
-		try {
-			await sendPage(problem.id, ui.person, location.href);
-			failure = null;
-			onchange();
-		} catch (err) {
-			failure = err instanceof Error ? err.message : String(err);
-		} finally {
-			busy = false;
-		}
-	}
-
 	async function withdraw(): Promise<void> {
 		try {
 			await withdrawPage(problem.id);
@@ -83,11 +59,16 @@ the page as it stood then, without the buttons.
 
 {#if oncall && team}
 	<div class="routing" role="group" aria-label="Paging">
+		<h3>Whom to call</h3>
 		<p>
 			<span class={['phase', { urgent: problem.urgency === 'high' }]}>
 				{problem.urgency === 'high' ? 'Urgent' : 'Not urgent'}
 			</span>
 			<button class="link" onclick={() => showTeam(team.id)}>{team.name}</button>
+			· {onDuty?.name}
+			{#if onDuty?.phone}
+				<a class="mono" href="tel:{onDuty.phone.replaceAll(' ', '')}">{onDuty.phone}</a>
+			{/if}
 		</p>
 		{#if problem.paging}
 			{const paging = $derived(problem.paging)}
@@ -120,22 +101,6 @@ the page as it stood then, without the buttons.
 					.map((s) => `${s.person.name} (${s.to}) ${after(s.afterMin)}`)
 					.join(', then ')}, unless someone acknowledges it.
 			</p>
-			<form class="page-form" onsubmit={page}>
-				{#if askName}
-					<input
-						bind:value={ui.person}
-						required
-						maxlength="64"
-						placeholder="Your name"
-						aria-label="Your name"
-						autocomplete="name"
-					/>
-				{/if}
-				<button type="submit" class="t-primary" disabled={busy}>
-					Page {steps[0]?.person.name ?? team.name}
-				</button>
-			</form>
-			<p class="note">Simulated: Sunstone records the page and escalates it; nothing is sent.</p>
 		{/if}
 		{#each carriers.slice(0, 3) as c (c.link)}
 			<p>
@@ -162,6 +127,13 @@ the page as it stood then, without the buttons.
 		border: 1px solid var(--border);
 		border-radius: var(--radius-small);
 	}
+	h3 {
+		margin: 0 0 4px;
+		font-size: 13px;
+		color: var(--ink-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
 	p {
 		margin: 4px 0;
 	}
@@ -184,20 +156,6 @@ the page as it stood then, without the buttons.
 	}
 	.muted {
 		color: var(--ink-muted);
-	}
-	.note {
-		color: var(--ink-muted);
-		font-size: 11px;
-	}
-	.page-form {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin: 6px 0 2px;
-	}
-	.page-form input {
-		flex: 1 1 120px;
-		padding: 3px 6px;
 	}
 	.mono {
 		font-family: var(--font-mono);

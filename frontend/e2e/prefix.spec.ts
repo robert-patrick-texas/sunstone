@@ -40,7 +40,7 @@ test('works under a path, as behind a reverse proxy', async ({ page, baseURL }) 
 	await page.goto(`${PREFIX}/?wall=1`);
 	await expect(page.getByText('Network map')).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'Wall display' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible();
 	expect(outside).toEqual([]);
 	// Requests may still be on their way through the proxy: drop them.
 	await page.unrouteAll({ behavior: 'ignoreErrors' });

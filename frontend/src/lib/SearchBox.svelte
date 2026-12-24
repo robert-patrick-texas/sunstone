@@ -209,7 +209,7 @@ Press `/` or Ctrl+K to get here.
 		aria-expanded={expanded}
 		aria-controls="search-results"
 		aria-activedescendant={expanded ? `search-${active}` : undefined}
-		placeholder="Search everything  ( / )"
+		placeholder="Search ( / )"
 	/>
 	{#if open}
 		<div class="results t-popup" {@attach keepInside}>
@@ -283,11 +283,11 @@ Press `/` or Ctrl+K to get here.
 </div>
 
 <style>
-	/* In the header, it narrows before anything wraps, and takes spare room first. */
+	/* In the header, it narrows before anything else does, and takes spare room first. */
 	.search {
 		position: relative;
-		flex: 100 1 200px;
-		min-width: 170px;
+		flex: 100 10000000 200px;
+		min-width: 130px;
 		max-width: 340px;
 	}
 	input {

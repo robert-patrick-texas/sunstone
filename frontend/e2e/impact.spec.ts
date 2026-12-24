@@ -52,8 +52,7 @@ test('live problems are listed, and one shows what it affects', async ({ page })
 	const problems = side.getByRole('region', { name: 'Problems' });
 	await expect(side.getByRole('tab', { name: /^Problems \d+$/ })).toBeVisible();
 
-	// A few devices are always down, so unreachable devices head the problems;
-	// networks not working as they should come above them, when there are any.
+	// A few devices are always down, so unreachable devices head the problems.
 	await expect(problems.getByRole('heading', { name: /^Unreachable/ })).toBeVisible();
 	const first = problems.locator('h3:has-text("Unreachable") + ul').getByRole('button').first();
 	await first.click();

@@ -78,22 +78,37 @@ test('a link shows times in the zone it names, and a new visit in the master zon
 	// A site's local time stays its own.
 	await expect(local).toBeVisible();
 
-	// Escape closes the list and leaves the selection; so does moving the focus away.
-	const chooser = page.getByRole('button', { name: /^E[SD]T$/ });
-	await chooser.click();
-	await page.keyboard.press('Escape');
-	await expect(menu).toBeHidden();
-	await expect(chooser).toBeFocused();
-	await expect(local).toBeVisible();
-	await chooser.click();
-	await page.getByRole('combobox', { name: 'Search' }).focus();
-	await expect(menu).toBeHidden();
+	// On the master zone the header warns of nothing: the choice is under More, which has the focus.
+	const other = page.getByRole('button', { name: /not master$/ });
+	await expect(other).toHaveCount(0);
+	const more = page.getByRole('button', { name: 'More', exact: true });
+	await expect(more).toBeFocused();
 
-	await chooser.click();
-	await menu.getByRole('button', { name: /America\/Chicago/ }).click();
+	// Escape closes the menu and leaves the selection; so does moving the focus away.
+	const choices = page.getByRole('dialog', { name: 'More' });
+	await page.keyboard.press('Enter');
+	await expect(choices).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(choices).toBeHidden();
+	await expect(more).toBeFocused();
+	await expect(local).toBeVisible();
+	await more.click();
+	await page.getByRole('combobox', { name: 'Search' }).focus();
+	await expect(choices).toBeHidden();
+
+	await more.click();
+	await choices.getByRole('button', { name: /^Time zone: E[SD]T$/ }).click();
+	await choices
+		.getByRole('group', { name: 'Time zone' })
+		.getByRole('button', { name: /America\/Chicago/ })
+		.click();
 	await expect(page).toHaveURL(/zone=America\/Chicago/);
+	await expect(choices).toBeHidden();
+	await expect(other).toBeVisible();
 	await page.goto('/');
-	await expect(page.getByRole('button', { name: /^E[SD]T$/ })).toBeVisible();
+	await more.click();
+	await expect(choices.getByRole('button', { name: /^Time zone: E[SD]T$/ })).toBeVisible();
+	await expect(other).toHaveCount(0);
 });
 
 test('the wall display moves on by itself, steps with the keys, and leaves with Escape', async ({
@@ -107,6 +122,6 @@ test('the wall display moves on by itself, steps with the keys, and leaves with 
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByText(/^Problem 1 of \d+ · at /)).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'Wall display' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'More', exact: true })).toBeVisible();
 	await expect(page).not.toHaveURL(/wall=1/);
 });

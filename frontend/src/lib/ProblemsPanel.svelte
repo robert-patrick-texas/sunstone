@@ -1,24 +1,26 @@
 <!--
 @component
 Problems in the live state shown (now, or a replayed moment), most urgent
-first, grouped by kind or by region, after the networks that are not
-working as they should: the whole network and named networks degraded or
-offline, or working over something degraded, and the resources degraded
-or offline. The server finds them, once per moment for every viewer. With
-networks chosen in the header, only their problems are listed, and only
-they and the networks beneath them; every resource stays listed, since
-none belongs to a network. High-priority problems come first, on their
-own, marked High. Within each kind, problems someone has acknowledged,
-then ones that planned maintenance accounts for, come after the rest,
-dimmed and marked. An outage or link down names the networks it takes
-something from, and what: what fixing it would bring back; a link someone
-downstream answers for first says who. Clicking one selects it, brings it
-into view, and shows its impact in every view; clicking it again stops
-showing the impact.
+first, grouped by kind or by region. The server finds them, once per moment
+for every viewer. High-priority problems come first, on their own, marked
+High. Each says since when it has been there, or how far back history goes
+when it began before that, and who has it: who is on it, whom it paged, or
+no one. Within each kind, problems someone has acknowledged, then ones that
+planned maintenance accounts for, come after the rest, dimmed and marked.
+An outage or link down names the networks it takes something from, and
+what: what fixing it would bring back; a link someone downstream answers
+for first says who. After the problems, what they do, as two lines that
+open: the networks not working as they should (the whole network and named
+networks degraded or offline, or working over something degraded), and the
+resources degraded or offline. With networks chosen in the header, only
+their problems are listed, and only they and the networks beneath them;
+every resource stays listed, since none belongs to a network. Clicking a
+problem selects it, brings it into view, and shows its impact in every
+view; clicking it again stops showing the impact.
 -->
 <script lang="ts">
 	import { problemNetworks } from './across.ts';
-	import type { Problem } from './api/analysis.ts';
+	import type { Problem, ProblemSpan } from './api/analysis.ts';
 	import type { OnCall } from './api/oncall.ts';
 	import type { Window } from './api/operations.ts';
 	import { personOf } from './oncall.ts';
@@ -26,21 +28,32 @@ showing the impact.
 	import { grouped, handling, MARK } from './problem-kinds.ts';
 	import { resourcesNeeding } from './resources.ts';
 	import { scopeOf } from './scope.ts';
+	import { sinceWhen } from './since.ts';
 	import type { StatusReport } from './api/status.ts';
 	import { select, showNetwork, showProblem, ui } from './state.svelte.ts';
-	import { needing, STATUS_GLYPH, STATUS_LABEL, statusColor, statusWord } from './status.ts';
+	import {
+		needing,
+		STATUS_GLYPH,
+		STATUS_LABEL,
+		statusColor,
+		statusCounts,
+		statusWord
+	} from './status.ts';
 	import { HEALTH_COLOR } from './theme.svelte.ts';
 	import type { TopologyIndex } from './topology.ts';
 
 	const {
 		index,
 		problems,
+		span,
 		windows,
 		oncall,
 		status = null
 	}: {
 		index: TopologyIndex;
 		problems: Problem[];
+		/** The time their starts are told in; null before the first are fetched. */
+		span: ProblemSpan | null;
 		windows: Window[];
 		oncall: OnCall | null;
 		/** Every network's status, if known. */
@@ -59,6 +72,9 @@ showing the impact.
 
 	const groups = $derived(grouped(problems, { index, scope, by: ui.problemsBy }));
 	const elsewhere = $derived(problems.length - groups.reduce((n, g) => n + g.items.length, 0));
+	/** That no one is on a problem; its tags say who is, or what accounts for it. */
+	const untaken = (p: Problem) =>
+		handling(p) ? '' : p.paging && !p.paging.stopped ? 'No one on it yet' : 'No one on it';
 	const titles = $derived(new Map(windows.map((w) => [w.id, w.title])));
 	let list: HTMLElement;
 
@@ -93,52 +109,6 @@ showing the impact.
 	{#if elsewhere > 0}
 		<p class="muted">{elsewhere} not in {scope.networks.join(' or ')}.</p>
 	{/if}
-	{#if networks.length}
-		<h3>Networks ({networks.length})</h3>
-		<ul>
-			{#each networks as n (n.network ?? '')}
-				<li>
-					<button
-						class="problem"
-						aria-pressed={n.network !== null &&
-							ui.networks.length === 1 &&
-							ui.networks[0] === n.network}
-						onclick={() => (n.network ? showNetwork(n.network) : (ui.networks = []))}
-					>
-						<i style:--c={statusColor(n.status)} aria-hidden="true">
-							{STATUS_GLYPH[n.status] || '*'}
-						</i>
-						<span>
-							<span class="title">{n.name} {statusWord(n).toLowerCase()}</span>
-							<span class="detail">
-								{named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}
-							</span>
-						</span>
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	{#if resources.length}
-		<h3>Resources ({resources.length})</h3>
-		<ul>
-			{#each resources as r (r.name)}
-				<li>
-					<button
-						class="problem"
-						aria-pressed={ui.selection?.kind === 'resource' && ui.selection.id === r.name}
-						onclick={() => select({ kind: 'resource', id: r.name }, true)}
-					>
-						<i style:--c={statusColor(r.status)} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
-						<span>
-							<span class="title">{r.name} {STATUS_LABEL[r.status].toLowerCase()}</span>
-							{#if r.reasons.length}<span class="detail">{named(r.reasons[0] ?? '')}</span>{/if}
-						</span>
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
 	{#each groups as group (group.key)}
 		<h3>{group.label} ({group.items.length})</h3>
 		<ul>
@@ -164,10 +134,9 @@ showing the impact.
 								)}
 							</span>
 							{#if problem.detail}<span class="detail">{named(problem.detail)}</span>{/if}
-							{#if across}<span class="detail">{named(across)}</span>{/if}
-							{#if problem.responsible}
-								<span class="detail">{named(problem.responsible)} answers first</span>
-							{/if}
+							<span class="since">
+								{[span && sinceWhen(problem, span), untaken(problem)].filter(Boolean).join(' · ')}
+							</span>
 							{#if problem.planned.length}
 								<span class="tag planned">
 									Planned: {problem.planned.map((id) => titles.get(id) ?? 'maintenance').join(', ')}
@@ -185,12 +154,66 @@ showing the impact.
 									On it: {problem.ack.by}{problem.ack.note ? ` · ${problem.ack.note}` : ''}
 								</span>
 							{/if}
+							{#if across}<span class="detail">{named(across)}</span>{/if}
+							{#if problem.responsible}
+								<span class="detail">{named(problem.responsible)} answers first</span>
+							{/if}
 						</span>
 					</button>
 				</li>
 			{/each}
 		</ul>
 	{/each}
+	{#if networks.length}
+		<details>
+			<summary>Networks ({networks.length}): {statusCounts(networks)}</summary>
+			<ul>
+				{#each networks as n (n.network ?? '')}
+					<li>
+						<button
+							class="problem"
+							aria-pressed={n.network !== null &&
+								ui.networks.length === 1 &&
+								ui.networks[0] === n.network}
+							onclick={() => (n.network ? showNetwork(n.network) : (ui.networks = []))}
+						>
+							<i style:--c={statusColor(n.status)} aria-hidden="true">
+								{STATUS_GLYPH[n.status] || '*'}
+							</i>
+							<span>
+								<span class="title">{n.name} {statusWord(n).toLowerCase()}</span>
+								<span class="detail">
+									{named([...n.reasons, ...n.caveats].slice(0, 2).join(' · '))}
+								</span>
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+	{#if resources.length}
+		<details>
+			<summary>Resources ({resources.length}): {statusCounts(resources)}</summary>
+			<ul>
+				{#each resources as r (r.name)}
+					<li>
+						<button
+							class="problem"
+							aria-pressed={ui.selection?.kind === 'resource' && ui.selection.id === r.name}
+							onclick={() => select({ kind: 'resource', id: r.name }, true)}
+						>
+							<i style:--c={statusColor(r.status)} aria-hidden="true">{STATUS_GLYPH[r.status]}</i>
+							<span>
+								<span class="title">{r.name} {STATUS_LABEL[r.status].toLowerCase()}</span>
+								{#if r.reasons.length}<span class="detail">{named(r.reasons[0] ?? '')}</span>{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
 </section>
 
 <style>
@@ -289,9 +312,21 @@ showing the impact.
 	.tag.incident::before {
 		background: var(--edge-error);
 	}
-	.detail {
+	.detail,
+	.since {
 		display: block;
-		color: var(--ink-muted);
 		font-size: 12px;
+	}
+	.detail {
+		color: var(--ink-muted);
+	}
+	details {
+		margin-top: 10px;
+		border-top: 1px solid var(--border);
+		padding-top: 8px;
+	}
+	summary {
+		padding: 2px 4px;
+		cursor: pointer;
 	}
 </style>
