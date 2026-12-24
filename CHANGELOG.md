@@ -7,6 +7,112 @@ starts with a short summary, then New, Changed, Fixed, and Additional Notes
 (only those with something in them), then the Lines of Code and Versions
 tables ([Releasing](docs/RELEASING.md)).
 
+## 0.18.0
+
+The list of problems starts with the causes, and each problem says since when
+and who has it. The header takes one row, so the map and the lists get more
+room. The details of a link and of a site start with their state, their load,
+and whom to call.
+
+### New
+
+- Each problem says since when it lasts and who has it. A problem that has
+  only just started says "Just began". Where the history does not reach back
+  far enough, the page says so ("For more than 24 h").
+- A site names what is down or degraded there and since when, the networks in
+  trouble there, and planned work that is open. It lists its circuits with
+  their state and load, and its devices, worst first. A site with more than
+  30 devices shows the ones in trouble, then one line for each role.
+- A link shows planned work beside its state.
+- A device that still answers although every documented path to it is down
+  says so.
+- The header has a More menu: Maintenance, On call, Copy link, Wall display,
+  the time zone, and the shortcuts.
+- The lists have a close button.
+- `GET /api/problems` answers `began` and `just_began` for each problem,
+  `history_since`, and `wrong`: since when each device and link is in
+  trouble.
+
+### Changed
+
+- Problems come before the networks and resources that they affect. Those are
+  two lines at the end of the list, and each opens.
+- The header is one row in a window 1240 pixels wide or more. A time zone
+  other than the master zone shows in it.
+- The details of a problem start with since when, the buttons, the state of
+  the device, and whom to call. The details of a link start with its state,
+  its load each way, and its 24 hours; its ends and the rest follow. Parts
+  that are read less often are lines that open. Nothing left the page.
+- The tabs of the list stay in sight while the list scrolls.
+- The counts of sites, devices, and links stand under the legend.
+- The name of a slide on the wall display stands in its bar.
+- Every component and dependency is at its newest release, but TypeScript.
+  New since 0.17.0: SvelteKit 3.7.0 and Vite 8.4.6, and for the tests
+  httpx2 2.18.2.
+
+### Fixed
+
+- On the wall display, nothing covers a state or the clock any more.
+- The counts in the header no longer shrink to ":" in a window 1366 pixels
+  wide.
+- An incident on a busy link that goes down and comes back keeps its start.
+- The key of a graph gives the time of a last value that is not current.
+
+### Additional Notes
+
+- There is nothing to do before the upgrade: no setting is new, and state
+  saved by 0.17.0 loads as it is. 0.17.0 also starts on state that this
+  version saved.
+- The live state is still simulated.
+- Not tested: Firefox, Safari, touch, and a screen reader.
+- TypeScript is held at 6.0.3. 7.1.2 still fails: openapi-typescript 7.13.0,
+  its newest version, needs the compiler API that 7 no longer has, and
+  svelte-check 4.8.2 checks Svelte files under 7 only through a content
+  mapper.
+
+### Lines of Code
+
+| Area | Files | Code | Comments | Blank |
+|---|--:|--:|--:|--:|
+| Backend | 41 | 13,343 | 5,200 | 3,010 |
+| Backend tests | 31 | 9,820 | 446 | 1,450 |
+| Web UI tests | 50 | 6,449 | 164 | 618 |
+| Browser tests and benchmarks | 25 | 3,000 | 231 | 293 |
+| Web UI | 121 | 22,866 | 4,913 | 1,383 |
+| Packaging and CI | 15 | 784 | 240 | 94 |
+| Tools | 36 | 2,903 | 2,625 | 1,332 |
+| Documentation | 9 | 2,363 | 0 | 381 |
+| **Total** | **328** | **61,528** | **13,819** | **8,561** |
+
+Counted with cloc 2.06 over the files in the repository that are Sunstone's own. No dependencies or external components are included: nothing vendored or brought in from elsewhere, such as npm or Python packages or the build images, and no generated files (lockfiles, the OpenAPI schema and the types made from it, the build pins, the sample topologies, and the place data).
+
+### Versions
+
+| Component | Old (0.17.0) | New (0.18.0) |
+|---|---|---|
+| Sunstone | 0.17.0 | **0.18.0** |
+| Python | 3.15.3 | 3.15.3 |
+| FastAPI | 0.168.4 | 0.168.4 |
+| Starlette | 1.11.2 | 1.11.2 |
+| Pydantic | 2.14.4 | 2.14.4 |
+| Uvicorn | 0.58.0 | 0.58.0 |
+| PyYAML | 6.0.5 | 6.0.5 |
+| Node.js (builds the web UI) | 26.15.1 | 26.15.1 |
+| Svelte | 5.63.0 | 5.63.0 |
+| SvelteKit | 3.6.0 | **3.7.0** |
+| Vite | 8.4.5 | **8.4.6** |
+| TypeScript | 6.0.3 | 6.0.3 |
+| MapLibre GL JS | 6.23.1 | 6.23.1 |
+| Cytoscape.js | 3.35.1 | 3.35.1 |
+| pytest | 9.2.0 | 9.2.0 |
+| Ruff | 0.17.8 | 0.17.8 |
+| ty | 1.5.0 | 1.5.0 |
+| Vitest | 5.1.2 | 5.1.2 |
+| Playwright | 1.66.1 | 1.66.1 |
+| uv (package build) | 0.14.0 | 0.14.0 |
+| nfpm (package build) | 2.49.2 | 2.49.2 |
+| Ubuntu (package target) | 26.04 | 26.04 |
+
 ## 0.17.0
 
 Sunstone has seven themes and a menu to choose one. They are the same themes
