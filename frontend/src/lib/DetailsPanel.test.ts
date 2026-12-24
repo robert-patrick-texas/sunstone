@@ -71,6 +71,37 @@ describe('a path', () => {
 	});
 });
 
+describe('a link with planned work open on it', () => {
+	it('says so beside its state', () => {
+		const at = '2026-12-15T16:30:00Z';
+		const id = 'a-wan-01:Gi1/0/1--c-wan-01:Gi1/0/1';
+		ui.selection = { kind: 'links', ids: [id] };
+		const live = indexState({
+			source: 'test',
+			generated_at: at,
+			positions: [],
+			interfaces: [],
+			tunnels: [],
+			devices: [
+				{ device: 'c-wan-01', status: 'down', observed_at: at, stale: false, reachability: [] }
+			]
+		});
+		const window = {
+			id: 'w1',
+			title: 'Power work',
+			start: '2026-12-15T16:00:00Z',
+			end: '2026-12-15T17:00:00Z',
+			targets: [{ kind: 'device' as const, id: 'c-wan-01' }],
+			note: '',
+			by: 'Pat',
+			saved_at: at
+		};
+		const lines = words({ live, windows: [window] });
+		expect(lines.find((l) => l.includes('Down'))).toContain('Planned: Power work');
+		expect(words({ live }).join(' ')).not.toContain('Planned');
+	});
+});
+
 describe('a problem', () => {
 	const NETWORKS = [null, ...NAMED].map((network): NetworkImpact => ({
 		network,

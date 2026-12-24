@@ -1369,6 +1369,69 @@ export interface components {
             by: string;
         };
         /**
+         * DatedProblem
+         * @description A routed problem, with since when it has been there. Apart from the
+         *     routed one, which saved handovers hold: 0.17.0 refuses a file with a field
+         *     it does not know, and must start again on what this version saved.
+         */
+        DatedProblem: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "outage" | "link-down" | "congested" | "loss" | "busy" | "nodata";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** Target */
+            target: components["schemas"]["DeviceCenter"] | components["schemas"]["SiteCenter"] | components["schemas"]["LinksCenter"];
+            impact: components["schemas"]["Impact"] | null;
+            /** Lost */
+            lost: number;
+            /** Exposed */
+            exposed: number;
+            /**
+             * Planned
+             * @default []
+             */
+            planned: string[];
+            ack?: components["schemas"]["Ack"] | null;
+            /**
+             * Priority
+             * @default medium
+             * @enum {string}
+             */
+            priority: "low" | "medium" | "high";
+            /** Responsible */
+            responsible?: string | null;
+            /** Team */
+            team?: string | null;
+            /**
+             * Urgency
+             * @default high
+             * @enum {string}
+             */
+            urgency: "high" | "low";
+            paging?: components["schemas"]["Paging"] | null;
+            /** Incident */
+            incident?: number | null;
+            /**
+             * Networks
+             * @default []
+             */
+            networks: components["schemas"]["NetworkImpact"][];
+            /** Began */
+            began?: string | null;
+            /**
+             * Just Began
+             * @default false
+             */
+            just_began: boolean;
+        };
+        /**
          * Device
          * @description A network device at one site.
          */
@@ -3158,13 +3221,6 @@ export interface components {
              * @default []
              */
             networks: components["schemas"]["NetworkImpact"][];
-            /** Began */
-            began?: string | null;
-            /**
-             * Just Began
-             * @default false
-             */
-            just_began: boolean;
         };
         /**
          * RoutedProblemList
@@ -3189,7 +3245,7 @@ export interface components {
                 [key: string]: components["schemas"]["Onset"];
             };
             /** Problems */
-            problems: components["schemas"]["RoutedProblem"][];
+            problems: components["schemas"]["DatedProblem"][];
         };
         /**
          * Rule

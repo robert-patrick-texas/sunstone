@@ -84,3 +84,39 @@ export function targetName(index: TopologyIndex, target: Selection): string {
 export function span(window: Window): string {
 	return `${clock(window.start)} – ${clock(window.end)}`;
 }
+
+/**
+ * The planned work open on something, to say beside its state. At a site
+ * where devices are in trouble, only work that accounts for one of them, and
+ * for how many: something else may be wrong with the rest.
+ *
+ * @param index - Topology index.
+ * @param windows - The windows.
+ * @param item - A site, or links.
+ * @param at - The moment, in milliseconds.
+ * @param trouble - The site's devices that are not as they should be.
+ * @returns For example `Planned: Power work`, or `Planned for 1 of 3: Line card`;
+ *   null with none.
+ */
+export function plannedHere(
+	index: TopologyIndex,
+	windows: Window[],
+	item: Selection,
+	at: number,
+	trouble: string[] = []
+): string | null {
+	const covers = (w: Window, device: string) =>
+		w.targets.some(
+			(t) =>
+				(t.kind === 'device' && t.id === device) ||
+				(t.kind === 'site' && t.id === siteOf(index, device))
+		);
+	const open = windowsFor(index, windows, item).filter(
+		(w) => phaseOf(w, at) === 'open' && (!trouble.length || trouble.some((d) => covers(w, d)))
+	);
+	if (!open.length) return null;
+	const covered = trouble.filter((d) => open.some((w) => covers(w, d))).length;
+	const what =
+		covered === trouble.length ? 'Planned' : `Planned for ${covered} of ${trouble.length}`;
+	return `${what}: ${open.map((w) => w.title).join(', ')}`;
+}

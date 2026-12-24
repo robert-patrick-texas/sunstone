@@ -1085,8 +1085,9 @@ master zone, unless the view picks another, which the header then shows.
 		gap: 6px 8px;
 		padding: 6px 12px;
 	}
-	/* One row on a laptop and wider: what has room to give narrows instead. */
-	@media (min-width: 1200px) {
+	/* One row on a laptop and wider: what has room to give narrows instead. Below that a
+	   replayed moment and another zone leave it no room, and the bar wraps. */
+	@media (min-width: 1240px) {
 		header {
 			flex-wrap: nowrap;
 		}

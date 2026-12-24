@@ -13,9 +13,9 @@ import type { components } from './schema.d.ts';
 
 type Schemas = components['schemas'];
 type ApiImpact = Schemas['Impact'];
-export type ProblemKind = Schemas['RoutedProblem']['kind'];
+export type ProblemKind = Schemas['DatedProblem']['kind'];
 /** A problem, with the team that owns it and where its page stands. */
-export type Problem = Omit<Schemas['RoutedProblem'], 'impact'> & { impact: Impact | null };
+export type Problem = Omit<Schemas['DatedProblem'], 'impact'> & { impact: Impact | null };
 
 /** Since when something has been wrong, as far as the source's events say. */
 export type Onset = Schemas['Onset'];

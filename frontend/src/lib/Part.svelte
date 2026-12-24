@@ -4,7 +4,7 @@ A part of the details under its heading, with its count. Folded, it is one
 line that opens: for what most readers skip.
 -->
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 
 	const {
 		title,
@@ -25,10 +25,20 @@ line that opens: for what most readers skip.
 	$effect(() => {
 		if (open) shown = true;
 	});
+
+	let details = $state<HTMLDetailsElement>();
+
+	/** Open a folded part, bring it into view, and put the focus on its line. */
+	export async function reveal(): Promise<void> {
+		shown = true;
+		await tick();
+		details?.scrollIntoView({ block: 'nearest' });
+		details?.querySelector('summary')?.focus({ preventScroll: true });
+	}
 </script>
 
 {#if folded}
-	<details bind:open={shown}>
+	<details bind:this={details} bind:open={shown}>
 		<summary>{title}</summary>
 		{@render children()}
 	</details>

@@ -419,6 +419,31 @@ def test_saved_handovers_are_shown_in_the_master_zone_of_today(
     assert " (JST), the last " in signed.json()["message"]["text"]
 
 
+# A problem in a saved handover, as 0.17.0 knows it. It refuses a file with any
+# other field, and then does not start: a field added here ends the way back.
+KNOWN_TO_0_17_0 = {
+    *("id", "kind", "title", "detail", "target", "impact", "lost", "exposed"),
+    *("planned", "ack", "priority", "responsible", "team", "urgency", "paging"),
+    *("incident", "networks"),
+}
+
+
+def test_an_older_version_can_read_the_handovers_this_one_saves(
+    topology: Topology, tmp_path: Path
+) -> None:
+    client = handover_client(topology, tmp_path)
+    [latest, *_] = client.get("/api/handovers").json()["handovers"]
+    shown = client.get(f"/api/handovers/{latest['id']}").json()
+    [path] = tmp_path.glob("*handovers.json")
+    [saved] = json.loads(path.read_text(encoding="utf-8"))["handovers"]
+    assert saved["problems"]
+    for problem in [*saved["problems"], *shown["problems"]]:
+        assert set(problem) == KNOWN_TO_0_17_0
+    # The problems list still says since when.
+    listed = client.get("/api/problems").json()["problems"]
+    assert {"began", "just_began"} <= set(listed[0])
+
+
 def test_the_last_handover_is_saved_at_startup_without_being_asked_for(
     topology: Topology, tmp_path: Path
 ) -> None:

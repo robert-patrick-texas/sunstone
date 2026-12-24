@@ -22,6 +22,7 @@ fields locked. A site with a zone of its own, and each device there, shows
 the local time there.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { lineDetail, networkLine, resourceLine, type ResourceImpact } from './across.ts';
 	import type { NetworkImpact, Problem, ProblemSpan } from './api/analysis.ts';
 	import type { RiskReport } from './api/risks.ts';
@@ -222,6 +223,15 @@ the local time there.
 			writeItem(selection) === writeItem(problem.target)
 	);
 
+	let siteDetails = $state<ReturnType<typeof SiteDetails>>();
+
+	/** Open the networks in a site's details, with the site selected if it is not. */
+	async function showNetworksAt(code: string): Promise<void> {
+		if (selection?.kind !== 'site' || selection.id !== code) select({ kind: 'site', id: code });
+		await tick();
+		siteDetails?.showNetworks();
+	}
+
 	/** That a device of an outage answers all the same, which the core reaches over no documented path. */
 	const answering = $derived(live && problem ? answers(live, problem) : null);
 
@@ -406,15 +416,25 @@ the local time there.
 		{@render deviceNow(item.id)}
 	{:else if live && item.kind === 'site'}
 		{#key item.id}
-			<SiteNow {index} code={item.id} {live} {status} span={problemSpan} />
+			<SiteNow
+				{index}
+				code={item.id}
+				{live}
+				{status}
+				span={problemSpan}
+				{windows}
+				onnetworks={() => showNetworksAt(item.id)}
+			/>
 		{/key}
 	{:else if live && item.kind === 'links'}
 		{#each item.ids.flatMap((id) => index.links.get(id) ?? []) as link (link.id)}
 			{const own = $derived(deviceEnds(link).some((e) => e.device === historyDevice))}
 			<LinkNow
+				{index}
 				{link}
 				{live}
 				span={problemSpan}
+				{windows}
 				{history}
 				historyProblem={own ? historyProblem : null}
 			/>
@@ -884,6 +904,7 @@ the local time there.
 					{#if site}
 						{#key site.code}
 							<SiteDetails
+								bind:this={siteDetails}
 								{index}
 								{site}
 								now={problemsOwn ? null : stateNow}

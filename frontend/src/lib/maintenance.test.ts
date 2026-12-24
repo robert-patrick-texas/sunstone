@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OverrideNow } from './api/overrides.ts';
 import type { Window } from './api/operations.ts';
-import { phaseOf, span, targetName, windowsFor } from './maintenance.ts';
+import { phaseOf, plannedHere, span, targetName, windowsFor } from './maintenance.ts';
 import { overrides } from './overrides.svelte.ts';
 import { planMaintenance, ui } from './state.svelte.ts';
 import { fixtureIndex } from './test-fixture.ts';
@@ -42,6 +42,44 @@ describe('phaseOf', () => {
 		expect(w && phaseOf(w, Date.parse('2026-10-27T13:59:00Z'))).toBe('upcoming');
 		expect(w && phaseOf(w, Date.parse('2026-10-27T14:00:00Z'))).toBe('open');
 		expect(w && phaseOf(w, Date.parse('2026-10-27T16:00:00Z'))).toBe('ended');
+	});
+});
+
+describe('plannedHere', () => {
+	const during = Date.parse('2026-10-27T15:00:00Z');
+	const site = { kind: 'site', id: 'C' } as const;
+	const some = [
+		window('power', [{ kind: 'site', id: 'C' }]),
+		window('router', [{ kind: 'device', id: 'c-wan-01' }])
+	];
+	const [power, router] = some as [Window, Window];
+	const said = (windows: Window[], trouble: string[], at = during) =>
+		plannedHere(fixtureIndex(), windows, site, at, trouble);
+
+	it('names the open work that accounts for what is in trouble', () => {
+		expect(said([power], ['c-wan-01', 'c-acc-01'])).toBe('Planned: power');
+		expect(said(some, ['c-wan-01', 'c-acc-01'])).toBe('Planned: power, router');
+		// Work with nothing in trouble is open all the same.
+		expect(said([router], [])).toBe('Planned: router');
+	});
+
+	it('says how many it accounts for, and nothing of work on what is well', () => {
+		expect(said([router], ['c-wan-01', 'c-acc-01'])).toBe('Planned for 1 of 2: router');
+		expect(said([router], ['c-acc-01'])).toBeNull();
+	});
+
+	it('says nothing before the work opens, or after it ends', () => {
+		expect(said([power], ['c-wan-01'], Date.parse('2026-10-27T13:00:00Z'))).toBeNull();
+		expect(said([power], ['c-wan-01'], Date.parse('2026-10-27T17:00:00Z'))).toBeNull();
+	});
+
+	it('names the work on a circuit, or on a device at its end', () => {
+		const link = { kind: 'links', ids: [CIRCUIT] } as const;
+		const on = (id: string) => WINDOWS.filter((w) => w.id === id);
+		const linked = (windows: Window[]) =>
+			plannedHere(fixtureIndex(), windows, { ...link, ids: [...link.ids] }, during);
+		expect(linked(on('circuit'))).toBe('Planned: circuit');
+		expect(linked(on('router'))).toBe('Planned: router');
 	});
 });
 

@@ -1,11 +1,14 @@
 <!--
 @component
-How a site is now: how it stands in the whole network, with why; the names
-of its devices that are down, dropping packets, or not reporting, worst
-first, each with since when; and how many devices are in each state.
+How a site is now: how it stands in the whole network, with the planned work
+that accounts for it, and why; the named networks that are offline or
+degraded there, which open the list of networks; the names of its devices
+that are down, dropping packets, or not reporting, worst first, each with
+since when; and how many devices are in each state.
 -->
 <script lang="ts">
 	import type { ProblemSpan } from './api/analysis.ts';
+	import type { Window } from './api/operations.ts';
 	import type { StatusReport } from './api/status.ts';
 	import { deviceLink, healthBadge, healthMark } from './DetailParts.svelte';
 	import {
@@ -16,9 +19,11 @@ first, each with since when; and how many devices are in each state.
 		type DeviceHealth,
 		type LiveIndex
 	} from './live.ts';
+	import { plannedHere } from './maintenance.ts';
 	import { named } from './overrides.svelte.ts';
 	import ShowAll from './ShowAll.svelte';
 	import { wrongSince } from './since.ts';
+	import { networksHere, networksInTrouble } from './site-networks.ts';
 	import { siteStatus } from './status.ts';
 	import type { TopologyIndex } from './topology.ts';
 
@@ -27,7 +32,9 @@ first, each with since when; and how many devices are in each state.
 		code,
 		live,
 		status,
-		span
+		span,
+		windows,
+		onnetworks
 	}: {
 		index: TopologyIndex;
 		/** The site's code. */
@@ -37,6 +44,10 @@ first, each with since when; and how many devices are in each state.
 		status: StatusReport | null;
 		/** Since when what is wrong has been so, if known. */
 		span: ProblemSpan | null;
+		/** Every maintenance window. */
+		windows: Window[];
+		/** Called to show the networks at the site. */
+		onnetworks: () => void;
 	} = $props();
 
 	const HEALTHS: DeviceHealth[] = ['down', 'degraded', 'nodata', 'up', 'unmonitored'];
@@ -54,13 +65,34 @@ first, each with since when; and how many devices are in each state.
 			.filter((d) => TROUBLE.includes(d.health))
 			.sort((x, y) => byWorst(x.health, y.health))
 	);
+	const networks = $derived(networksInTrouble(networksHere(index, status, code)));
+	const planned = $derived(
+		plannedHere(
+			index,
+			windows,
+			{ kind: 'site', id: code },
+			Date.parse(live.state.generated_at),
+			trouble.map((d) => d.name)
+		)
+	);
 	let whole = $state(false);
 </script>
 
-{#if here}
+{#if here || planned}
 	<p class="line">
-		{@render healthBadge(AS_HEALTH[here.status], here.word)}
-		{#if here.reason}<span class="muted">{named(here.reason)}</span>{/if}
+		{#if here}{@render healthBadge(AS_HEALTH[here.status], here.word)}{/if}
+		{#if planned}<span class="planned" title={planned}>{planned}</span>{/if}
+		{#if here?.reason}
+			<span class="muted" title={named(here.reason)}>{named(here.reason)}</span>
+		{/if}
+	</p>
+{/if}
+{#if networks}
+	<p class="line">
+		{@render healthMark(AS_HEALTH[networks.worst])}
+		<button class="link" title="Networks here: {networks.whole}" onclick={onnetworks}>
+			{networks.text}
+		</button>
 	</p>
 {/if}
 {#if trouble.length}
@@ -74,21 +106,50 @@ first, each with since when; and how many devices are in each state.
 			</li>
 		{/each}
 	</ul>
-	<ShowAll count={trouble.length} first={FIRST} bind:whole />
 {/if}
-<p class="numbers">
+<div class="numbers">
 	{#each HEALTHS as health (health)}
 		{#if counts[health]}
 			{@render healthBadge(health, `${counts[health]} ${HEALTH_LABEL[health]}`)}
 		{/if}
 	{/each}
-</p>
+	<ShowAll count={trouble.length} first={FIRST} bind:whole />
+</div>
 
 <style>
-	p {
+	/* One line each, whatever is in them, so the circuits below stay in the first window. */
+	.line {
+		display: flex;
+		align-items: center;
+		gap: 6px;
 		margin: 4px 0;
 	}
+	.line > :global(*) {
+		flex: none;
+	}
+	.line .planned,
+	.line .muted,
+	.line .link {
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* The reason gives way before the work that accounts for it. */
+	.line .muted {
+		flex-shrink: 100;
+	}
+	.planned {
+		padding: 0 6px;
+		border: 1px solid var(--series-in);
+		border-radius: var(--radius-pill);
+		font-size: 12px;
+	}
 	.numbers {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
 		margin: 6px 0;
 	}
 	ul {

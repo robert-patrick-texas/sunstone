@@ -746,6 +746,13 @@ test('a replayed moment shows whole in the bar, beside another zone and long nam
 		}
 		// The names narrow, and the button still says them, and the count, in full.
 		await expect(names).toHaveAttribute('title', 'red-alpha, red-bravo: shown in every view');
+		// In a window too narrow for all of it the bar wraps: nothing is pushed out.
+		for (const width of [1240, 1239, 1230, 1200, 1199]) {
+			await page.setViewportSize({ width, height: 640 });
+			const past = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+			expect(past, `${theme} at ${width}`).toBeLessThanOrEqual(0);
+			await expect(header.getByRole('button', { name: /^Theme: / })).toBeInViewport({ ratio: 1 });
+		}
 	}
 });
 
@@ -806,8 +813,26 @@ test("a site's details name what is down there, since when, and its circuits", a
 					).length > 3
 			)?.target.id
 	);
+	// With planned work open there, which accounts for all of it. Only the page is told of it:
+	// a window on the server would change what is down for every other test.
+	const hour = 60 * 60_000;
+	const planned = {
+		id: 'w1',
+		title: 'Power work',
+		start: new Date(Date.parse(at) - hour).toISOString(),
+		end: new Date(Date.parse(at) + hour).toISOString(),
+		targets: [{ kind: 'site', id: found }],
+		note: '',
+		by: 'Pat',
+		saved_at: at
+	};
+	await page.route('**/api/maintenance', (route) => route.fulfill({ json: [planned] }));
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}&select=site:${found}`);
 	const panel = details(page).getByRole('region', { name: 'Selection' });
+	// Beside the state, in the first window, so it does not read as an outage.
+	const state = panel.locator('.line').first();
+	await expect(state).toContainText('Offline');
+	await expect(state.getByText('Planned: Power work')).toBeInViewport({ ratio: 1 });
 	const wrong = panel.getByRole('list', { name: 'Not as they should be' }).getByRole('listitem');
 	await expect(wrong).toHaveCount(3);
 	await expect(wrong.first()).toContainText(/Down · (Since |For more than |Just began)/);
@@ -833,4 +858,49 @@ test("a site's details name what is down there, since when, and its circuits", a
 	const name = (await devices.first().getByRole('button').textContent())!.trim();
 	await devices.first().getByRole('button').click();
 	await expect(heading(page)).toHaveText(name);
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('a site that works says which of its networks are down there, and opens them', async ({
+	page
+}) => {
+	interface Standing {
+		name: string;
+		network: string | null;
+		groups: { kind: string; id: string; status: string }[];
+	}
+	// Operational in the whole network, and offline in a named one.
+	const { at, found } = await momentWith(
+		page,
+		(at) => `/api/status?at=${encodeURIComponent(at)}`,
+		({ whole, networks }: { whole: Standing; networks: Standing[] }) => {
+			const bad = new Set(whole.groups.filter((g) => g.kind === 'site').map((g) => g.id));
+			for (const { name, groups } of networks) {
+				const site = groups.find(
+					(g) => g.kind === 'site' && g.status === 'offline' && !bad.has(g.id)
+				);
+				if (site) return { site: site.id, network: name };
+			}
+			return undefined;
+		}
+	);
+	await page.setViewportSize({ width: 1351, height: 640 });
+	await page.goto(`/?live=1&at=${encodeURIComponent(at)}&select=site:${found.site}`);
+	const panel = details(page).getByRole('region', { name: 'Selection' });
+	await expect(panel.locator('.line').first()).toContainText('Operational');
+	const down = panel.getByRole('button', { name: / offline/ });
+	await expect(down).toBeInViewport({ ratio: 1 });
+	await expect(down).toHaveAttribute('title', new RegExp(`\\b${found.network}\\b.* offline`));
+	const row = networkRow(panel, found.network);
+	await expect(row).toBeHidden();
+	await down.press('Enter');
+	await expect(row).toContainText('Offline');
+	const line = panel.locator('summary', { hasText: /^Networks \(/ });
+	await expect(line).toBeFocused();
+	await expect(line).toBeInViewport();
+	// Closed again by whoever reads, a press opens it once more.
+	await line.click();
+	await expect(row).toBeHidden();
+	await down.click();
+	await expect(row).toBeVisible();
 });

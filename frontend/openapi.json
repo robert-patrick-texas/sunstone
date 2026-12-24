@@ -3042,6 +3042,193 @@
     "title": "CoverIn",
     "description": "Someone taking a team's primary turn for a while."
    },
+   "DatedProblem": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "outage",
+       "link-down",
+       "congested",
+       "loss",
+       "busy",
+       "nodata"
+      ],
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "target": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/DeviceCenter"
+       },
+       {
+        "$ref": "#/components/schemas/SiteCenter"
+       },
+       {
+        "$ref": "#/components/schemas/LinksCenter"
+       }
+      ],
+      "title": "Target",
+      "discriminator": {
+       "propertyName": "kind",
+       "mapping": {
+        "device": "#/components/schemas/DeviceCenter",
+        "links": "#/components/schemas/LinksCenter",
+        "site": "#/components/schemas/SiteCenter"
+       }
+      }
+     },
+     "impact": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Impact"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lost": {
+      "type": "integer",
+      "title": "Lost"
+     },
+     "exposed": {
+      "type": "integer",
+      "title": "Exposed"
+     },
+     "planned": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Planned",
+      "default": []
+     },
+     "ack": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Ack"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "title": "Priority",
+      "default": "medium"
+     },
+     "responsible": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Responsible"
+     },
+     "team": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team"
+     },
+     "urgency": {
+      "type": "string",
+      "enum": [
+       "high",
+       "low"
+      ],
+      "title": "Urgency",
+      "default": "high"
+     },
+     "paging": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Paging"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "incident": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Incident"
+     },
+     "networks": {
+      "items": {
+       "$ref": "#/components/schemas/NetworkImpact"
+      },
+      "type": "array",
+      "title": "Networks",
+      "default": []
+     },
+     "began": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Began"
+     },
+     "just_began": {
+      "type": "boolean",
+      "title": "Just Began",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "title",
+     "detail",
+     "target",
+     "impact",
+     "lost",
+     "exposed"
+    ],
+    "title": "DatedProblem",
+    "description": "A routed problem, with since when it has been there. Apart from the\nrouted one, which saved handovers hold: 0.17.0 refuses a file with a field\nit does not know, and must start again on what this version saved."
+   },
    "Device": {
     "properties": {
      "hid": {
@@ -7678,23 +7865,6 @@
       "type": "array",
       "title": "Networks",
       "default": []
-     },
-     "began": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Began"
-     },
-     "just_began": {
-      "type": "boolean",
-      "title": "Just Began",
-      "default": false
      }
     },
     "additionalProperties": false,
@@ -7734,7 +7904,7 @@
      },
      "problems": {
       "items": {
-       "$ref": "#/components/schemas/RoutedProblem"
+       "$ref": "#/components/schemas/DatedProblem"
       },
       "type": "array",
       "title": "Problems"

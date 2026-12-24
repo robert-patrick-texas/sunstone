@@ -1,34 +1,42 @@
 <!--
 @component
-How a link is now: up, down, or how high its load is, and since when; its
+How a link is now: up, down, or how high its load is, and since when, with
+the planned work open on it or on a device at its end; its
 load each way; and its load over the last 24 hours, as one of its ends saw
 it. Clicking the graph replays that moment.
 -->
 <script lang="ts">
 	import type { ProblemSpan } from './api/analysis.ts';
+	import type { Window } from './api/operations.ts';
 	import type { DeviceHistory } from './api/state.ts';
 	import type { Link } from './api/topology.ts';
 	import { healthBadge } from './DetailParts.svelte';
 	import { linkHistory } from './history.ts';
 	import { linkLive, linkSays, type LiveIndex } from './live.ts';
+	import { plannedHere } from './maintenance.ts';
 	import { shown } from './overrides.svelte.ts';
 	import { wrongSince } from './since.ts';
 	import { ui } from './state.svelte.ts';
 	import { HEALTH_COLOR, SERIES_COLOR, utilColor } from './theme.svelte.ts';
 	import TimeChart from './TimeChart.svelte';
-	import { endLetters, endName } from './topology.ts';
+	import { endLetters, endName, type TopologyIndex } from './topology.ts';
 
 	const {
+		index,
 		link,
 		live,
 		span,
+		windows,
 		history,
 		historyProblem
 	}: {
+		index: TopologyIndex;
 		link: Link;
 		live: LiveIndex;
 		/** Since when what is wrong has been so, if known. */
 		span: ProblemSpan | null;
+		/** Every maintenance window. */
+		windows: Window[];
 		/** The last day of a device at one of its ends, or of another device. */
 		history: DeviceHistory | null;
 		/** Why there is none, if it could not be fetched. */
@@ -39,6 +47,14 @@ it. Clicking the graph replays that moment.
 	const state = $derived(linkLive(live, link));
 	const says = $derived(linkSays(state));
 	const since = $derived(wrongSince(link.id, span));
+	const planned = $derived(
+		plannedHere(
+			index,
+			windows,
+			{ kind: 'links', ids: [link.id] },
+			Date.parse(live.state.generated_at)
+		)
+	);
 	const [a, b] = $derived([shown(link.a.device), shown(endName(link.b))]);
 	const ways = $derived([
 		{ way: `${ends.a}→${ends.b}`, title: `${a} to ${b}`, pct: state.aToB },
@@ -51,6 +67,7 @@ it. Clicking the graph replays that moment.
 <p>
 	{@render healthBadge(says.health, says.label, says.glyph)}
 	{#if since}<span class="muted">{since}</span>{/if}
+	{#if planned}<span class="planned">{planned}</span>{/if}
 </p>
 {#if state.health === 'ok'}
 	<dl>
@@ -133,5 +150,12 @@ it. Clicking the graph replays that moment.
 	}
 	.muted {
 		color: var(--ink-muted);
+	}
+	.planned {
+		display: inline-block;
+		padding: 0 6px;
+		border: 1px solid var(--series-in);
+		border-radius: var(--radius-pill);
+		font-size: 12px;
 	}
 </style>

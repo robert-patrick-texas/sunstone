@@ -228,22 +228,37 @@ test('the map takes the light or dark style, and draws the network on it again',
 		else await route.fulfill({ body: '' });
 	});
 	const styles = () => asked.filter((a) => a.startsWith('styles'));
-	// Dallas is in the middle of the map: a click there finds it only where it is drawn.
-	const clickDallas = async () => {
-		await page.keyboard.press('Escape');
-		await expect(heading(page)).toHaveCount(0);
-		await page.getByRole('region', { name: 'Map', exact: true }).click();
-		await expect(heading(page)).toHaveText(/^DAL/);
+	// Dallas is in the middle of the map: the pointer finds it only where it is drawn. A
+	// click would find it too, but it also flies the map there: past the zoom where a site
+	// gives way to its devices, which a busy host reaches before the next click.
+	const findsDallas = async () => {
+		const map = page.getByRole('region', { name: 'Map', exact: true });
+		const cursor = () => map.evaluate((canvas) => canvas.style.cursor);
+		const { x, y, width, height } = (await map.boundingBox())!;
+		// West of every site there is nothing, so the last answer is not taken for the next.
+		await page.mouse.move(x + 8, y + height / 2);
+		await expect.poll(cursor).toBe('');
+		let nudge = 0;
+		await expect
+			.poll(async () => {
+				nudge = 1 - nudge;
+				await page.mouse.move(x + width / 2 + nudge, y + height / 2);
+				return cursor();
+			})
+			.toBe('pointer');
 	};
 	await open(page, '/?map=-96.7970,32.7767,6');
 	// Our labels ask for letters once they are drawn on a style.
 	await expect.poll(() => asked).toContain('letters dark');
-	await clickDallas();
+	await findsDallas();
 
 	await choose(page, 'Light');
 	await expect.poll(() => asked).toContain('letters positron');
-	await clickDallas();
+	await findsDallas();
 	await choose(page, 'Federal');
-	await clickDallas();
+	await findsDallas();
+	await page.mouse.down();
+	await page.mouse.up();
+	await expect(heading(page)).toHaveText(/^DAL/);
 	expect(styles()).toEqual(['styles dark', 'styles positron']);
 });

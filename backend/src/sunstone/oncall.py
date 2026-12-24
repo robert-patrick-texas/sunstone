@@ -711,12 +711,32 @@ class RoutedProblem(Problem):
     """What fixing it would bring back to each named network, with everything
     else still down: ``before`` is with it fixed, ``after`` as things are
     (outages and links down only)."""
+
+
+class DatedProblem(RoutedProblem):
+    """A routed problem, with since when it has been there. Apart from the
+    routed one, which saved handovers hold: 0.17.0 refuses a file with a field
+    it does not know, and must start again on what this version saved."""
+
     began: datetime | None = None
     """When it began, from the source's events; None if no event says, so it
     began before the source's history does, unless it just began."""
     just_began: bool = False
     """The source's last event about it says that it ended, so it began again
     since; no event says when yet."""
+
+    def undated(self) -> RoutedProblem:
+        """The problem as a handover keeps it.
+
+        Returns:
+            The same problem, without since when.
+
+        Raises:
+            None
+        """
+        return RoutedProblem(
+            **{f: getattr(self, f) for f in RoutedProblem.model_fields}
+        )
 
 
 class RoutedProblemList(_Record):
@@ -730,7 +750,7 @@ class RoutedProblemList(_Record):
     """Since when each device and link that is not as it should be has been
     so, by device name or link id: also those with no problem of their own,
     such as what is behind an outage, and those that are ignored."""
-    problems: list[RoutedProblem]
+    problems: list[DatedProblem]
 
 
 class TeamNow(_Record):

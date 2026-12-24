@@ -110,13 +110,13 @@ from sunstone.oncall import (
     DEFAULT_URGENCY,
     Cover,
     CoverIn,
+    DatedProblem,
     Directory,
     HandoverTimes,
     OnCall,
     Ownership,
     Page,
     PageIn,
-    RoutedProblem,
     RoutedProblemList,
     already_on,
     escalation,
@@ -680,7 +680,7 @@ def create_app(
                 "networks": moment.fixing.get(p.id, []),
                 **dict(onsets.problems[p.id]),
             }
-            problems.append(RoutedProblem.model_validate({**dict(p), **routed}))
+            problems.append(DatedProblem.model_validate({**dict(p), **routed}))
         return RoutedProblemList(
             at=found.at,
             history_since=onsets.since,
@@ -774,7 +774,7 @@ def create_app(
             until=until,
             time_zone=time_zone,
             notes=[n for n in operations.notes() if start <= n.at < until],
-            problems=problems,
+            problems=[p.undated() for p in problems],
             networks=needing(d.monitor.moment(when).status),
             resources=resources_needing(d.monitor.moment(when).status),
             incidents=[

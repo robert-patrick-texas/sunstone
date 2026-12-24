@@ -129,7 +129,6 @@ overrides. Without live state, what the topology says of the same things.
 		whatIf
 	} from './DetailParts.svelte';
 	import DiscoveryFor from './DiscoveryFor.svelte';
-	import { layersOf } from './layers.ts';
 	import { groupHealth, HEALTH_LABEL } from './live.ts';
 	import LocalTime from './LocalTime.svelte';
 	import MaintenanceFor from './MaintenanceFor.svelte';
@@ -139,9 +138,10 @@ overrides. Without live state, what the topology says of the same things.
 	import Part from './Part.svelte';
 	import ShowAll, { FOLD } from './ShowAll.svelte';
 	import { wrongSince } from './since.ts';
+	import { networksHere } from './site-networks.ts';
 	import SitePosition from './SitePosition.svelte';
 	import { expandedSites, select, showNeighborhood, type Selection } from './state.svelte.ts';
-	import { siteStatus, statusCounts, statusInk, statusOf } from './status.ts';
+	import { statusCounts, statusInk } from './status.ts';
 	import { depthColor, ROLE_COLOR } from './theme.svelte.ts';
 	import {
 		cidOf,
@@ -188,28 +188,20 @@ overrides. Without live state, what the topology says of the same things.
 	const ways = $derived(waysOut(index, site.code));
 	const circuits = $derived(live ? circuitsWorstFirst(ways, live) : []);
 
-	const networks = $derived.by(() => {
-		const { networksAt, slices } = layersOf(index);
-		const names = networksAt.get(site.code) ?? [];
-		const rows = names.map((name) => {
-			const report = statusOf(status, name);
-			return {
-				name,
-				id: name as string | null,
-				depth: slices.get(name)?.depth ?? 0,
-				here: report ? siteStatus(report, site.code) : null
-			};
-		});
-		if (!status || !names.length) return rows;
-		const whole = siteStatus(status.whole, site.code);
-		return [{ name: status.whole.name, id: null, depth: 0, here: whole }, ...rows];
-	});
+	const networks = $derived(networksHere(index, status, site.code));
 	/** How many are in trouble, on the line that opens them. */
 	const troubled = $derived(
 		statusCounts(
 			networks.flatMap((n) => (n.here && n.here.status !== 'operational' ? [n.here] : []))
 		)
 	);
+
+	let networksPart = $state<ReturnType<typeof Part>>();
+
+	/** Open the list of networks at the site, and go to it. */
+	export function showNetworks(): void {
+		void networksPart?.reveal();
+	}
 
 	let allCircuits = $state(false);
 	let allWays = $state(false);
@@ -375,7 +367,11 @@ overrides. Without live state, what the topology says of the same things.
 
 <div class="parts">
 	{#if networks.length}
-		<Part title="Networks ({networks.length}){troubled ? `: ${troubled}` : ''}" folded>
+		<Part
+			bind:this={networksPart}
+			title="Networks ({networks.length}){troubled ? `: ${troubled}` : ''}"
+			folded
+		>
 			<table class="site-networks">
 				<tbody>
 					{#each networks as n (n.id)}
@@ -409,7 +405,7 @@ overrides. Without live state, what the topology says of the same things.
 		word-break: break-all;
 	}
 	h3 {
-		margin: 14px 0 6px;
+		margin: 12px 0 6px;
 		font-size: 13px;
 		color: var(--ink-muted);
 		text-transform: uppercase;
