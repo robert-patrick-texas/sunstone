@@ -102,7 +102,7 @@ test('a link LLDP cannot see is marked expected with a note, then withdrawn', as
 	await expect(discovery(page).getByText(/1 not seen, expected/)).toBeVisible();
 	// Nothing to fix in the documentation, so nothing listed as fixed.
 	await expect(discovery(page).getByRole('heading', { name: /^Fixed here/ })).toHaveCount(0);
-	await expect(details(page).getByText('Not seen, expected')).toBeVisible();
+	await expect(details(page).getByText('Not seen, expected', { exact: true })).toBeVisible();
 	await expect(details(page).getByText(`Expected: ${title}`)).toBeVisible();
 
 	await discovery(page).getByRole('button', { name: 'Withdraw' }).click();

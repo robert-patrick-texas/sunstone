@@ -637,12 +637,18 @@ test('high-priority problems come first, marked High', async ({ page }) => {
 	await expect(page.getByText(/^Live state unavailable: /)).toBeVisible();
 	await laptops();
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
+	// Every problem again, whatever network it belongs to.
+	await page.goto(`/?live=1&at=${encodeURIComponent(at)}`);
+	await expect(rows.first()).toBeVisible();
 	// The tabs stay where they are when the list scrolls and when a problem is open.
 	const tabs = page.getByRole('tablist', { name: 'List' });
 	await page.setViewportSize({ width: 1265, height: 500 });
 	const place = await tabs.boundingBox();
-	await panel.locator('summary').last().scrollIntoViewIfNeeded();
-	await expect(rows.first()).not.toBeInViewport();
+	const scrolled = await page.locator('.side .list').evaluate((list) => {
+		list.scrollTop = list.scrollHeight;
+		return list.scrollTop;
+	});
+	expect(scrolled).toBeGreaterThan(0);
 	expect(await tabs.boundingBox()).toEqual(place);
 	await panel.locator('[data-problem]').last().click();
 	await expect(details(page).getByRole('region', { name: 'Impact' })).toBeVisible();
@@ -720,7 +726,8 @@ test('on the wall, nothing covers the states or the clock', async ({ page }) => 
 test('a replayed moment shows whole in the bar, beside another zone and long names', async ({
 	page
 }) => {
-	const at = new Date(Date.now() - 20 * 60 * 60_000).toISOString();
+	const now = Date.parse((await (await page.request.get('/api/state')).json()).generated_at);
+	const at = new Date(now - 20 * 60 * 60_000).toISOString();
 	const header = page.locator('.app > header');
 	const moment = header.getByText(/^simulated · replaying/);
 	const names = header.getByRole('button', { name: /^red-alpha, red-bravo/ });
@@ -777,13 +784,27 @@ test("a circuit's details start with its state, its load, and its last day", asy
 });
 
 test("a site's details name what is down there, since when, and its circuits", async ({ page }) => {
-	// A whole branch down: the most names there can be above its circuits.
+	// A whole branch down: the most names there can be above its circuits. Only
+	// the devices that someone watches can be seen to be down.
+	interface Found {
+		wrong: Record<string, unknown>;
+		problems: {
+			title: string;
+			target: { kind: string; id?: string };
+			impact: { failed: { devices: string[] }; cut_off: string[] } | null;
+		}[];
+	}
 	const { at, found } = await momentWith(
 		page,
 		(at) => `/api/problems?at=${encodeURIComponent(at)}`,
-		(answer: {
-			problems: { title: string; target: { kind: string; id?: string }; lost: number }[];
-		}) => answer.problems.find((p) => p.title.endsWith(' cut off') && p.lost > 3)?.target.id
+		(answer: Found) =>
+			answer.problems.find(
+				({ title, impact }) =>
+					title.endsWith(' cut off') &&
+					[...(impact?.failed.devices ?? []), ...(impact?.cut_off ?? [])].filter(
+						(d) => d in answer.wrong
+					).length > 3
+			)?.target.id
 	);
 	await page.goto(`/?live=1&at=${encodeURIComponent(at)}&select=site:${found}`);
 	const panel = details(page).getByRole('region', { name: 'Selection' });
