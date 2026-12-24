@@ -21,7 +21,13 @@ from datetime import UTC, datetime, timedelta
 from sunstone.across import Across, NetworkImpact
 from sunstone.impact import Failures, Network
 from sunstone.live import StateSource, TunnelState
-from sunstone.problems import LiveView, ProblemList, current_failures, find_problems
+from sunstone.problems import (
+    LiveView,
+    ProblemList,
+    current_failures,
+    find_problems,
+    when_began,
+)
 from sunstone.status import Statuses, StatusReport
 
 POLL = timedelta(seconds=10)
@@ -56,6 +62,16 @@ class Moment:
     network, by problem id."""
 
 
+@dataclass(frozen=True)
+class Onsets:
+    """When the problems in one moment began."""
+
+    since: datetime
+    """How far back the source's events go."""
+    began: dict[str, datetime]
+    """By problem id; a problem left out began before ``since``."""
+
+
 class Monitor:
     """Snapshots and their problems, worked out once per moment."""
 
@@ -81,6 +97,7 @@ class Monitor:
         self.across = Across(network, self.statuses)
         self._clock = now
         self._moments: OrderedDict[datetime, Moment] = OrderedDict()
+        self._onsets: OrderedDict[datetime, Onsets] = OrderedDict()
         self._lock = threading.Lock()
         self._asked: datetime | None = None
 
@@ -134,6 +151,35 @@ class Monitor:
                 self._moments.popitem(last=False)
             return found
 
+    def onsets(self, at: datetime) -> Onsets:
+        """When the problems in a moment began, worked out on first request.
+
+        Apart from the moment itself: a review of a fix builds moments of a
+        network no one watches, and needs no events for them.
+
+        Args:
+            at: The moment, timezone-aware, within the source's history.
+
+        Returns:
+            When each problem began, and how far back the events go.
+
+        Raises:
+            None
+        """
+        with self._lock:
+            found = self._onsets.get(at)
+            if found is not None:
+                self._onsets.move_to_end(at)
+                return found
+        since = self._clock() - self.source.retention
+        problems = self.moment(at).problems.problems
+        found = Onsets(since, when_began(problems, self.source.events(since, at)))
+        with self._lock:
+            self._onsets[at] = found
+            while len(self._onsets) > KEPT_MOMENTS:
+                self._onsets.popitem(last=False)
+        return found
+
     def forget(self) -> None:
         """Drop every kept moment, for when what they were built from changes.
 
@@ -142,6 +188,7 @@ class Monitor:
         """
         with self._lock:
             self._moments.clear()
+            self._onsets.clear()
 
     def keep_ahead(self, stop: threading.Event) -> None:
         """Build each new moment as it begins, while anyone is watching.

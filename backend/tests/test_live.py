@@ -323,3 +323,36 @@ def test_api_serves_problems_and_what_if_for_the_moment_shown(
         "/api/impact", json={"failures": [{"kind": "device", "id": down}], "at": at}
     ).json()
     assert again["already"]
+
+
+def test_problems_say_when_they_began_and_how_far_back_history_goes(
+    tmp_path: Path, topology: Topology
+) -> None:
+    path = tmp_path / "small.yaml"
+    path.write_text(to_yaml(topology, "test"), encoding="utf-8")
+    now = datetime(2026, 12, 15, 16, 30, tzinfo=UTC)
+    client = TestClient(create_app(path, warm=False, now=lambda: now))
+
+    def ask(at: datetime) -> dict:
+        return client.get("/api/problems", params={"at": at.isoformat()}).json()
+
+    since = now - timedelta(hours=24)
+    # Through the day: which problems there are, and when each says it began.
+    steps = [since + timedelta(minutes=15 * i) for i in range(97)]
+    moments = [ask(at) for at in steps]
+    assert {m["history_since"] for m in moments} == {"2026-12-14T16:30:00Z"}
+    there = [{p["id"] for p in m["problems"]} for m in moments]
+    dated = 0
+    for i, moment in enumerate(moments):
+        for p in moment["problems"]:
+            began = p["began"] and datetime.fromisoformat(p["began"])
+            if began is None:
+                # Then it was there when history begins.
+                assert p["id"] in there[0], p["title"]
+                continue
+            dated += 1
+            assert since < began <= steps[i]
+            # Never later than it was first there.
+            first = next(j for j in range(i, -1, -1) if p["id"] not in there[j]) + 1
+            assert began <= steps[first], p["title"]
+    assert dated > 50

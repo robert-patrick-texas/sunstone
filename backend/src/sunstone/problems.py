@@ -21,6 +21,7 @@ position is degraded; a link takes its state from whichever end reports.
 
 import math
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
@@ -29,7 +30,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from sunstone.impact import FailedSet, Failures, Impact, Network
 from sunstone.layouts import Center, DeviceCenter, LinksCenter, SiteCenter
-from sunstone.live import DeviceState, InterfaceState, NetworkState
+from sunstone.live import (
+    DeviceState,
+    EventKind,
+    InterfaceState,
+    NetworkState,
+    StateEvent,
+)
 from sunstone.model import (
     Endpoint,
     ExternalEnd,
@@ -61,6 +68,19 @@ KINDS: list[ProblemKind] = [
     "busy",
     "nodata",
 ]
+
+_LOAD: tuple[set[EventKind], set[EventKind]] = ({"busy", "congested"}, {"load-normal"})
+# The events that say each kind of problem began, and those that say it ended,
+# on the devices or the links it is about. A device that goes down ends its
+# packet loss and its missing readings with no event of their own.
+_BEGAN: dict[ProblemKind, tuple[set[EventKind], set[EventKind]]] = {
+    "outage": ({"down"}, {"up"}),
+    "link-down": ({"link-down"}, {"link-up"}),
+    "congested": _LOAD,
+    "loss": ({"loss"}, {"loss-cleared", "down", "up"}),
+    "busy": _LOAD,
+    "nodata": ({"nodata"}, {"reporting", "down", "up"}),
+}
 
 
 PersonName = Annotated[
@@ -437,6 +457,75 @@ def _loads(network: Network, view: LiveView) -> list[Problem]:
             )
         )
     return problems
+
+
+def when_began(
+    problems: Sequence[Problem], events: Sequence[StateEvent]
+) -> dict[str, datetime]:
+    """When each problem began, from the source's events.
+
+    Args:
+        problems: The problems at a moment.
+        events: Everything the source saw up to that moment, oldest first.
+
+    Returns:
+        The time by problem id. One of several devices counts from the first
+        of them. A problem no event gives a start for is left out: it began
+        before the events do.
+
+    Raises:
+        None
+    """
+    seen: dict[str, list[StateEvent]] = {}
+    for e in events:
+        if name := e.device or e.link:
+            seen.setdefault(name, []).append(e)
+
+    def onset(name: str, kind: ProblemKind) -> datetime | None:
+        begins, ends = _BEGAN[kind]
+        start: datetime | None = None
+        for e in seen.get(name, ()):
+            if e.kind in begins:
+                start = start or e.at
+            elif e.kind in ends:
+                start = None
+        return start
+
+    found: dict[str, datetime] = {}
+    for p in problems:
+        if p.kind == "outage":
+            began = _outage_began(p, onset)
+        elif isinstance(p.target, LinksCenter):
+            [link] = p.target.ids
+            began = onset(link, p.kind)
+            if p.kind in ("busy", "congested"):
+                # A link still loaded when it comes back up starts again, and
+                # no event says so but the one that brought it back.
+                back = [e.at for e in seen.get(link, ()) if e.kind == "link-up"]
+                began = max((t for t in (began, *back) if t), default=None)
+        else:
+            began = onset(p.target.id, p.kind)
+        if began is not None:
+            found[p.id] = began
+    return found
+
+
+def _outage_began(
+    outage: Problem, onset: Callable[[str, ProblemKind], datetime | None]
+) -> datetime | None:
+    """When an outage began: when the first of its devices went down."""
+    if outage.impact is None:
+        return None
+    down = [onset(d, "outage") for d in outage.impact.failed.devices]
+    if None in down:
+        # One reported down with no event that says so was down before.
+        return None
+    behind = [onset(d, "outage") for d in outage.impact.cut_off]
+    if starts := [t for t in down + behind if t]:
+        return min(starts)
+    # Nothing in it is watched: it was cut off when the last link went.
+    links = [onset(link, "link-down") for link in outage.impact.failed.links]
+    return max((t for t in links if t), default=None)
 
 
 def _raised(priority: Priority) -> ProblemPriority | None:

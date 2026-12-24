@@ -169,7 +169,7 @@
   "/api/problems": {
    "get": {
     "summary": "Get Problems",
-    "description": "Return the problems in the state as of now or an earlier moment,\nwith the maintenance that accounts for each, who is on it, the team\nthat owns it, and where its page stands.\n\nPass the ``generated_at`` of the state being shown, so the two match.",
+    "description": "Return the problems in the state as of now or an earlier moment,\nwith when each began, the maintenance that accounts for it, who is on\nit, the team that owns it, and where its page stands.\n\nPass the ``generated_at`` of the state being shown, so the two match.",
     "operationId": "get_problems_api_problems_get",
     "parameters": [
      {
@@ -7653,6 +7653,18 @@
       "type": "array",
       "title": "Networks",
       "default": []
+     },
+     "began": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Began"
      }
     },
     "additionalProperties": false,
@@ -7677,6 +7689,11 @@
       "format": "date-time",
       "title": "At"
      },
+     "history_since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "History Since"
+     },
      "problems": {
       "items": {
        "$ref": "#/components/schemas/RoutedProblem"
@@ -7689,6 +7706,7 @@
     "type": "object",
     "required": [
      "at",
+     "history_since",
      "problems"
     ],
     "title": "RoutedProblemList",

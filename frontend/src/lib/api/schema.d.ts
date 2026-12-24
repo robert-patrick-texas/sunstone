@@ -126,8 +126,8 @@ export interface paths {
         /**
          * Get Problems
          * @description Return the problems in the state as of now or an earlier moment,
-         *     with the maintenance that accounts for each, who is on it, the team
-         *     that owns it, and where its page stands.
+         *     with when each began, the maintenance that accounts for it, who is on
+         *     it, the team that owns it, and where its page stands.
          *
          *     Pass the ``generated_at`` of the state being shown, so the two match.
          */
@@ -3145,6 +3145,8 @@ export interface components {
              * @default []
              */
             networks: components["schemas"]["NetworkImpact"][];
+            /** Began */
+            began?: string | null;
         };
         /**
          * RoutedProblemList
@@ -3156,6 +3158,11 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /**
+             * History Since
+             * Format: date-time
+             */
+            history_since: string;
             /** Problems */
             problems: components["schemas"]["RoutedProblem"][];
         };

@@ -4,9 +4,15 @@ import pytest
 
 from sunstone.impact import Failures, Network
 from sunstone.layouts import DeviceCenter, LinksCenter, SiteCenter
-from sunstone.live import DeviceState, InterfaceState, NetworkState, Reachability
+from sunstone.live import (
+    DeviceState,
+    InterfaceState,
+    NetworkState,
+    Reachability,
+    StateEvent,
+)
 from sunstone.model import Topology
-from sunstone.problems import LiveView, find_problems
+from sunstone.problems import LiveView, find_problems, when_began
 
 AT = datetime(2026, 10, 27, 15, 0, tzinfo=UTC)
 WAN = {
@@ -226,3 +232,75 @@ def test_a_link_keeps_its_id_whether_busy_or_congested(network: Network) -> None
 
 def test_nothing_is_wrong_when_everything_is_up(network: Network) -> None:
     assert problems_for(network, [device(d) for d in HUBS], []) == []
+
+
+def saw(minute: int, kind: str, name: str) -> StateEvent:
+    """An event so many minutes into the hour before ``AT``."""
+    of = "link" if "--" in name else "device"
+    at = AT - timedelta(minutes=60 - minute)
+    return StateEvent.model_validate({"at": at, "kind": kind, of: name})
+
+
+def minute(began: datetime | None) -> int | None:
+    return None if began is None else 60 - int((AT - began).total_seconds() // 60)
+
+
+def test_an_outage_began_when_the_first_of_its_devices_went_down(
+    network: Network,
+) -> None:
+    [outage] = problems_for(network, [device("c-wan-01", status="down")], [])
+    assert outage.impact is not None
+    assert outage.impact.cut_off == ["c-acc-01", "c-acc-02"]
+    # Down and back, then down for good; the branch behind it goes a step later.
+    events = [
+        saw(1, "down", "c-wan-01"),
+        saw(2, "up", "c-wan-01"),
+        saw(5, "link-down", CIRCUIT_TO_A),
+        saw(10, "down", "c-wan-01"),
+        saw(15, "down", "c-acc-01"),
+    ]
+    assert minute(when_began([outage], events)[outage.id]) == 10
+    # Reported down with no event that says so: down before the events begin,
+    # whatever happened behind it since.
+    assert when_began([outage], events[-1:]) == {}
+    assert when_began([outage], []) == {}
+
+
+def test_each_kind_of_problem_counts_from_its_own_events(network: Network) -> None:
+    [down] = problems_for(
+        network,
+        [device("a-wan-01"), device("c-wan-01")],
+        [reading("c-wan-01", "Gi1/0/1", oper="down", in_pct=None, out_pct=None)],
+    )
+    assert down.kind == "link-down"
+    # Busy for a while before it went down is not down.
+    events = [saw(5, "busy", CIRCUIT_TO_A), saw(20, "link-down", CIRCUIT_TO_A)]
+    assert minute(when_began([down], events)[down.id]) == 20
+
+    [busy] = problems_for(
+        network,
+        [device("a-wan-01"), device("c-wan-01")],
+        [reading("c-wan-01", "Gi1/0/1", out_pct=90)],
+    )
+    assert busy.kind == "busy"
+    # Passing 95% does not start it again; coming back from down does, and the
+    # source gives no event for a load that stayed as it was.
+    events = [saw(5, "busy", CIRCUIT_TO_A), saw(9, "congested", CIRCUIT_TO_A)]
+    assert minute(when_began([busy], events)[busy.id]) == 5
+    events += [saw(20, "link-down", CIRCUIT_TO_A), saw(30, "link-up", CIRCUIT_TO_A)]
+    assert minute(when_began([busy], events)[busy.id]) == 30
+    assert minute(when_began([busy], events[-1:])[busy.id]) == 30
+    ended = [saw(5, "busy", CIRCUIT_TO_A), saw(9, "load-normal", CIRCUIT_TO_A)]
+    assert when_began([busy], ended) == {}
+
+    lossy = Reachability(position="west", rtt_ms=9, loss_pct=4)
+    [loss] = problems_for(network, [device("a-core-01", reachability=[lossy])], [])
+    assert loss.kind == "loss"
+    # Going down ended the first loss, with no event of its own.
+    events = [
+        saw(5, "loss", "a-core-01"),
+        saw(10, "down", "a-core-01"),
+        saw(20, "up", "a-core-01"),
+        saw(40, "loss", "a-core-01"),
+    ]
+    assert minute(when_began([loss], events)[loss.id]) == 40

@@ -711,12 +711,18 @@ class RoutedProblem(Problem):
     """What fixing it would bring back to each named network, with everything
     else still down: ``before`` is with it fixed, ``after`` as things are
     (outages and links down only)."""
+    began: datetime | None = None
+    """When it began, from the source's events; None if no event says, so it
+    began before the source's history does."""
 
 
 class RoutedProblemList(_Record):
     """The problems in one snapshot, most urgent first, routed."""
 
     at: datetime
+    history_since: datetime
+    """How far back the source's events go: a problem with no ``began`` is
+    older than this."""
     problems: list[RoutedProblem]
 
 

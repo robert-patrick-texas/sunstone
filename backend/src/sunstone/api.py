@@ -624,8 +624,8 @@ def create_app(
     @app.get("/api/problems")
     def get_problems(at: datetime | None = None) -> RoutedProblemList:
         """Return the problems in the state as of now or an earlier moment,
-        with the maintenance that accounts for each, who is on it, the team
-        that owns it, and where its page stands.
+        with when each began, the maintenance that accounts for it, who is on
+        it, the team that owns it, and where its page stands.
 
         Pass the ``generated_at`` of the state being shown, so the two match.
         """
@@ -647,6 +647,7 @@ def create_app(
         """The problems at a moment, each with the maintenance that accounts
         for it, who is on it, the team that owns it, and its page."""
         moment = d.monitor.moment(when)
+        onsets = d.monitor.onsets(when)
         found = moment.problems
         windows = [w for w in operations.windows() if w.start <= when < w.end]
         # The present is rounded down; acknowledgements made since still count.
@@ -677,9 +678,12 @@ def create_app(
                 if (in_incident := incidents.containing(p.id))
                 else None,
                 "networks": moment.fixing.get(p.id, []),
+                "began": onsets.began.get(p.id),
             }
             problems.append(RoutedProblem.model_validate({**dict(p), **routed}))
-        return RoutedProblemList(at=found.at, problems=problems)
+        return RoutedProblemList(
+            at=found.at, history_since=onsets.since, problems=problems
+        )
 
     @app.post("/api/impact")
     def post_impact(question: WhatIfQuestion) -> LayeredWhatIf:
