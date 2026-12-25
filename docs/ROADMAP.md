@@ -2,7 +2,7 @@
 
 What is next comes first, then what is not done yet, then what is done. A checked box is done. Sunstone is still a prototype for a workshop: it runs on sample data with visible results, and it connects to no other system yet (see [Decisions so far](DECISIONS.md)).
 
-The latest release is [v0.17.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.17.0).
+The latest release is [v0.18.0](https://github.com/robert-patrick-texas/sunstone/releases/tag/v0.18.0).
 
 ## Next
 
@@ -10,8 +10,6 @@ Milestone 38 is not chosen yet.
 
 ### Next release
 
-- [x] Problems before their effects, from [the decisions](DECISIONS.md) of 2026-12-24: each problem says since when and who has it (`began` and `history_since` on `GET /api/problems`), its details follow the order of the work, the tabs of the lists stay in sight, and the top bar is one row with a **More** menu. On the wall display, nothing covers the states or the clock.
-- [x] The details of a link and of a site start with their state, from the same decisions: since when, load, and the last 24 hours for a link; the names of what is down for a site, its circuits, and its devices, worst first; the rest in parts that open. `GET /api/problems` gives `wrong`, since when each device and link that is not as it should be has been so.
 - [ ] TypeScript, held at 6.0.3. For 0.17.0, 7.1.2 failed again: svelte-check 4.8.2 checks Svelte files under TypeScript 7 only through a content mapper (`@sveltejs/ts-content-mapper`), and openapi-typescript 7.13.0 stops at `ts.factory`, which 7 no longer has, so `gen:api` fails. Try again when openapi-typescript accepts TypeScript 7.
 
 ## Not done yet
@@ -80,6 +78,12 @@ SI-01 and SI-09 were built in milestone 37 (v0.16.0, under Done), on hirdir 0.9.
 ## Done
 
 Newest first. Versions 0.3.0 to 0.5.0 were never released on their own: v0.6.0's release notes cover them.
+
+### v0.18.0 (2026-12-25)
+
+- [x] Problems before their effects, from [the decisions](DECISIONS.md) of 2026-12-24: each problem says since when and who has it (`began` and `history_since` on `GET /api/problems`), its details follow the order of the work, the tabs of the lists stay in sight, and the top bar is one row with a **More** menu. On the wall display, nothing covers the states or the clock.
+- [x] The details of a link and of a site start with their state, from the same decisions: since when, load, and the last 24 hours for a link; the names of what is down for a site, its circuits, and its devices, worst first; the rest in parts that open. `GET /api/problems` gives `wrong`, since when each device and link that is not as it should be has been so.
+- [x] Every component and dependency at its newest release but TypeScript.
 
 ### v0.17.0 (2026-12-22)
 
